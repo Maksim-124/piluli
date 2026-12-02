@@ -1,0 +1,115 @@
+package ru.piluli.app.ui.components
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.unit.dp
+
+/**
+ * Тёплый фон с едва заметными ботаническими линиями. Не отвлекает и не мешает
+ * читать контент, но добавляет характер.
+ */
+@Composable
+fun BotanicalBackground(
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val background = MaterialTheme.colorScheme.background
+    val primary = MaterialTheme.colorScheme.primary
+    val tertiary = MaterialTheme.colorScheme.tertiary
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(background),
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawCircle(
+                color = primary.copy(alpha = 0.045f),
+                radius = size.width * 0.62f,
+                center = Offset(size.width * 1.08f, -size.width * 0.08f),
+            )
+            drawCircle(
+                color = tertiary.copy(alpha = 0.035f),
+                radius = size.width * 0.45f,
+                center = Offset(-size.width * 0.18f, size.height * 0.92f),
+            )
+
+            val stroke = 1.2.dp.toPx()
+            val stem = Path().apply {
+                moveTo(size.width * 0.86f, size.height * 0.02f)
+                cubicTo(
+                    size.width * 0.72f,
+                    size.height * 0.12f,
+                    size.width * 0.95f,
+                    size.height * 0.22f,
+                    size.width * 0.80f,
+                    size.height * 0.34f,
+                )
+            }
+            drawPath(
+                path = stem,
+                color = primary.copy(alpha = 0.10f),
+                style = Stroke(width = stroke),
+            )
+
+            leaf(
+                center = Offset(size.width * 0.81f, size.height * 0.17f),
+                width = size.width * 0.16f,
+                height = size.width * 0.075f,
+                angle = -28f,
+                color = primary.copy(alpha = 0.08f),
+            )
+            leaf(
+                center = Offset(size.width * 0.93f, size.height * 0.10f),
+                width = size.width * 0.13f,
+                height = size.width * 0.06f,
+                angle = 24f,
+                color = primary.copy(alpha = 0.06f),
+            )
+        }
+        content()
+    }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.leaf(
+    center: Offset,
+    width: Float,
+    height: Float,
+    angle: Float,
+    color: Color,
+) {
+    rotate(degrees = angle, pivot = center) {
+        val path = Path().apply {
+            moveTo(center.x - width / 2f, center.y)
+            cubicTo(
+                center.x - width / 4f,
+                center.y - height,
+                center.x + width / 4f,
+                center.y - height,
+                center.x + width / 2f,
+                center.y,
+            )
+            cubicTo(
+                center.x + width / 4f,
+                center.y + height,
+                center.x - width / 4f,
+                center.y + height,
+                center.x - width / 2f,
+                center.y,
+            )
+            close()
+        }
+        drawPath(path = path, color = color)
+    }
+}

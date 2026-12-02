@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cream">#F7F2E7</color>
+    <color name="sage">#5E7A62</color>
+    <color name="sand">#EFE7D6</color>
+    <color name="terracotta">#C4785B</color>
+    <color name="ink">#26302A</color>
+    <color name="night">#121814</color>
+    <color name="white">#FFFFFF</color>
+</resources>

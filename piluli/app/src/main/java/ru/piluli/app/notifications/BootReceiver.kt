@@ -1,0 +1,36 @@
+package ru.piluli.app.notifications
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import ru.piluli.app.PiluliApplication
+
+class BootReceiver : BroadcastReceiver() {
+
+    override fun onReceive(context: Context, intent: Intent) {
+        val action = intent.action
+        if (action !in SUPPORTED_ACTIONS) return
+
+        val pendingResult = goAsync()
+        val app = context.applicationContext as PiluliApplication
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                app.container.reminderScheduler.scheduleAfterBoot()
+            } finally {
+                pendingResult.finish()
+            }
+        }
+    }
+
+    private companion object {
+        val SUPPORTED_ACTIONS = setOf(
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+        )
+    }
+}

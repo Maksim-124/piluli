@@ -1,0 +1,257 @@
+# Технический план: «Пилюли»
+
+## 1. Платформа и версии
+
+| Компонент | Версия | Почему |
+|-----------|--------|--------|
+| JDK | Temurin 21 | LTS, ставится через mise |
+| Gradle | 8.11.1 (wrapper) | совместим с AGP 8.9 |
+| AGP | 8.9.2 | стабильная ветка, compileSdk 35 |
+| Kotlin | 2.1.10 | Compose compiler plugin встроен |
+| Compose BOM | 2025.02.00 | проверенный набор Compose/Material 3 |
+| KSP | 2.1.10-1.0.29 | Room codegen |
+| Room | 2.6.1 | локальная БД |
+| DataStore | 1.1.2 | настройки |
+| Navigation Compose | 2.8.7 | навигация |
+| minSdk / targetSdk | 26 / 35 | Android 8.0+, современные требования |
+| applicationId | `ru.piluli.app` | можно менять до релиза |
+
+Инструменты установлены локально:
+
+- JDK: `~/.local/share/mise/installs/java/21.0.13.1+2.0.LTS`
+- Gradle: `~/.local/share/mise/installs/gradle/8.14.8` (генерирует wrapper 8.11.1)
+- Android SDK: `~/Android/Sdk` (platform-tools 37.0.3, platform 35, build-tools 35.0.0)
+- `mise.toml` в корне проекта фиксирует Java/Gradle.
+
+## 2. Архитектура
+
+Один модуль `:app`, MVVM, ручной DI. Без Hilt и без сетевого слоя.
+
+```
+UI (Compose)
+ ├─ TodayScreen / CalendarScreen / SettingsScreen / OnboardingScreen
+ ├─ ViewModel (StateFlow<UiState>, события)
+ └─ Navigation Compose
+Domain
+ ├─ CourseCalendar — расчёт дня курса, статусов, серии
+ └─ DateUtils — локализация дат, epochDay
+Data
+ ├─ Room: IntakeEntity, IntakeDao
+ ├─ DataStore: UserSettings
+ └─ IntakeRepository / SettingsRepository
+Platform
+ ├─ ReminderScheduler (AlarmManager)
+ ├─ ReminderReceiver (уведомление)
+ ├─ MarkTakenReceiver (действия из уведомления)
+ ├─ BootReceiver (reboot/time change)
+ └─ NotificationHelper (канал, стиль)
+```
+
+**Почему без Hilt:** маленькое приложение, ручной `AppContainer` даёт меньше
+зависимостей и быстрее сборку.
+
+**Почему без WorkManager:** ежедневное напоминание должно быть точным.
+WorkManager не гарантирует минуту, AlarmManager с `setExactAndAllowWhileIdle` —
+гарантирует (при разрешении).
+
+## 3. Данные
+
+### Room
+
+```kotlin
+@Entity(tableName = "intake")
+data class IntakeEntity(
+    @PrimaryKey val epochDay: Long,
+    val takenAtMillis: Long,
+    val retroactive: Boolean,
+)
+```
+
+- Одна запись = один день, когда таблетка была отмечена.
+- Пропуск **не хранится**: он вычисляется как «день в прошлом, записи нет».
+- `epochDay` — `LocalDate.toEpochDay()`, не зависит от времени суток.
+- `retroactive` — отметка сделана позже самого дня (для честной подписи).
+
+### DataStore
+
+```kotlin
+data class UserSettings(
+    val onboardingCompleted: Boolean = false,
+    val startEpochDay: Long = LocalDate.now().toEpochDay(),
+    val reminderHour: Int = 21,
+    val reminderMinute: Int = 0,
+    val repeatsEnabled: Boolean = true,
+)
+```
+
+Дата начала и время меняются в настройках; после изменения планировщик
+пересоздаёт будильники.
+
+### Расчёт курса
+
+- `courseIndex(day) = floorDiv(day - start, 28) + 1`
+- `dayInCourse(day) = floorMod(day - start, 28) + 1`
+- День 29 → курс 2, день 1. Курсы непрерывные.
+- До `start` — статус `BEFORE_START`, после — `UPCOMING`.
+
+### Статусы дня
+
+```kotlin
+enum class DayStatus { TAKEN, MISSED, TODAY_PENDING, TODAY_TAKEN, UPCOMING, BEFORE_START }
+```
+
+- `TAKEN` — есть запись;
+- `MISSED` — прошлый день без записи;
+- `TODAY_PENDING` — сегодня, записи нет;
+- `TODAY_TAKEN` — сегодня, запись есть;
+- `UPCOMING` — будущий день;
+- `BEFORE_START` — до начала курса.
+
+Серия считается по подряд идущим `TAKEN`/`TODAY_TAKEN` дням, начиная с сегодня
+(если сегодня отмечено) или со вчера (если сегодня ещё нет).
+
+## 4. Напоминания
+
+### Канал
+
+- ID: `pill_reminder_v1`
+- importance `IMPORTANCE_HIGH`
+- звук системного уведомления, вибрация, lights
+- `setShowBadge(true)`, lockscreen visibility public
+- создаётся один раз в `Application`
+
+### Ежедневный будильник
+
+1. `ReminderScheduler.scheduleNext()` читает настройки и БД.
+2. Если сегодня ещё не отмечено и время впереди — ставит `setExactAndAllowWhileIdle`
+   на сегодня.
+3. Иначе — на завтра.
+4. `PendingIntent` ведёт в `ReminderReceiver` с `targetEpochDay` и `repeatIndex=0`.
+
+### Получатель
+
+`ReminderReceiver`:
+
+- проверяет, отмечен ли `targetEpochDay`;
+- если отмечен — тихо завершается и планирует следующий день;
+- если нет — строит/обновляет уведомление;
+- если повторы включены и `repeatIndex < 3` — ставит ещё один будильник через
+  15 минут с тем же `targetEpochDay` и `repeatIndex+1`;
+- всегда планирует следующий ежедневный будильник.
+
+`targetEpochDay` в extras важен для напоминаний около полуночи: действие
+«Выпила» отметит именно тот день, о котором было уведомление.
+
+### Действия
+
+- **«Выпила»** → `MarkTakenReceiver`:
+  - пишет запись в Room (retroactive, если день не сегодня);
+  - отменяет уведомление и все повторы для этого дня;
+  - планирует следующий ежедневный будильник.
+- **«Через 15 мин»** → ставит повторный будильник, закрывает текущее уведомление.
+- Тап по уведомлению → `MainActivity` с action `OPEN_TODAY`.
+
+### Восстановление
+
+`BootReceiver` на `BOOT_COMPLETED`, `TIME_SET`, `TIMEZONE_CHANGED`,
+`MY_PACKAGE_REPLACED`:
+
+- заново планирует ежедневный будильник;
+- если сегодняшнее время уже прошло и отметки нет — ставит напоминание через
+  минуту, чтобы не потерять день.
+
+`Application.onCreate` тоже вызывает `scheduleNext()` (на случай обновления
+приложения или убитого процесса).
+
+### Разрешения
+
+- `POST_NOTIFICATIONS` (33+) — runtime, запрос в онбординге и настройках.
+- `SCHEDULE_EXACT_ALARM` (31+) — special access, кнопка в настройках.
+  Если нет — fallback на `setAndAllowWhileIdle` + предупреждение.
+- `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` — кнопка в настройках.
+- `RECEIVE_BOOT_COMPLETED` — обычное.
+- `VIBRATE` — обычное.
+- `INTERNET` **не объявляется**.
+
+### Ограничения OEM
+
+Xiaomi/Samsung/Huawei могут убивать будильники. В настройках есть раздел
+«Надёжность» со статусами и переходами в системные настройки. Это лучше, чем
+обещать невозможное.
+
+## 5. UI и состояние
+
+- `TodayViewModel`: `combine(settings, intakes, refreshTrigger)` → `TodayUiState`.
+- `CalendarViewModel`: месяц, выбранный день, все отметки, вычисленные ячейки.
+- `SettingsViewModel`: настройки + статусы разрешений + текущий курс.
+- `OnboardingViewModel`: шаг, дата, время, завершение.
+- `collectAsStateWithLifecycle()`.
+- Обновление «сегодня» — при `ON_RESUME` и раз в минуту, пока экран открыт.
+
+Навигация:
+
+```
+today ⇄ calendar
+   ↘ settings (back)
+onboarding — вне NavHost, показывается по флагу
+```
+
+## 6. Тестирование
+
+### Unit (JVM)
+
+- `CourseCalendarTest`:
+  - день 1, день 28, день 29;
+  - статусы `MISSED`/`UPCOMING`/`TODAY_PENDING`;
+  - серия через границу курса;
+  - до начала курса;
+  - расчёт прогресса курса.
+
+### Сборка
+
+- `assembleDebug`
+- `lintDebug`
+- `testDebugUnitTest`
+- `assembleRelease` с локальной подписью.
+
+### Ручная проверка на телефоне
+
+1. Онбординг: дата в прошлом, время, разрешения.
+2. Отметка сегодня, отмена, повторная отметка.
+3. Перезапуск приложения — данные на месте.
+4. Календарь: исправление прошлого дня, подтверждение.
+5. Тестовое уведомление; кнопки «Выпила» и «Через 15 мин».
+6. Смена времени напоминания.
+7. Перезагрузка телефона — будильник восстанавливается.
+8. День 29 (подмена даты на телефоне) — новый курс.
+9. Тёмная тема, крупный шрифт.
+
+## 7. Сборка и подпись
+
+- Debug APK для установки.
+- Release: `keystore.properties` (gitignored) + `piluli-release.jks`.
+  Если файла нет — release собирается без подписи.
+- `versionCode 1`, `versionName 1.0.0`.
+- R8 пока выключен (маленькое приложение, проще отлаживать). Включим перед
+  публикацией.
+
+## 8. Риски
+
+| Риск | Митигация |
+|------|-----------|
+| OEM убивает точные будильники | раздел «Надёжность», инструкции, fallback, тест на устройстве |
+| Пользователь запретил уведомления | баннер на «Сегодня» + статус в настройках |
+| Нет разрешения exact alarm | неточный будильник + предупреждение |
+| Смена часового пояса | `TIMEZONE_CHANGED` → перепланирование |
+| Отметка около полуночи | `targetEpochDay` в уведомлении |
+| Случайное изменение даты начала | подтверждение и пояснение |
+| Потеря данных | всё локально; в v2 — экспорт |
+
+## 9. Этапы
+
+1. **Каркас:** Gradle, ресурсы, тема, шрифты, иконка.
+2. **Данные:** Room, DataStore, репозитории, расчёт курса.
+3. **UI:** онбординг, «Сегодня», календарь, настройки.
+4. **Уведомления:** канал, AlarmManager, receivers, permissions.
+5. **Полировка:** анимации, тёмная тема, доступность, пустые состояния.
+6. **Проверка:** unit-тесты, сборка, установка на телефон, сценарии.

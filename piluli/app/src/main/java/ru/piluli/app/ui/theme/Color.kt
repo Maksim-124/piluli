@@ -1,0 +1,41 @@
+package ru.piluli.app.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+// Светлая тема
+val Cream = Color(0xFFF7F2E7)
+val Surface = Color(0xFFFFFCF5)
+val SurfaceVariant = Color(0xFFEDE7D8)
+val Sage = Color(0xFF5E7A62)
+val SageLight = Color(0xFFDCE8D9)
+val DeepGreen = Color(0xFF24382A)
+val WarmBrown = Color(0xFF8A7458)
+val Sand = Color(0xFFEFE1C9)
+val BrownDark = Color(0xFF3F3224)
+val Terracotta = Color(0xFFC4785B)
+val Peach = Color(0xFFF6DDD2)
+val TerracottaDark = Color(0xFF5A2E20)
+val Ink = Color(0xFF26302A)
+val MutedInk = Color(0xFF667269)
+val Outline = Color(0xFFA9B3A7)
+val OutlineVariant = Color(0xFFD8D3C5)
+val ErrorRed = Color(0xFFB3564A)
+
+// Тёмная тема
+val Night = Color(0xFF121814)
+val NightSurface = Color(0xFF1A221C)
+val NightSurfaceVariant = Color(0xFF253027)
+val SageDark = Color(0xFFA8C6A9)
+val OnSageDark = Color(0xFF203426)
+val SageContainerDark = Color(0xFF354A39)
+val OnSageContainerDark = Color(0xFFD7E8D5)
+val SandDark = Color(0xFFD8C1A1)
+val SandContainerDark = Color(0xFF3E3529)
+val TerracottaDarkTheme = Color(0xFFE3A181)
+val OnTerracottaDark = Color(0xFF3A1F14)
+val PeachDark = Color(0xFF4A2C21)
+val WarmTextDark = Color(0xFFE8E3D6)
+val MutedTextDark = Color(0xFFB7C1B6)
+val OutlineDark = Color(0xFF7E8B7E)
+val OutlineVariantDark = Color(0xFF3A463C)
+val ErrorRedDark = Color(0xFFE8A79C)

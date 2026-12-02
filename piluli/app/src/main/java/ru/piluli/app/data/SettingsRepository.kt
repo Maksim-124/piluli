@@ -1,0 +1,88 @@
+package ru.piluli.app.data
+
+import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import java.io.IOException
+import java.time.LocalDate
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import ru.piluli.app.domain.UserSettings
+
+private val Context.settingsDataStore by preferencesDataStore(name = "settings")
+
+class SettingsRepository(context: Context) {
+
+    private val dataStore = context.applicationContext.settingsDataStore
+
+    private object Keys {
+        val onboardingCompleted = booleanPreferencesKey("onboarding_completed")
+        val startEpochDay = longPreferencesKey("start_epoch_day")
+        val reminderHour = intPreferencesKey("reminder_hour")
+        val reminderMinute = intPreferencesKey("reminder_minute")
+        val repeatsEnabled = booleanPreferencesKey("repeats_enabled")
+    }
+
+    val settings: Flow<UserSettings> = dataStore.data
+        .catch { error ->
+            if (error is IOException) emit(androidx.datastore.preferences.core.emptyPreferences())
+            else throw error
+        }
+        .map { preferences ->
+            UserSettings(
+                onboardingCompleted = preferences[Keys.onboardingCompleted] ?: false,
+                startEpochDay = preferences[Keys.startEpochDay]
+                    ?: LocalDate.now().toEpochDay(),
+                reminderHour = preferences[Keys.reminderHour] ?: 21,
+                reminderMinute = preferences[Keys.reminderMinute] ?: 0,
+                repeatsEnabled = preferences[Keys.repeatsEnabled] ?: true,
+            )
+        }
+        .distinctUntilChanged()
+
+    suspend fun current(): UserSettings = settings.first()
+
+    suspend fun completeOnboarding(
+        startEpochDay: Long,
+        reminderHour: Int,
+        reminderMinute: Int,
+    ) {
+        dataStore.edit { preferences ->
+            preferences[Keys.startEpochDay] = startEpochDay
+            preferences[Keys.reminderHour] = reminderHour
+            preferences[Keys.reminderMinute] = reminderMinute
+            preferences[Keys.onboardingCompleted] = true
+        }
+    }
+
+    suspend fun setReminderTime(hour: Int, minute: Int) {
+        dataStore.edit { preferences ->
+            preferences[Keys.reminderHour] = hour
+            preferences[Keys.reminderMinute] = minute
+        }
+    }
+
+    suspend fun setRepeatsEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[Keys.repeatsEnabled] = enabled
+        }
+    }
+
+    suspend fun setStartDate(epochDay: Long) {
+        dataStore.edit { preferences ->
+            preferences[Keys.startEpochDay] = epochDay
+        }
+    }
+
+    suspend fun setOnboardingCompleted(completed: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[Keys.onboardingCompleted] = completed
+        }
+    }
+}
