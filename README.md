@@ -52,7 +52,8 @@ and Jetpack Compose.
   светлая и тёмная темы.
 - Honor / MagicOS 10 — проверка запланирована; инструкции по автозапуску и
   батарее уже добавлены.
-- APK: [GitHub Releases](https://github.com/Maksim-124/piluli/releases).
+- APK: [GitHub Releases](https://github.com/Maksim-124/piluli/releases) ·
+  [v1.0.0](https://github.com/Maksim-124/piluli/releases/tag/v1.0.0).
 
 ## Технологии
 
