@@ -2,11 +2,14 @@
 
 Дата: 3 декабря 2026.
 
-## Текущая ветка
+## Текущий релиз
 
-- Ветка: `feat/v1.2`.
+- Ветка: `main`, merge `50db5b9`, тег `v1.2.0`.
 - Package: `ru.piluli.app`, versionCode **3**, versionName **1.2.0**.
-- **Release 1.2.0 не опубликован.** Последняя опубликованная версия — 1.1.0.
+- Release 1.2.0 опубликован 3 декабря 2026:
+  [piluli-updates v1.2.0](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.2.0).
+- Публичный манифест:
+  [update.json](https://raw.githubusercontent.com/Maksim-124/piluli-updates/main/update.json).
 - Debug: `ru.piluli.app.debug`, versionName `1.2.0-debug`.
 
 ## Сборка
@@ -54,9 +57,8 @@
   «SHA-256 не совпадает», файл удалён, установщик не запущен.
 - Разрешение «Установка неизвестных приложений» выдано debug-приложению;
   системный установщик MIUI проверил APK и обновил приложение.
-- Release-проверка положительного сценария с публичным репозиторием ещё
-  не выполнялась: репозиторий `Maksim-124/piluli-updates` не создан до
-  подтверждения релиза.
+- После публикации release-сборка 1.2.0 на POCO прочитала боевой
+  `update.json` и показала «Установлена последняя версия».
 
 ## Проверено на тестовом телефоне
 
@@ -88,12 +90,15 @@
 - Кнопка «Через 15 мин» в уведомлении (код общий с автоматическими повторами;
   повторы планируются корректно).
 - Крупный системный шрифт.
-- Release-обновление из публичного `piluli-updates` (до релиза).
+- Полный цикл обновления с версии 1.2.0 на следующую (появится с релизом
+  1.2.1); сейчас проверено, что 1.2.0 видит актуальный манифест.
 
 ## Артефакты
 
-- `piluli/app/build/outputs/apk/release/app-release.apk` — локальная
-  release-сборка 1.2.0, не опубликована.
+- `piluli/app/build/outputs/apk/release/app-release.apk` — release-сборка
+  1.2.0; опубликована в
+  [piluli-updates](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.2.0).
+- `update.json` — публичный манифест обновлений.
 - `dist/piluli-1.1.0.apk` — подписанный release v1.1.0.
 - `dist/piluli-1.0.0.apk` — предыдущий release.
 - `dist/piluli-1.1.0-debug.apk` — debug.

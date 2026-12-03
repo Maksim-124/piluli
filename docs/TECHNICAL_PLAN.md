@@ -234,8 +234,7 @@ onboarding — вне NavHost, показывается по флагу
 - Debug APK для установки.
 - Release: `keystore.properties` (gitignored) + `piluli-release.jks`.
   Если файла нет — release собирается без подписи.
-- `versionCode 3`, `versionName 1.2.0` (в разработке; 1.1.0 — последняя
-  опубликованная).
+- `versionCode 3`, `versionName 1.2.0` (опубликована 3 декабря 2026).
 - Debug: `applicationIdSuffix ".debug"`, cleartext разрешён только в debug для
   staging-проверки обновлений.
 - R8 пока выключен (маленькое приложение, проще отлаживать). Включим перед

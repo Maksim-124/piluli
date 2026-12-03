@@ -55,8 +55,7 @@ and Jetpack Compose.
 
 ## Статус
 
-- Опубликованная версия: **1.1.0**; **1.2.0** готовится в ветке `feat/v1.2`
-  и ещё не выпущена.
+- Опубликованная версия: **1.2.0** (3 декабря 2026).
 - `minSdk 26` (Android 8.0+), `targetSdk 35`, 28 unit-тестов,
   `lintDebug` — 0 ошибок.
 - Проверено на реальном Android 11 (POCO C40): онбординг, отметки, календарь
@@ -67,8 +66,9 @@ and Jetpack Compose.
   при неверной SHA-256.
 - Honor / MagicOS 10 — проверка запланирована; диагностический экран и
   инструкции по автозапуску уже готовы.
-- APK: [GitHub Releases](https://github.com/Maksim-124/piluli/releases) ·
-  [v1.1.0](https://github.com/Maksim-124/piluli/releases/tag/v1.1.0).
+- APK и обновления: [piluli-updates](https://github.com/Maksim-124/piluli-updates/releases/latest) ·
+  [v1.2.0](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.2.0).
+- Исходники остаются в приватном [Maksim-124/piluli](https://github.com/Maksim-124/piluli).
 
 ## Технологии
 
@@ -172,8 +172,9 @@ Debug и release подписаны разными ключами — обнов
 файл с другим ключом установить нельзя. Данные и настройки сохраняются.
 
 Основной репозиторий остаётся приватным; публикуется только release-only
-репозиторий `Maksim-124/piluli-updates` с манифестом и APK. Фоновых запросов,
-аналитики и передачи личных данных нет. Подробнее:
+репозиторий `Maksim-124/piluli-updates` с манифестом и APK. Последняя версия:
+[piluli-updates/releases/latest](https://github.com/Maksim-124/piluli-updates/releases/latest).
+Фоновых запросов, аналитики и передачи личных данных нет. Подробнее:
 [обновления](docs/UPDATES.md).
 
 ## Уведомления и разрешения
