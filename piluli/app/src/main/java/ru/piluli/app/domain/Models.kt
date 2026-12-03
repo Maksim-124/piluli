@@ -40,6 +40,19 @@ data class Intake(
         get() = LocalDate.ofEpochDay(epochDay)
 }
 
+/**
+ * Снимок истории приёма: явные отметки и дни, которые пользователь снял
+ * вручную. Всё, что между датой начала курса и вчерашним днём, считается
+ * принятым по умолчанию, если не попало в [skippedDays].
+ */
+data class IntakeHistory(
+    val intakes: List<Intake> = emptyList(),
+    val skippedDays: Set<Long> = emptySet(),
+) {
+    val takenDays: Set<Long>
+        get() = intakes.mapTo(mutableSetOf()) { it.epochDay }
+}
+
 data class CourseProgress(
     val taken: Int,
     val missed: Int,

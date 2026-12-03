@@ -71,6 +71,7 @@
     <string name="calendar_legend_upcoming">Впереди</string>
     <string name="calendar_selected_day">День %1$d из 28</string>
     <string name="calendar_selected_taken">Выпила в %1$s</string>
+    <string name="calendar_selected_taken_default">Принято по умолчанию</string>
     <string name="calendar_selected_retroactive">Отмечено задним числом</string>
     <string name="calendar_selected_missed">Нет отметки</string>
     <string name="calendar_selected_pending">Ещё не отмечено</string>

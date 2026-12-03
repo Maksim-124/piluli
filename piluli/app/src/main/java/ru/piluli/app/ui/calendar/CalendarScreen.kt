@@ -354,10 +354,10 @@ private fun SelectedDayCard(
     val takenTime = intake?.takenAtMillis?.toLocalTime()?.formatTime().orEmpty()
     val statusText = when {
         state.selectedStatus == DayStatus.TAKEN || state.selectedStatus == DayStatus.TODAY_TAKEN -> {
-            if (intake?.retroactive == true) {
-                stringResource(R.string.calendar_selected_retroactive)
-            } else {
-                stringResource(R.string.calendar_selected_taken, takenTime)
+            when {
+                intake == null -> stringResource(R.string.calendar_selected_taken_default)
+                intake.retroactive -> stringResource(R.string.calendar_selected_retroactive)
+                else -> stringResource(R.string.calendar_selected_taken, takenTime)
             }
         }
         state.selectedStatus == DayStatus.MISSED -> stringResource(R.string.calendar_selected_missed)
@@ -419,7 +419,8 @@ private fun SelectedDayCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            intake != null -> {
+            state.selectedStatus == DayStatus.TAKEN ||
+                state.selectedStatus == DayStatus.TODAY_TAKEN -> {
                 OutlinedPillButton(
                     text = stringResource(R.string.calendar_remove),
                     onClick = onRemove,

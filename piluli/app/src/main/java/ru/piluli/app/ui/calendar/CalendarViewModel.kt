@@ -17,6 +17,7 @@ import ru.piluli.app.domain.CalendarAnimation
 import ru.piluli.app.domain.CourseCalendar
 import ru.piluli.app.domain.DayStatus
 import ru.piluli.app.domain.Intake
+import ru.piluli.app.domain.IntakeHistory
 import ru.piluli.app.domain.UserSettings
 import ru.piluli.app.notifications.NotificationHelper
 import ru.piluli.app.notifications.ReminderScheduler
@@ -53,12 +54,12 @@ class CalendarViewModel(
 
     val uiState: StateFlow<CalendarUiState> = combine(
         settingsRepository.settings,
-        intakeRepository.intakes,
+        intakeRepository.history,
         month,
         selectedDate,
         refreshTrigger,
-    ) { settings, intakes, displayedMonth, selected, _ ->
-        buildState(settings, intakes, displayedMonth, selected)
+    ) { settings, history, displayedMonth, selected, _ ->
+        buildState(settings, history, displayedMonth, selected)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -121,14 +122,19 @@ class CalendarViewModel(
 
     private fun buildState(
         settings: UserSettings,
-        intakes: List<Intake>,
+        history: IntakeHistory,
         displayedMonth: YearMonth,
         selected: LocalDate,
     ): CalendarUiState {
         val today = LocalDate.now()
         val start = settings.startDate
-        val takenDays = intakes.mapTo(mutableSetOf()) { it.epochDay }
-        val intakeByDay = intakes.associateBy { it.epochDay }
+        val takenDays = CourseCalendar.effectiveTakenDays(
+            today = today,
+            start = start,
+            takenDays = history.takenDays,
+            skippedDays = history.skippedDays,
+        )
+        val intakeByDay = history.intakes.associateBy { it.epochDay }
         val courseProgress = CourseCalendar.courseProgress(today, start, takenDays)
         val selectedIntake = intakeByDay[selected.toEpochDay()]
         val selectedStatus = CourseCalendar.status(selected, today, start, takenDays)

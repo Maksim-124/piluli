@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -112,7 +113,8 @@ class SettingsViewModel(
 
     fun clearHistory() {
         viewModelScope.launch {
-            intakeRepository.clear()
+            val settings = settingsRepository.settings.first()
+            intakeRepository.clear(settings.startDate)
             notificationHelper.cancelReminder()
             reminderScheduler.cancelRepeat()
             reminderScheduler.scheduleNext()

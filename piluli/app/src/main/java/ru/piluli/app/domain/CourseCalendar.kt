@@ -41,6 +41,30 @@ object CourseCalendar {
         else -> DayStatus.MISSED
     }
 
+    /**
+     * Дни от даты начала курса до вчерашнего дня считаются принятыми, даже
+     * если явной отметки нет. Дни из [skippedDays] пользователь снял сам —
+     * они остаются пропусками.
+     */
+    fun effectiveTakenDays(
+        today: LocalDate,
+        start: LocalDate,
+        takenDays: Set<Long>,
+        skippedDays: Set<Long>,
+    ): Set<Long> {
+        val effective = takenDays.toMutableSet()
+        var cursor = start
+        val yesterday = today.minusDays(1)
+        while (!cursor.isAfter(yesterday)) {
+            val epochDay = cursor.toEpochDay()
+            if (epochDay !in skippedDays) {
+                effective.add(epochDay)
+            }
+            cursor = cursor.plusDays(1)
+        }
+        return effective
+    }
+
     fun status(
         date: LocalDate,
         today: LocalDate,

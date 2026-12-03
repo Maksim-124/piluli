@@ -26,4 +26,19 @@ interface IntakeDao {
 
     @Query("DELETE FROM intake")
     suspend fun clear()
+
+    @Query("SELECT * FROM intake_skip ORDER BY epochDay ASC")
+    fun observeSkipped(): Flow<List<IntakeSkipEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertSkipped(entity: IntakeSkipEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertSkippedAll(entities: List<IntakeSkipEntity>)
+
+    @Query("DELETE FROM intake_skip WHERE epochDay = :epochDay")
+    suspend fun deleteSkipped(epochDay: Long)
+
+    @Query("DELETE FROM intake_skip")
+    suspend fun clearSkipped()
 }

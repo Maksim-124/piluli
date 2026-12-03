@@ -16,7 +16,7 @@ import ru.piluli.app.data.SettingsRepository
 import ru.piluli.app.domain.CourseCalendar
 import ru.piluli.app.domain.CourseProgress
 import ru.piluli.app.domain.DayStatus
-import ru.piluli.app.domain.Intake
+import ru.piluli.app.domain.IntakeHistory
 import ru.piluli.app.domain.UserSettings
 import ru.piluli.app.notifications.NotificationHelper
 import ru.piluli.app.notifications.ReminderScheduler
@@ -52,10 +52,10 @@ class TodayViewModel(
 
     val uiState: StateFlow<TodayUiState> = combine(
         settingsRepository.settings,
-        intakeRepository.intakes,
+        intakeRepository.history,
         refreshTrigger,
-    ) { settings, intakes, _ ->
-        buildState(settings, intakes)
+    ) { settings, history, _ ->
+        buildState(settings, history)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -87,12 +87,17 @@ class TodayViewModel(
 
     private fun buildState(
         settings: UserSettings,
-        intakes: List<Intake>,
+        history: IntakeHistory,
     ): TodayUiState {
         val today = LocalDate.now()
         val start = settings.startDate
-        val takenDays = intakes.mapTo(mutableSetOf()) { it.epochDay }
-        val intakeToday = intakes.firstOrNull { it.epochDay == today.toEpochDay() }
+        val takenDays = CourseCalendar.effectiveTakenDays(
+            today = today,
+            start = start,
+            takenDays = history.takenDays,
+            skippedDays = history.skippedDays,
+        )
+        val intakeToday = history.intakes.firstOrNull { it.epochDay == today.toEpochDay() }
         val courseNumber = if (today < start) 1 else CourseCalendar.courseNumber(today, start)
         val dayInCourse = if (today < start) 0 else CourseCalendar.dayInCourse(today, start)
         val status = CourseCalendar.status(today, today, start, intakeToday)

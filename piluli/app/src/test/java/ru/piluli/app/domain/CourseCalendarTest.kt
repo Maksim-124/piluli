@@ -83,6 +83,87 @@ class CourseCalendarTest {
     }
 
     @Test
+    fun `past days are taken by default`() {
+        val today = start.plusDays(4)
+        val effective = CourseCalendar.effectiveTakenDays(
+            today = today,
+            start = start,
+            takenDays = emptySet(),
+            skippedDays = emptySet(),
+        )
+        assertEquals(
+            setOf(
+                start.toEpochDay(),
+                start.plusDays(1).toEpochDay(),
+                start.plusDays(2).toEpochDay(),
+                start.plusDays(3).toEpochDay(),
+            ),
+            effective,
+        )
+        assertEquals(
+            DayStatus.TAKEN,
+            CourseCalendar.status(start.plusDays(2), today, start, effective),
+        )
+        assertEquals(
+            DayStatus.TODAY_PENDING,
+            CourseCalendar.status(today, today, start, effective),
+        )
+    }
+
+    @Test
+    fun `explicitly skipped past day stays missed`() {
+        val today = start.plusDays(4)
+        val skipped = setOf(start.plusDays(2).toEpochDay())
+        val effective = CourseCalendar.effectiveTakenDays(
+            today = today,
+            start = start,
+            takenDays = emptySet(),
+            skippedDays = skipped,
+        )
+        assertEquals(
+            DayStatus.MISSED,
+            CourseCalendar.status(start.plusDays(2), today, start, effective),
+        )
+        assertEquals(
+            DayStatus.TAKEN,
+            CourseCalendar.status(start.plusDays(1), today, start, effective),
+        )
+    }
+
+    @Test
+    fun `explicit intake wins over a stored skip`() {
+        val today = start.plusDays(4)
+        val day = start.plusDays(2).toEpochDay()
+        val effective = CourseCalendar.effectiveTakenDays(
+            today = today,
+            start = start,
+            takenDays = setOf(day),
+            skippedDays = setOf(day),
+        )
+        assertTrue(day in effective)
+        assertEquals(
+            DayStatus.TAKEN,
+            CourseCalendar.status(start.plusDays(2), today, start, effective),
+        )
+    }
+
+    @Test
+    fun `default taken days fill progress until today`() {
+        val today = start.plusDays(4)
+        val effective = CourseCalendar.effectiveTakenDays(
+            today = today,
+            start = start,
+            takenDays = emptySet(),
+            skippedDays = setOf(start.plusDays(2).toEpochDay()),
+        )
+        val progress = CourseCalendar.courseProgress(today, start, effective)
+        assertEquals(3, progress.taken)
+        assertEquals(1, progress.missed)
+        assertEquals(5, progress.passedDays)
+        assertEquals(1, CourseCalendar.streak(today, start, effective))
+    }
+
+    @Test
     fun `streak counts consecutive taken days`() {
         val today = start.plusDays(3)
         val taken = setOf(
