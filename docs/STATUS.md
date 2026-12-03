@@ -4,8 +4,8 @@
 
 ## Текущий релиз
 
-- Ветка: `main`, тег исходников сборки 4 — `v1.2.0-build.4`.
-- Package: `ru.piluli.app`, versionCode **4**, versionName **1.2.0**.
+- Ветка: `main`, тег исходников сборки 5 — `v1.2.0-build.5`.
+- Package: `ru.piluli.app`, versionCode **5**, versionName **1.2.0**.
 - Release 1.2.0 опубликован 3 декабря 2026:
   [piluli-updates v1.2.0](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.2.0).
 - Публичный манифест:
@@ -22,7 +22,7 @@
 - minSdk 26, targetSdk 35, compileSdk 35.
 - Release подпись: APK Signature Scheme v2, сертификат `CN=Piluli`.
 - SHA-256 release APK:
-  `40ea7ecc0e9815963ac13cc38fcb9fdf06d0c3a90161050e43ea60762e616929`
+  `70ccf96896c68fab46fd4aa285dab54266b0c2ed871a8b1e3108492a552d0f34`
   (12 354 992 байта).
 
 Манифест release содержит `INTERNET`, `REQUEST_INSTALL_PACKAGES` и
@@ -71,6 +71,10 @@
   системный установщик MIUI проверил APK и обновил приложение.
 - После публикации release-сборка 1.2.0 на POCO прочитала боевой
   `update.json` и показала «Установлена последняя версия».
+- Build 5: `ReminderScheduler` переведён на `setAlarmClock`; это должно
+  разбудить Honor даже на заблокированном экране. Проверка на Honor — за
+  владельцем; на POCO во время сборки проверить не удалось (телефон был
+  отключён).
 
 ## Проверено на тестовом телефоне
 
@@ -90,6 +94,8 @@
   вручную; миграция 2→3 сохранила данные.
 - **Точный daily-будильник** перепланируется на 20:05.
 - **Обновления**: staging-цикл и отказ по SHA-256 (см. выше).
+- **Honor/MagicOS**: лог показал, что `setExactAndAllowWhileIdle` доставлялся
+  после разблокировки; build 5 переводит напоминания на `setAlarmClock`.
 - Ранее проверены: нативное уведомление на заблокированном экране,
   «Выпила», повторы, перезагрузка с автозапуском.
 
@@ -111,9 +117,9 @@
 ## Артефакты
 
 - `piluli/app/build/outputs/apk/release/app-release.apk` — release-сборка
-  1.2.0 (build 4); опубликована в
+  1.2.0 (build 5); опубликована в
   [piluli-updates](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.2.0).
-- `dist/piluli-1.2.0.apk` — APK сборки 4, опубликован.
+- `dist/piluli-1.2.0.apk` — APK сборки 5, опубликован.
 - `update.json` — публичный манифест обновлений.
 - `dist/piluli-1.1.0.apk` — подписанный release v1.1.0.
 - `dist/piluli-1.0.0.apk` — предыдущий release.

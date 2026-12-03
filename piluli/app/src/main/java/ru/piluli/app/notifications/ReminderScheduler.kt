@@ -10,6 +10,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlinx.coroutines.flow.first
+import ru.piluli.app.MainActivity
 import ru.piluli.app.data.DiagnosticLogger
 import ru.piluli.app.data.IntakeRepository
 import ru.piluli.app.data.SettingsRepository
@@ -30,6 +31,7 @@ class ReminderScheduler(
         private const val REQUEST_CATCH_UP = 2002
         private const val REQUEST_REPEAT = 2003
         private const val REQUEST_TEST = 2004
+        private const val REQUEST_SHOW_ALARM = 2005
     }
 
     private val appContext = context.applicationContext
@@ -150,6 +152,8 @@ class ReminderScheduler(
                 )
                 append(" exact=")
                 append(exactAllowed)
+                append(" mode=")
+                append(if (exactAllowed) "alarm-clock" else "inexact")
             },
         )
 
@@ -161,9 +165,23 @@ class ReminderScheduler(
                     pendingIntent,
                 )
             } else {
-                alarmManager.setExactAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP,
-                    triggerAtMillis,
+                /*
+                 * setAlarmClock — самый сильный точный будильник Android.
+                 * В отличие от setExactAndAllowWhileIdle, MagicOS/Honor не
+                 * откладывает его до разблокировки телефона, а показывает
+                 * ближайший будильник в системном статусе.
+                 */
+                val showIntent = PendingIntent.getActivity(
+                    appContext,
+                    REQUEST_SHOW_ALARM,
+                    Intent(appContext, MainActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                            Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    },
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                )
+                alarmManager.setAlarmClock(
+                    AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent),
                     pendingIntent,
                 )
             }
