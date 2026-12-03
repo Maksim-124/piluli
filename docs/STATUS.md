@@ -4,7 +4,7 @@
 
 ## Текущий релиз
 
-- Ветка: `main`, тег `v1.2.0`.
+- Ветка: `main`, тег исходников сборки 4 — `v1.2.0-build.4`.
 - Package: `ru.piluli.app`, versionCode **4**, versionName **1.2.0**.
 - Release 1.2.0 опубликован 3 декабря 2026:
   [piluli-updates v1.2.0](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.2.0).
