@@ -5,6 +5,7 @@ import android.app.Application
 import android.app.NotificationManager
 import android.os.Build
 import android.os.PowerManager
+import android.provider.Settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.time.LocalTime
@@ -43,6 +44,7 @@ data class DiagnosticsUiState(
     val channelImportance: Int = -1,
     val exactAlarmsAllowed: Boolean? = null,
     val batteryOptimizationIgnored: Boolean = true,
+    val animationScale: Float = 1f,
     val reminderTime: LocalTime = LocalTime.of(21, 0),
     val events: List<DiagnosticEventUi> = emptyList(),
 )
@@ -109,6 +111,14 @@ class DiagnosticsViewModel(
                 "Энергосбережение: " +
                     if (state.batteryOptimizationIgnored) "без ограничений" else "ограничено",
             )
+            appendLine(
+                "Масштаб анимаций: " +
+                    if (state.animationScale <= 0f) {
+                        "выключены"
+                    } else {
+                        String.format(java.util.Locale.US, "%.1f×", state.animationScale)
+                    },
+            )
             appendLine("Время напоминания: ${state.reminderTime.formatTime()}")
             appendLine("События:")
             state.events.forEach { event ->
@@ -140,6 +150,13 @@ class DiagnosticsViewModel(
             channelImportance = channel?.importance ?: -1,
             exactAlarmsAllowed = exactAllowed,
             batteryOptimizationIgnored = powerManager.isIgnoringBatteryOptimizations(app.packageName),
+            animationScale = runCatching {
+                Settings.Global.getFloat(
+                    app.contentResolver,
+                    Settings.Global.ANIMATOR_DURATION_SCALE,
+                    1f,
+                )
+            }.getOrDefault(1f),
             reminderTime = settings.reminderTime,
             events = events.map { event ->
                 DiagnosticEventUi(

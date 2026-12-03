@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import ru.piluli.app.domain.AppTheme
+import ru.piluli.app.domain.CalendarAnimation
 import ru.piluli.app.domain.ThemeMode
 import ru.piluli.app.domain.UserSettings
 
@@ -32,6 +33,7 @@ class SettingsRepository(context: Context) {
         val repeatsEnabled = booleanPreferencesKey("repeats_enabled")
         val theme = stringPreferencesKey("theme")
         val themeMode = stringPreferencesKey("theme_mode")
+        val calendarAnimation = stringPreferencesKey("calendar_animation")
     }
 
     val settings: Flow<UserSettings> = dataStore.data
@@ -53,6 +55,9 @@ class SettingsRepository(context: Context) {
                 themeMode = preferences[Keys.themeMode]
                     ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
                     ?: ThemeMode.SYSTEM,
+                calendarAnimation = preferences[Keys.calendarAnimation]
+                    ?.let { runCatching { CalendarAnimation.valueOf(it) }.getOrNull() }
+                    ?: CalendarAnimation.AUTO,
             )
         }
         .distinctUntilChanged()
@@ -106,6 +111,12 @@ class SettingsRepository(context: Context) {
     suspend fun setThemeMode(mode: ThemeMode) {
         dataStore.edit { preferences ->
             preferences[Keys.themeMode] = mode.name
+        }
+    }
+
+    suspend fun setCalendarAnimation(mode: CalendarAnimation) {
+        dataStore.edit { preferences ->
+            preferences[Keys.calendarAnimation] = mode.name
         }
     }
 }

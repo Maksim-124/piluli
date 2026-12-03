@@ -31,12 +31,14 @@ import ru.piluli.app.ui.calendar.CalendarScreen
 import ru.piluli.app.ui.diagnostics.DiagnosticsScreen
 import ru.piluli.app.ui.settings.SettingsScreen
 import ru.piluli.app.ui.today.TodayScreen
+import ru.piluli.app.ui.updates.UpdatesScreen
 
 private const val ROUTE_TODAY = "today"
 private const val ROUTE_CALENDAR = "calendar"
 private const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_APPEARANCE = "appearance"
 private const val ROUTE_DIAGNOSTICS = "diagnostics"
+private const val ROUTE_UPDATES = "updates"
 
 @Composable
 fun PiluliApp(
@@ -107,6 +109,11 @@ fun PiluliApp(
                             launchSingleTop = true
                         }
                     },
+                    onOpenUpdates = {
+                        navController.navigate(ROUTE_UPDATES) {
+                            launchSingleTop = true
+                        }
+                    },
                 )
             }
             composable(ROUTE_APPEARANCE) {
@@ -114,6 +121,9 @@ fun PiluliApp(
             }
             composable(ROUTE_DIAGNOSTICS) {
                 DiagnosticsScreen(onBack = { navController.popBackStack() })
+            }
+            composable(ROUTE_UPDATES) {
+                UpdatesScreen(onBack = { navController.popBackStack() })
             }
         }
     }

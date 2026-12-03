@@ -171,6 +171,16 @@ fun DiagnosticsScreen(
                             value = state.androidLabel,
                             good = true,
                         )
+                        Divider()
+                        StatusRow(
+                            title = stringResource(R.string.diagnostics_animation_scale),
+                            value = if (state.animationScale <= 0f) {
+                                stringResource(R.string.diagnostics_animation_off)
+                            } else {
+                                String.format(java.util.Locale.US, "%.1f×", state.animationScale)
+                            },
+                            good = state.animationScale == 1f,
+                        )
                     }
                     if (state.exactAlarmsAllowed == false) {
                         Text(
@@ -178,6 +188,14 @@ fun DiagnosticsScreen(
                             modifier = Modifier.padding(horizontal = 4.dp),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.tertiary,
+                        )
+                    }
+                    if (state.animationScale != 1f) {
+                        Text(
+                            text = stringResource(R.string.diagnostics_animation_hint),
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }

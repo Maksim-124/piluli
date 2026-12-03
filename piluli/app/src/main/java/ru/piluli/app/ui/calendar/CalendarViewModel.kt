@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.piluli.app.data.IntakeRepository
 import ru.piluli.app.data.SettingsRepository
+import ru.piluli.app.domain.CalendarAnimation
 import ru.piluli.app.domain.CourseCalendar
 import ru.piluli.app.domain.DayStatus
 import ru.piluli.app.domain.Intake
@@ -31,6 +32,7 @@ data class CalendarUiState(
     val selectedDayInCourse: Int = 0,
     val canEditSelected: Boolean = false,
     val takenDays: Set<Long> = emptySet(),
+    val calendarAnimation: CalendarAnimation = CalendarAnimation.AUTO,
     val courseNumber: Int = 1,
     val dayInCourse: Int = 1,
     val courseProgress: Float = 0f,
@@ -145,6 +147,7 @@ class CalendarViewModel(
             selectedDayInCourse = selectedDayInCourse,
             canEditSelected = selected in start..today,
             takenDays = takenDays,
+            calendarAnimation = settings.calendarAnimation,
             courseNumber = courseNumber,
             dayInCourse = dayInCourse,
             courseProgress = dayInCourse / 28f,

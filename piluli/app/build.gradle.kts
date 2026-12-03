@@ -15,6 +15,11 @@ val keystoreProperties = Properties().apply {
     }
 }
 
+val appVersionCode = providers.gradleProperty("appVersionCode").orNull?.toInt() ?: 3
+val appVersionName = providers.gradleProperty("appVersionName").orNull ?: "1.2.0"
+val updateManifestUrl = providers.gradleProperty("updateManifestUrl").orNull
+    ?: "https://raw.githubusercontent.com/Maksim-124/piluli-updates/main/update.json"
+
 android {
     namespace = "ru.piluli.app"
     compileSdk = 35
@@ -23,9 +28,10 @@ android {
         applicationId = "ru.piluli.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "UPDATE_MANIFEST_URL", "\"$updateManifestUrl\"")
         vectorDrawables {
             useSupportLibrary = true
         }
@@ -43,6 +49,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             isMinifyEnabled = false
             isShrinkResources = false

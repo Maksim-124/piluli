@@ -171,7 +171,10 @@ enum class DayStatus { TAKEN, MISSED, TODAY_PENDING, TODAY_TAKEN, UPCOMING, BEFO
 - `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` — кнопка в настройках.
 - `RECEIVE_BOOT_COMPLETED` — обычное.
 - `VIBRATE` — обычное.
-- `INTERNET` **не объявляется**.
+- `INTERNET` — только ручная проверка и загрузка обновлений.
+- `REQUEST_INSTALL_PACKAGES` — запуск системного установщика APK.
+- `FileProvider` (`${applicationId}.fileprovider`) отдаёт скачанный APK из
+  `cache/updates/`; путь описан в `res/xml/file_paths.xml`.
 
 ### Ограничения OEM
 
@@ -231,7 +234,10 @@ onboarding — вне NavHost, показывается по флагу
 - Debug APK для установки.
 - Release: `keystore.properties` (gitignored) + `piluli-release.jks`.
   Если файла нет — release собирается без подписи.
-- `versionCode 2`, `versionName 1.1.0`.
+- `versionCode 3`, `versionName 1.2.0` (в разработке; 1.1.0 — последняя
+  опубликованная).
+- Debug: `applicationIdSuffix ".debug"`, cleartext разрешён только в debug для
+  staging-проверки обновлений.
 - R8 пока выключен (маленькое приложение, проще отлаживать). Включим перед
   публикацией.
 
@@ -299,3 +305,45 @@ onboarding — вне NavHost, показывается по флагу
   и OEM-блокировку Honor.
 - ADB-ввод на MIUI заблокирован без SIM/аккаунта; жесты проверяются вручную,
   автоматизация — через instrumentation-тесты при необходимости.
+
+## 11. Обновление v1.2
+
+### 11.1 Анимация календаря
+
+- `CalendarAnimation` (`AUTO`, `PAGER`, `ECONOMY`) хранится в DataStore
+  (`calendar_animation`).
+- `AUTO` выбирает `ECONOMY`, если `ActivityManager.MemoryInfo.totalMem`
+  меньше 4 ГБ; явный выбор пользователя имеет приоритет.
+- `PAGER`: `HorizontalPager`, `beyondViewportPageCount = 1`.
+- `ECONOMY`: один месяц без второй страницы; горизонтальный drag двигает
+  сетку, после порога 36 dp месяц меняется без тяжёлой анимации.
+- Диагностика читает `Settings.Global.ANIMATOR_DURATION_SCALE` и показывает
+  масштаб; при значении не 1.0× выводится подсказка.
+- Замеры на POCO C40 (720×1650, 60 Гц, 3.8 ГБ), одинаковые свайпы 800 мс:
+  `ECONOMY` — 3,7% janky frames, `PAGER` — 12,6%. При быстрых fling-жестах
+  pager доходит до ~42%, поэтому на слабых устройствах AUTO выбирает лёгкий
+  режим.
+
+### 11.2 Ручные обновления
+
+- Публичный release-only репозиторий `Maksim-124/piluli-updates`:
+  `update.json` + APK в GitHub Releases. Исходники остаются в приватном
+  `Maksim-124/piluli`.
+- `BuildConfig.UPDATE_MANIFEST_URL` задаётся Gradle-свойством
+  `updateManifestUrl`; по умолчанию — raw-URL публичного репозитория.
+- `UpdateRepository`: HTTPS-only в release, таймауты, разбор JSON, загрузка с
+  прогрессом, SHA-256; при несовпадении файл удаляется.
+- `UpdatesViewModel`: состояния Idle / Checking / UpToDate / Available /
+  Downloading / Ready / Failed; проверка только по кнопке.
+- `UpdatesScreen`: текущая версия, заметки, размер, прогресс, кнопки проверки,
+  загрузки и установки; при отсутствии разрешения открывается системный экран
+  «Установка неизвестных приложений».
+- `ApkInstaller`: `FileProvider` + `Intent.ACTION_VIEW` с MIME
+  `application/vnd.android.package-archive`. Тихая установка невозможна,
+  системный установщик проверяет подпись.
+- Debug-сборка (`applicationIdSuffix ".debug"`) разрешает cleartext для
+  локального staging через `adb reverse`; release всегда требует HTTPS.
+- Полный цикл проверен на POCO C40: `1.2.0-debug → 1.2.1-debug`, данные
+  сохранились; неверная SHA-256 отклонена.
+
+Подробнее: [UPDATES.md](UPDATES.md).

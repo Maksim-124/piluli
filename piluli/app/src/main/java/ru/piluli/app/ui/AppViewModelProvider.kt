@@ -14,6 +14,7 @@ import ru.piluli.app.ui.diagnostics.DiagnosticsViewModel
 import ru.piluli.app.ui.onboarding.OnboardingViewModel
 import ru.piluli.app.ui.settings.SettingsViewModel
 import ru.piluli.app.ui.today.TodayViewModel
+import ru.piluli.app.ui.updates.UpdatesViewModel
 
 object AppViewModelProvider {
 
@@ -62,6 +63,13 @@ object AppViewModelProvider {
             val app = piluliApplication()
             AppearanceViewModel(
                 settingsRepository = app.container.settingsRepository,
+            )
+        }
+        initializer {
+            val app = piluliApplication()
+            UpdatesViewModel(
+                application = app,
+                repository = app.container.updateRepository,
             )
         }
         initializer {

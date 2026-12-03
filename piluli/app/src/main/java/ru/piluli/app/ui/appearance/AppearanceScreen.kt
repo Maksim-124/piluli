@@ -41,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ru.piluli.app.R
 import ru.piluli.app.domain.AppTheme
+import ru.piluli.app.domain.CalendarAnimation
 import ru.piluli.app.domain.ThemeMode
 import ru.piluli.app.ui.AppViewModelProvider
 import ru.piluli.app.ui.components.BotanicalBackground
@@ -152,6 +153,61 @@ fun AppearanceScreen(
                 }
             }
 
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SectionHeader(
+                    text = stringResource(R.string.appearance_calendar_section),
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+                SectionCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        CalendarAnimation.entries.forEach { mode ->
+                            FilterChip(
+                                selected = settings.calendarAnimation == mode,
+                                onClick = { viewModel.setCalendarAnimation(mode) },
+                                label = {
+                                    Text(
+                                        text = calendarAnimationLabel(mode),
+                                        style = MaterialTheme.typography.labelMedium,
+                                    )
+                                },
+                                leadingIcon = if (settings.calendarAnimation == mode) {
+                                    {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Check,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    }
+                                } else {
+                                    null
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    selectedLeadingIconColor = MaterialTheme.colorScheme.primary,
+                                ),
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = settings.calendarAnimation == mode,
+                                    borderColor = MaterialTheme.colorScheme.outlineVariant,
+                                    selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+                                ),
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.calendar_animation_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
+
             Text(
                 text = stringResource(R.string.appearance_note),
                 style = MaterialTheme.typography.bodySmall,
@@ -248,5 +304,14 @@ private fun modeLabel(mode: ThemeMode): String = stringResource(
         ThemeMode.SYSTEM -> R.string.theme_mode_system
         ThemeMode.LIGHT -> R.string.theme_mode_light
         ThemeMode.DARK -> R.string.theme_mode_dark
+    },
+)
+
+@Composable
+private fun calendarAnimationLabel(mode: CalendarAnimation): String = stringResource(
+    when (mode) {
+        CalendarAnimation.AUTO -> R.string.calendar_animation_auto
+        CalendarAnimation.PAGER -> R.string.calendar_animation_pager
+        CalendarAnimation.ECONOMY -> R.string.calendar_animation_economy
     },
 )

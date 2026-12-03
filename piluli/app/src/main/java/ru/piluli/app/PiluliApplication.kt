@@ -10,6 +10,7 @@ import ru.piluli.app.data.DiagnosticLogger
 import ru.piluli.app.data.DiagnosticsRepository
 import ru.piluli.app.data.IntakeRepository
 import ru.piluli.app.data.SettingsRepository
+import ru.piluli.app.data.UpdateRepository
 import ru.piluli.app.data.local.AppDatabase
 import ru.piluli.app.domain.DiagnosticEventType
 import ru.piluli.app.notifications.NotificationHelper
@@ -35,6 +36,7 @@ class AppContainer(context: Context) {
 
     val database: AppDatabase = AppDatabase.get(appContext)
     val settingsRepository = SettingsRepository(appContext)
+    val updateRepository = UpdateRepository()
     val intakeRepository = IntakeRepository(database.intakeDao())
     val diagnosticsRepository = DiagnosticsRepository(database.diagnosticEventDao())
     val diagnosticLogger = DiagnosticLogger(diagnosticsRepository, appScope)
