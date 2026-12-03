@@ -1,6 +1,9 @@
 package ru.piluli.app.ui.calendar
 
+import android.app.ActivityManager
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -30,11 +33,16 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -45,7 +53,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
+import kotlin.math.abs
 import ru.piluli.app.R
+import ru.piluli.app.domain.CalendarAnimation
 import ru.piluli.app.domain.CourseCalendar
 import ru.piluli.app.domain.DayStatus
 import ru.piluli.app.ui.AppViewModelProvider
@@ -73,6 +83,13 @@ fun CalendarScreen(
     viewModel: CalendarViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val lowRam = remember {
+        val memoryInfo = ActivityManager.MemoryInfo()
+        context.getSystemService(ActivityManager::class.java).getMemoryInfo(memoryInfo)
+        memoryInfo.totalMem < 4L * 1024 * 1024 * 1024
+    }
+    val effectiveAnimation = state.calendarAnimation.resolve(lowRam)
     val pagerState = rememberPagerState(initialPage = pageForMonth(state.month)) {
         PAGER_MONTH_COUNT
     }
@@ -83,15 +100,17 @@ fun CalendarScreen(
         viewModel.refresh()
     }
 
-    LaunchedEffect(state.month) {
-        val target = pageForMonth(state.month)
-        if (pagerState.currentPage != target) {
-            pagerState.animateScrollToPage(target)
+    if (effectiveAnimation == CalendarAnimation.PAGER) {
+        LaunchedEffect(state.month) {
+            val target = pageForMonth(state.month)
+            if (pagerState.currentPage != target) {
+                pagerState.animateScrollToPage(target)
+            }
         }
-    }
-    LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.settledPage }.collectLatest { page ->
-            viewModel.setMonth(monthForPage(page))
+        LaunchedEffect(pagerState) {
+            snapshotFlow { pagerState.settledPage }.collectLatest { page ->
+                viewModel.setMonth(monthForPage(page))
+            }
         }
     }
 
@@ -155,30 +174,30 @@ fun CalendarScreen(
 
             WeekHeader()
 
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val cellHeight = (maxWidth - 12.dp) / 7
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(cellHeight * 6 + 10.dp),
-                    beyondViewportPageCount = 1,
-                ) { page ->
-                    val month = monthForPage(page)
-                    val days = remember(
-                        month,
-                        state.takenDays,
-                        state.today,
-                        state.startDate,
-                        state.selectedDate,
-                    ) {
-                        monthDays(month, state)
+            if (effectiveAnimation == CalendarAnimation.PAGER) {
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val cellHeight = (maxWidth - 12.dp) / 7
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(cellHeight * 6 + 10.dp),
+                        beyondViewportPageCount = 1,
+                    ) { page ->
+                        MonthPage(
+                            month = monthForPage(page),
+                            state = state,
+                            onSelect = viewModel::selectDate,
+                        )
                     }
-                    MonthGrid(
-                        days = days,
-                        onSelect = viewModel::selectDate,
-                    )
                 }
+            } else {
+                EconomyMonthBlock(
+                    state = state,
+                    onSelect = viewModel::selectDate,
+                    onPrevious = viewModel::previousMonth,
+                    onNext = viewModel::nextMonth,
+                )
             }
 
             FlowRow(
@@ -415,6 +434,72 @@ private fun SelectedDayCard(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun MonthPage(
+    month: YearMonth,
+    state: CalendarUiState,
+    onSelect: (LocalDate) -> Unit,
+) {
+    val days = remember(
+        month,
+        state.takenDays,
+        state.today,
+        state.startDate,
+        state.selectedDate,
+    ) {
+        monthDays(month, state)
+    }
+    MonthGrid(days = days, onSelect = onSelect)
+}
+
+@Composable
+private fun EconomyMonthBlock(
+    state: CalendarUiState,
+    onSelect: (LocalDate) -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+) {
+    val density = LocalDensity.current
+    val threshold = with(density) { 36.dp.toPx() }
+    val offset = remember { mutableFloatStateOf(0f) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                translationX = offset.floatValue
+                clip = true
+            }
+            .pointerInput(state.month, state.takenDays, state.selectedDate) {
+                var drag = 0f
+                detectHorizontalDragGestures(
+                    onHorizontalDrag = { change, amount ->
+                        change.consume()
+                        drag += amount
+                        offset.floatValue = drag
+                    },
+                    onDragEnd = {
+                        if (abs(drag) > threshold) {
+                            if (drag < 0f) onNext() else onPrevious()
+                        }
+                        drag = 0f
+                        offset.floatValue = 0f
+                    },
+                    onDragCancel = {
+                        drag = 0f
+                        offset.floatValue = 0f
+                    },
+                )
+            },
+    ) {
+        MonthPage(
+            month = state.month,
+            state = state,
+            onSelect = onSelect,
+        )
     }
 }
 

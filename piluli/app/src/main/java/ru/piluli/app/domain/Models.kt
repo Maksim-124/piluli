@@ -22,6 +22,7 @@ data class UserSettings(
     val repeatsEnabled: Boolean = true,
     val theme: AppTheme = AppTheme.SAGE,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val calendarAnimation: CalendarAnimation = CalendarAnimation.AUTO,
 ) {
     val startDate: LocalDate
         get() = LocalDate.ofEpochDay(startEpochDay)

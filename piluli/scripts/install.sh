@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 
 ADB="${ADB:-$HOME/Android/Sdk/platform-tools/adb}"
 APK="${1:-app/build/outputs/apk/debug/app-debug.apk}"
+PACKAGE="${PACKAGE:-ru.piluli.app.debug}"
 
 if [[ ! -x "$ADB" ]]; then
   echo "adb не найден: $ADB"
@@ -25,5 +26,5 @@ if ! "$ADB" devices | awk 'NR>1 && $2=="device" {found=1} END{exit !found}'; the
 fi
 
 "$ADB" install -r "$APK"
-"$ADB" shell monkey -p ru.piluli.app -c android.intent.category.LAUNCHER 1 >/dev/null
-echo "Готово: приложение установлено и запущено."
+"$ADB" shell monkey -p "$PACKAGE" -c android.intent.category.LAUNCHER 1 >/dev/null
+echo "Готово: $PACKAGE установлено и запущено."

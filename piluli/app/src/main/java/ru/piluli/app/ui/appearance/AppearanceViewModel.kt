@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import ru.piluli.app.data.SettingsRepository
 import ru.piluli.app.domain.AppTheme
+import ru.piluli.app.domain.CalendarAnimation
 import ru.piluli.app.domain.ThemeMode
 import ru.piluli.app.domain.UserSettings
 
@@ -30,6 +31,12 @@ class AppearanceViewModel(
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch {
             settingsRepository.setThemeMode(mode)
+        }
+    }
+
+    fun setCalendarAnimation(mode: CalendarAnimation) {
+        viewModelScope.launch {
+            settingsRepository.setCalendarAnimation(mode)
         }
     }
 }

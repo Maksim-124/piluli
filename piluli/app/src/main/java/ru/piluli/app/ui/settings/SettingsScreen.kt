@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
@@ -94,6 +95,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onOpenAppearance: () -> Unit,
     onOpenDiagnostics: () -> Unit,
+    onOpenUpdates: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
@@ -273,6 +275,13 @@ fun SettingsScreen(
                         title = stringResource(R.string.settings_privacy_title),
                         subtitle = stringResource(R.string.settings_privacy),
                         onClick = null,
+                    )
+                    Divider()
+                    SettingsRow(
+                        icon = Icons.Rounded.SystemUpdate,
+                        title = stringResource(R.string.settings_updates),
+                        subtitle = stringResource(R.string.settings_updates_desc),
+                        onClick = onOpenUpdates,
                     )
                     Divider()
                     SettingsRow(
