@@ -20,6 +20,8 @@ data class UserSettings(
     val reminderHour: Int = 21,
     val reminderMinute: Int = 0,
     val repeatsEnabled: Boolean = true,
+    val theme: AppTheme = AppTheme.SAGE,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
 ) {
     val startDate: LocalDate
         get() = LocalDate.ofEpochDay(startEpochDay)

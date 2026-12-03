@@ -10,8 +10,9 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import ru.piluli.app.domain.AppTheme
 
-private val LightColors = lightColorScheme(
+val SageLightColors = lightColorScheme(
     primary = Sage,
     onPrimary = Color.White,
     primaryContainer = SageLight,
@@ -41,7 +42,7 @@ private val LightColors = lightColorScheme(
     scrim = Color.Black,
 )
 
-private val DarkColors = darkColorScheme(
+val SageDarkColors = darkColorScheme(
     primary = SageDark,
     onPrimary = OnSageDark,
     primaryContainer = SageContainerDark,
@@ -71,12 +72,81 @@ private val DarkColors = darkColorScheme(
     scrim = Color.Black,
 )
 
+val BurgundyLightColors = lightColorScheme(
+    primary = BurgundyWine,
+    onPrimary = Color.White,
+    primaryContainer = BurgundyPrimaryContainer,
+    onPrimaryContainer = BurgundyOnPrimaryContainer,
+    secondary = DustyRose,
+    onSecondary = Color.White,
+    secondaryContainer = BurgundySecondaryContainer,
+    onSecondaryContainer = BurgundyOnSecondaryContainer,
+    tertiary = BurgundyTertiary,
+    onTertiary = Color.White,
+    tertiaryContainer = BurgundyTertiaryContainer,
+    onTertiaryContainer = BurgundyOnTertiaryContainer,
+    error = ErrorRed,
+    onError = Color.White,
+    background = BurgundyBackground,
+    onBackground = BurgundyOnBackground,
+    surface = BurgundySurface,
+    onSurface = BurgundyOnBackground,
+    surfaceVariant = BurgundySurfaceVariant,
+    onSurfaceVariant = BurgundyOnSurfaceVariant,
+    outline = BurgundyOutline,
+    outlineVariant = BurgundyOutlineVariant,
+    surfaceTint = BurgundyWine,
+    inverseSurface = BurgundyDeep,
+    inverseOnSurface = BurgundyBackground,
+    inversePrimary = BurgundyRose,
+    scrim = Color.Black,
+)
+
+val BurgundyDarkColors = darkColorScheme(
+    primary = BurgundyRose,
+    onPrimary = BurgundyOnRose,
+    primaryContainer = BurgundyNightPrimaryContainer,
+    onPrimaryContainer = BurgundyNightOnPrimaryContainer,
+    secondary = BurgundyNightSecondary,
+    onSecondary = BurgundyNightOnSecondary,
+    secondaryContainer = BurgundyNightSecondaryContainer,
+    onSecondaryContainer = BurgundyNightOnSecondaryContainer,
+    tertiary = BurgundyNightTertiary,
+    onTertiary = BurgundyNightOnTertiary,
+    tertiaryContainer = BurgundyNightTertiaryContainer,
+    onTertiaryContainer = BurgundyNightOnTertiaryContainer,
+    error = ErrorRedDark,
+    onError = Color(0xFF3A0A05),
+    background = BurgundyNight,
+    onBackground = BurgundyNightText,
+    surface = BurgundyNightSurface,
+    onSurface = BurgundyNightText,
+    surfaceVariant = BurgundyNightSurfaceVariant,
+    onSurfaceVariant = BurgundyNightMuted,
+    outline = BurgundyNightOutline,
+    outlineVariant = BurgundyNightOutlineVariant,
+    surfaceTint = BurgundyRose,
+    inverseSurface = BurgundyNightText,
+    inverseOnSurface = BurgundyNight,
+    inversePrimary = BurgundyWine,
+    scrim = Color.Black,
+)
+
+fun AppTheme.previewColors(): List<Color> = when (this) {
+    AppTheme.SAGE -> listOf(Sage, SageLight, Terracotta, Cream)
+    AppTheme.BURGUNDY -> listOf(BurgundyWine, DustyRose, RoseMist, BurgundyBackground)
+}
+
 @Composable
 fun PiluliTheme(
+    theme: AppTheme = AppTheme.SAGE,
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    val colors = if (darkTheme) DarkColors else LightColors
+    val colors = when (theme) {
+        AppTheme.SAGE -> if (darkTheme) SageDarkColors else SageLightColors
+        AppTheme.BURGUNDY -> if (darkTheme) BurgundyDarkColors else BurgundyLightColors
+    }
     val view = LocalView.current
     val activity = LocalActivity.current
 

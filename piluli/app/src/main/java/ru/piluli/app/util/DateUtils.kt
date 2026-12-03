@@ -13,6 +13,7 @@ import java.util.Locale
 val RU_LOCALE: Locale = Locale.forLanguageTag("ru-RU")
 
 private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm", RU_LOCALE)
+private val logTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss, dd.MM", RU_LOCALE)
 
 fun LocalDate.formatDayMonth(): String =
     "$dayOfMonth ${month.getDisplayName(TextStyle.FULL, RU_LOCALE)}"
@@ -29,6 +30,9 @@ fun YearMonth.formatMonthYear(): String {
 }
 
 fun LocalTime.formatTime(): String = format(timeFormatter)
+
+fun Long.formatLogTime(): String =
+    Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).format(logTimeFormatter)
 
 fun LocalDate.weekdayShort(): String =
     dayOfWeek.getDisplayName(TextStyle.SHORT, RU_LOCALE)

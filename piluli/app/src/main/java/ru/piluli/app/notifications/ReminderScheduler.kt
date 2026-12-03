@@ -5,16 +5,21 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlinx.coroutines.flow.first
+import ru.piluli.app.data.DiagnosticLogger
 import ru.piluli.app.data.IntakeRepository
 import ru.piluli.app.data.SettingsRepository
+import ru.piluli.app.domain.DiagnosticEventType
 
 class ReminderScheduler(
     context: Context,
     private val settingsRepository: SettingsRepository,
     private val intakeRepository: IntakeRepository,
+    private val diagnosticLogger: DiagnosticLogger,
 ) {
 
     companion object {
@@ -90,9 +95,9 @@ class ReminderScheduler(
         )
     }
 
-    fun scheduleTest() {
+    fun scheduleTest(delayMillis: Long = 8_000L) {
         scheduleAlarm(
-            triggerAtMillis = System.currentTimeMillis() + 8_000L,
+            triggerAtMillis = System.currentTimeMillis() + delayMillis,
             targetEpochDay = LocalDate.now().toEpochDay(),
             repeatIndex = 0,
             requestCode = REQUEST_TEST,
@@ -127,8 +132,29 @@ class ReminderScheduler(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
+        val exactAllowed = Build.VERSION.SDK_INT < 31 || alarmManager.canScheduleExactAlarms()
+        diagnosticLogger.log(
+            if (isTest) DiagnosticEventType.TEST_SCHEDULED else DiagnosticEventType.ALARM_SCHEDULED,
+            buildString {
+                append("id=")
+                append(requestCode)
+                append(" target=")
+                append(LocalDate.ofEpochDay(targetEpochDay))
+                append(" repeat=")
+                append(repeatIndex)
+                append(" at=")
+                append(
+                    Instant.ofEpochMilli(triggerAtMillis)
+                        .atZone(ZoneId.systemDefault())
+                        .toLocalDateTime(),
+                )
+                append(" exact=")
+                append(exactAllowed)
+            },
+        )
+
         try {
-            if (Build.VERSION.SDK_INT >= 31 && !alarmManager.canScheduleExactAlarms()) {
+            if (!exactAllowed) {
                 alarmManager.setAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
                     triggerAtMillis,
@@ -142,6 +168,10 @@ class ReminderScheduler(
                 )
             }
         } catch (_: SecurityException) {
+            diagnosticLogger.log(
+                DiagnosticEventType.NOTIFICATION_BLOCKED,
+                "Нет разрешения на точный будильник, использую неточный fallback",
+            )
             alarmManager.setAndAllowWhileIdle(
                 AlarmManager.RTC_WAKEUP,
                 triggerAtMillis,

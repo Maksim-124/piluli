@@ -26,13 +26,17 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.flow.Flow
 import ru.piluli.app.R
+import ru.piluli.app.ui.appearance.AppearanceScreen
 import ru.piluli.app.ui.calendar.CalendarScreen
+import ru.piluli.app.ui.diagnostics.DiagnosticsScreen
 import ru.piluli.app.ui.settings.SettingsScreen
 import ru.piluli.app.ui.today.TodayScreen
 
 private const val ROUTE_TODAY = "today"
 private const val ROUTE_CALENDAR = "calendar"
 private const val ROUTE_SETTINGS = "settings"
+private const val ROUTE_APPEARANCE = "appearance"
+private const val ROUTE_DIAGNOSTICS = "diagnostics"
 
 @Composable
 fun PiluliApp(
@@ -91,7 +95,25 @@ fun PiluliApp(
                 CalendarScreen()
             }
             composable(ROUTE_SETTINGS) {
-                SettingsScreen(onBack = { navController.popBackStack() })
+                SettingsScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenAppearance = {
+                        navController.navigate(ROUTE_APPEARANCE) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onOpenDiagnostics = {
+                        navController.navigate(ROUTE_DIAGNOSTICS) {
+                            launchSingleTop = true
+                        }
+                    },
+                )
+            }
+            composable(ROUTE_APPEARANCE) {
+                AppearanceScreen(onBack = { navController.popBackStack() })
+            }
+            composable(ROUTE_DIAGNOSTICS) {
+                DiagnosticsScreen(onBack = { navController.popBackStack() })
             }
         }
     }

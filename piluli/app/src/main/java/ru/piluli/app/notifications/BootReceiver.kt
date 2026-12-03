@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import ru.piluli.app.PiluliApplication
+import ru.piluli.app.domain.DiagnosticEventType
 
 class BootReceiver : BroadcastReceiver() {
 
@@ -18,6 +19,10 @@ class BootReceiver : BroadcastReceiver() {
         val app = context.applicationContext as PiluliApplication
         CoroutineScope(Dispatchers.IO).launch {
             try {
+                app.container.diagnosticsRepository.log(
+                    DiagnosticEventType.BOOT,
+                    "Получен $action, перепланирую будильник",
+                )
                 app.container.reminderScheduler.scheduleAfterBoot()
             } finally {
                 pendingResult.finish()
