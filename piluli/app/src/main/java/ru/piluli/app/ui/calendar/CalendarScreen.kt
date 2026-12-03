@@ -1,6 +1,7 @@
 package ru.piluli.app.ui.calendar
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -11,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -25,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,7 +44,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.temporal.ChronoUnit
 import ru.piluli.app.R
+import ru.piluli.app.domain.CourseCalendar
 import ru.piluli.app.domain.DayStatus
 import ru.piluli.app.ui.AppViewModelProvider
 import ru.piluli.app.ui.components.BotanicalBackground
@@ -51,11 +57,14 @@ import ru.piluli.app.ui.components.OutlinedPillButton
 import ru.piluli.app.ui.components.PillButton
 import ru.piluli.app.ui.components.SectionCard
 import ru.piluli.app.ui.components.SoftTag
+import ru.piluli.app.ui.model.CalendarDayUi
 import ru.piluli.app.ui.theme.Lora
 import ru.piluli.app.util.formatFullDate
 import ru.piluli.app.util.formatMonthYear
 import ru.piluli.app.util.formatTime
 import ru.piluli.app.util.toLocalTime
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.collectLatest
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -64,11 +73,26 @@ fun CalendarScreen(
     viewModel: CalendarViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val pagerState = rememberPagerState(initialPage = pageForMonth(state.month)) {
+        PAGER_MONTH_COUNT
+    }
     var pendingRetroDate by remember { mutableStateOf<LocalDate?>(null) }
     var pendingRemoveDate by remember { mutableStateOf<LocalDate?>(null) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refresh()
+    }
+
+    LaunchedEffect(state.month) {
+        val target = pageForMonth(state.month)
+        if (pagerState.currentPage != target) {
+            pagerState.animateScrollToPage(target)
+        }
+    }
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }.collectLatest { page ->
+            viewModel.setMonth(monthForPage(page))
+        }
     }
 
     BotanicalBackground(modifier = modifier) {
@@ -131,20 +155,29 @@ fun CalendarScreen(
 
             WeekHeader()
 
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                state.days.chunked(7).forEach { week ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val cellHeight = (maxWidth - 12.dp) / 7
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(cellHeight * 6 + 10.dp),
+                    beyondViewportPageCount = 1,
+                ) { page ->
+                    val month = monthForPage(page)
+                    val days = remember(
+                        month,
+                        state.takenDays,
+                        state.today,
+                        state.startDate,
+                        state.selectedDate,
                     ) {
-                        week.forEach { day ->
-                            CalendarDayCell(
-                                day = day,
-                                onClick = { day.date?.let(viewModel::selectDate) },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
+                        monthDays(month, state)
                     }
+                    MonthGrid(
+                        days = days,
+                        onSelect = viewModel::selectDate,
+                    )
                 }
             }
 
@@ -380,6 +413,62 @@ private fun SelectedDayCard(
                     onClick = onMark,
                     icon = Icons.Rounded.Check,
                 )
+            }
+        }
+    }
+}
+
+private const val PAGER_MONTH_COUNT = 1200
+private val PAGER_START_MONTH = YearMonth.of(2000, 1)
+
+private fun pageForMonth(month: YearMonth): Int =
+    ChronoUnit.MONTHS.between(PAGER_START_MONTH, month)
+        .toInt()
+        .coerceIn(0, PAGER_MONTH_COUNT - 1)
+
+private fun monthForPage(page: Int): YearMonth =
+    PAGER_START_MONTH.plusMonths(page.toLong())
+
+
+private fun monthDays(
+    month: YearMonth,
+    state: CalendarUiState,
+): List<CalendarDayUi> = CourseCalendar.monthGrid(month).map { date ->
+    if (date == null) {
+        CalendarDayUi(date = null)
+    } else {
+        CalendarDayUi(
+            date = date,
+            status = CourseCalendar.status(
+                date = date,
+                today = state.today,
+                start = state.startDate,
+                takenDays = state.takenDays,
+            ),
+            isToday = date == state.today,
+            isSelected = date == state.selectedDate,
+        )
+    }
+}
+
+@Composable
+private fun MonthGrid(
+    days: List<CalendarDayUi>,
+    onSelect: (LocalDate) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        days.chunked(7).forEach { week ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                week.forEach { day ->
+                    CalendarDayCell(
+                        day = day,
+                        onClick = { day.date?.let(onSelect) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }

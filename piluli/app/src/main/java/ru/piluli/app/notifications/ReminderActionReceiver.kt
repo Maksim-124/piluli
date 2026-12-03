@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import ru.piluli.app.PiluliApplication
+import ru.piluli.app.domain.DiagnosticEventType
 
 class ReminderActionReceiver : BroadcastReceiver() {
 
@@ -22,10 +23,15 @@ class ReminderActionReceiver : BroadcastReceiver() {
         val isTest = intent.getBooleanExtra(NotificationHelper.EXTRA_IS_TEST, false)
 
         CoroutineScope(Dispatchers.IO).launch {
+            val diagnostics = app.container.diagnosticsRepository
             try {
                 when (intent.action) {
-                    NotificationHelper.ACTION_MARK_TAKEN -> markTaken(app, targetEpochDay)
+                    NotificationHelper.ACTION_MARK_TAKEN -> markTaken(app, targetEpochDay, diagnostics)
                     NotificationHelper.ACTION_SNOOZE -> {
+                        diagnostics.log(
+                            DiagnosticEventType.SNOOZE,
+                            "target=${LocalDate.ofEpochDay(targetEpochDay)} repeat=$repeatIndex",
+                        )
                         app.container.notificationHelper.cancelReminder()
                         app.container.reminderScheduler.scheduleSnooze(
                             targetEpochDay = targetEpochDay,
@@ -33,6 +39,10 @@ class ReminderActionReceiver : BroadcastReceiver() {
                         )
                     }
                     NotificationHelper.ACTION_DISMISS -> {
+                        diagnostics.log(
+                            DiagnosticEventType.DISMISS,
+                            if (isTest) "Тестовое уведомление" else "Напоминание закрыто",
+                        )
                         if (isTest) {
                             app.container.notificationHelper.cancelTest()
                         } else {
@@ -46,11 +56,19 @@ class ReminderActionReceiver : BroadcastReceiver() {
         }
     }
 
-    private suspend fun markTaken(app: PiluliApplication, targetEpochDay: Long) {
+    private suspend fun markTaken(
+        app: PiluliApplication,
+        targetEpochDay: Long,
+        diagnostics: ru.piluli.app.data.DiagnosticsRepository,
+    ) {
         val today = LocalDate.now()
         val target = LocalDate.ofEpochDay(targetEpochDay)
         if (target <= today) {
             app.container.intakeRepository.markTaken(date = target)
+            diagnostics.log(
+                DiagnosticEventType.TAKEN,
+                "target=$target, отметка из уведомления",
+            )
         }
         app.container.notificationHelper.cancelReminder()
         app.container.reminderScheduler.cancelRepeat()

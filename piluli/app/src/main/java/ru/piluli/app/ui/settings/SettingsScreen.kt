@@ -19,12 +19,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.BatterySaver
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.EventRepeat
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
@@ -90,6 +92,8 @@ import ru.piluli.app.util.utcMillisToLocalDate
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
+    onOpenAppearance: () -> Unit,
+    onOpenDiagnostics: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
@@ -202,6 +206,19 @@ fun SettingsScreen(
                     )
                 }
 
+                SettingsSection(title = stringResource(R.string.settings_appearance)) {
+                    SettingsRow(
+                        icon = Icons.Rounded.Palette,
+                        title = stringResource(R.string.appearance_theme_section),
+                        subtitle = stringResource(R.string.settings_appearance_desc),
+                        value = when (state.settings.theme) {
+                            ru.piluli.app.domain.AppTheme.SAGE -> stringResource(R.string.theme_sage)
+                            ru.piluli.app.domain.AppTheme.BURGUNDY -> stringResource(R.string.theme_burgundy)
+                        },
+                        onClick = onOpenAppearance,
+                    )
+                }
+
                 SettingsSection(title = stringResource(R.string.settings_reliability)) {
                     PermissionRow(
                         icon = Icons.Rounded.Notifications,
@@ -240,6 +257,13 @@ fun SettingsScreen(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Divider()
+                    SettingsRow(
+                        icon = Icons.Rounded.BugReport,
+                        title = stringResource(R.string.settings_diagnostics),
+                        subtitle = stringResource(R.string.settings_diagnostics_desc),
+                        onClick = onOpenDiagnostics,
                     )
                 }
 

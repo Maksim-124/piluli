@@ -3,7 +3,6 @@ package ru.piluli.app.ui.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.size
@@ -19,9 +18,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import ru.piluli.app.R
 
 @Composable
 fun CourseRing(
@@ -73,11 +70,7 @@ fun CourseRing(
             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Image(
-                    painter = painterResource(R.drawable.ic_logo),
-                    contentDescription = null,
-                    modifier = Modifier.size(74.dp),
-                )
+                PillMark(modifier = Modifier.size(74.dp))
             }
         }
         content()

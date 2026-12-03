@@ -19,7 +19,6 @@ import ru.piluli.app.domain.Intake
 import ru.piluli.app.domain.UserSettings
 import ru.piluli.app.notifications.NotificationHelper
 import ru.piluli.app.notifications.ReminderScheduler
-import ru.piluli.app.ui.model.CalendarDayUi
 
 data class CalendarUiState(
     val isLoading: Boolean = true,
@@ -31,7 +30,7 @@ data class CalendarUiState(
     val selectedIntake: Intake? = null,
     val selectedDayInCourse: Int = 0,
     val canEditSelected: Boolean = false,
-    val days: List<CalendarDayUi> = emptyList(),
+    val takenDays: Set<Long> = emptySet(),
     val courseNumber: Int = 1,
     val dayInCourse: Int = 1,
     val courseProgress: Float = 0f,
@@ -68,20 +67,20 @@ class CalendarViewModel(
         refreshTrigger.update { it + 1 }
     }
 
-    fun previousMonth() {
-        val next = month.value.minusMonths(1)
+    fun setMonth(next: YearMonth) {
+        if (month.value == next) return
         month.value = next
         if (YearMonth.from(selectedDate.value) != next) {
             selectedDate.value = if (next == YearMonth.now()) LocalDate.now() else next.atDay(1)
         }
     }
 
+    fun previousMonth() {
+        setMonth(month.value.minusMonths(1))
+    }
+
     fun nextMonth() {
-        val next = month.value.plusMonths(1)
-        month.value = next
-        if (YearMonth.from(selectedDate.value) != next) {
-            selectedDate.value = if (next == YearMonth.now()) LocalDate.now() else next.atDay(1)
-        }
+        setMonth(month.value.plusMonths(1))
     }
 
     fun goToToday() {
@@ -128,19 +127,6 @@ class CalendarViewModel(
         val start = settings.startDate
         val takenDays = intakes.mapTo(mutableSetOf()) { it.epochDay }
         val intakeByDay = intakes.associateBy { it.epochDay }
-        val days = CourseCalendar.monthGrid(displayedMonth).map { date ->
-            if (date == null) {
-                CalendarDayUi(date = null)
-            } else {
-                CalendarDayUi(
-                    date = date,
-                    status = CourseCalendar.status(date, today, start, takenDays),
-                    isToday = date == today,
-                    isSelected = date == selected,
-                )
-            }
-        }
-
         val courseProgress = CourseCalendar.courseProgress(today, start, takenDays)
         val selectedIntake = intakeByDay[selected.toEpochDay()]
         val selectedStatus = CourseCalendar.status(selected, today, start, takenDays)
@@ -158,7 +144,7 @@ class CalendarViewModel(
             selectedIntake = selectedIntake,
             selectedDayInCourse = selectedDayInCourse,
             canEditSelected = selected in start..today,
-            days = days,
+            takenDays = takenDays,
             courseNumber = courseNumber,
             dayInCourse = dayInCourse,
             courseProgress = dayInCourse / 28f,

@@ -17,13 +17,15 @@ and Jetpack Compose.
 
 ## Скриншоты
 
-| Сегодня | Календарь |
+| Сегодня | Бургунди |
 |:---:|:---:|
-| <img src="docs/screenshots/today-dark.png" width="260" alt="Экран Сегодня"> | <img src="docs/screenshots/calendar-light.png" width="260" alt="Календарь"> |
+| <img src="docs/screenshots/today-dark.png" width="260" alt="Экран Сегодня"> | <img src="docs/screenshots/burgundy-today.png" width="260" alt="Тема Бургунди"> |
+| **Календарь** | **Оформление** |
+| <img src="docs/screenshots/calendar-light.png" width="260" alt="Календарь"> | <img src="docs/screenshots/appearance.png" width="260" alt="Оформление и темы"> |
+| **Диагностика** | **Нативное уведомление** |
+| <img src="docs/screenshots/diagnostics.png" width="260" alt="Диагностика напоминаний"> | <img src="docs/screenshots/notification-lock.png" width="260" alt="Уведомление на экране блокировки"> |
 | **Онбординг** | **Настройки** |
 | <img src="docs/screenshots/welcome-dark.png" width="260" alt="Онбординг"> | <img src="docs/screenshots/settings-dark.png" width="260" alt="Настройки"> |
-| **Светлая тема** | **Нативное уведомление** |
-| <img src="docs/screenshots/today-light.png" width="260" alt="Светлая тема"> | <img src="docs/screenshots/notification-lock.png" width="260" alt="Уведомление на экране блокировки"> |
 
 Данные на скриншотах демонстрационные.
 
@@ -32,28 +34,31 @@ and Jetpack Compose.
 - **Экран «Сегодня»** — текущий день курса, большая кнопка отметки, серия,
   визуальная сетка 28 дней.
 - **Календарь** — история по месяцам, пропуски, исправление прошлых дней с
-  подтверждением.
+  подтверждением. Месяцы листаются свайпом по сетке.
 - **Непрерывный курс** — 28 дней, затем сразу новый; дата начала настраивается.
 - **Нативные напоминания** — точный будильник, high-importance уведомление со
   звуком и вибрацией, кнопки «Выпила» и «Через 15 мин», повторы каждые 15 минут
   до трёх раз.
 - **Восстановление после перезагрузки** — через `BOOT_COMPLETED` и
   перепланирование (с учётом ограничений OEM).
+- **Диагностика напоминаний** — статусы разрешений, журнал событий и тест
+  «через 1 минуту» для проверки на заблокированном экране.
 - **Приватность** — данные только на телефоне, без аккаунтов, облака,
   аналитики и разрешения `INTERNET`.
-- **Темы** — светлая и тёмная, собственный «природный» стиль.
+- **Темы** — «Шалфей» и «Бургунди», каждая со светлой и тёмной версией;
+  переключение в настройках.
 
 ## Статус
 
-- Версия: **1.0.0**, `minSdk 26` (Android 8.0+), `targetSdk 35`.
-- 19 unit-тестов, `lintDebug` — 0 ошибок.
-- Проверено на реальном Android 11: онбординг, отметки, календарь, точный
-  будильник на заблокированном экране, действия в уведомлении, перезагрузка,
-  светлая и тёмная темы.
-- Honor / MagicOS 10 — проверка запланирована; инструкции по автозапуску и
-  батарее уже добавлены.
+- Версия: **1.1.0**, `minSdk 26` (Android 8.0+), `targetSdk 35`.
+- 21 unit-тест, `lintDebug` — 0 ошибок.
+- Проверено на реальном Android 11 (POCO C40): онбординг, отметки, календарь
+  со свайпом, точный будильник на заблокированном экране, действия в
+  уведомлении, обновление с миграцией базы, диагностика, обе темы.
+- Honor / MagicOS 10 — проверка запланирована; диагностический экран и
+  инструкции по автозапуску уже готовы.
 - APK: [GitHub Releases](https://github.com/Maksim-124/piluli/releases) ·
-  [v1.0.0](https://github.com/Maksim-124/piluli/releases/tag/v1.0.0).
+  [v1.1.0](https://github.com/Maksim-124/piluli/releases/tag/v1.1.0).
 
 ## Технологии
 
@@ -71,20 +76,22 @@ and Jetpack Compose.
 
 ```
 UI (Compose)
- ├─ Today / Calendar / Settings / Onboarding
+ ├─ Today / Calendar / Settings / Appearance / Diagnostics
+ ├─ Onboarding, HorizontalPager, custom themes
  ├─ ViewModel + StateFlow
  └─ Navigation Compose
 Domain
  ├─ CourseCalendar — дни курса, статусы, серия
+ ├─ ThemePreferences — тема и режим
+ ├─ Diagnostics — типы событий
  └─ DateUtils
 Data
- ├─ Room: IntakeEntity / IntakeDao
+ ├─ Room: IntakeEntity, DiagnosticEventEntity
  ├─ DataStore: UserSettings
- └─ IntakeRepository / SettingsRepository
+ └─ Repositories: Intake / Settings / Diagnostics
 Platform
  ├─ ReminderScheduler (AlarmManager)
- ├─ ReminderReceiver
- ├─ ReminderActionReceiver
+ ├─ ReminderReceiver / ReminderActionReceiver
  ├─ BootReceiver
  └─ NotificationHelper
 ```
@@ -145,6 +152,12 @@ Debug и release подписаны разными ключами — повер
 - `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` — кнопка в настройках.
 - `RECEIVE_BOOT_COMPLETED` — восстановление будильника после перезагрузки.
 
+### Диагностика
+
+В настройках есть раздел **«Помощь с напоминаниями»**: статусы разрешений,
+журнал событий и кнопка теста через 1 минуту. На Honor журнал покажет, во
+сколько реально сработал будильник и когда появилось уведомление.
+
 ### Xiaomi / MIUI
 
 Включить **«Автозапуск»** для приложения и снять ограничения батареи. Без
@@ -192,8 +205,9 @@ Debug и release подписаны разными ключами — повер
 
 ## Roadmap
 
-- v1.1: экспорт/импорт резервной копии, блокировка приложения, виджет.
-- v1.2: несколько препаратов и разных схем, напоминания для нескольких приёмов.
+- v1.2: экспорт/импорт резервной копии, блокировка приложения, виджет.
+- v1.3: несколько препаратов и разных схем, напоминания для нескольких приёмов,
+  заметки и статистика.
 - Локализация RU/EN.
 - Проверка и полировка Honor/MagicOS.
 

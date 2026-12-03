@@ -8,7 +8,9 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import ru.piluli.app.PiluliApplication
+import ru.piluli.app.ui.appearance.AppearanceViewModel
 import ru.piluli.app.ui.calendar.CalendarViewModel
+import ru.piluli.app.ui.diagnostics.DiagnosticsViewModel
 import ru.piluli.app.ui.onboarding.OnboardingViewModel
 import ru.piluli.app.ui.settings.SettingsViewModel
 import ru.piluli.app.ui.today.TodayViewModel
@@ -44,6 +46,22 @@ object AppViewModelProvider {
                 alarmManager = app.getSystemService(AlarmManager::class.java),
                 powerManager = app.getSystemService(PowerManager::class.java),
                 packageName = app.packageName,
+            )
+        }
+        initializer {
+            val app = piluliApplication()
+            DiagnosticsViewModel(
+                application = app,
+                settingsRepository = app.container.settingsRepository,
+                diagnosticsRepository = app.container.diagnosticsRepository,
+                reminderScheduler = app.container.reminderScheduler,
+                notificationHelper = app.container.notificationHelper,
+            )
+        }
+        initializer {
+            val app = piluliApplication()
+            AppearanceViewModel(
+                settingsRepository = app.container.settingsRepository,
             )
         }
         initializer {

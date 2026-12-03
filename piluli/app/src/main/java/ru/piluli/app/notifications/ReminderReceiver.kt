@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import ru.piluli.app.PiluliApplication
 import ru.piluli.app.domain.CourseCalendar
+import ru.piluli.app.domain.DiagnosticEventType
 
 class ReminderReceiver : BroadcastReceiver() {
 
@@ -23,19 +24,46 @@ class ReminderReceiver : BroadcastReceiver() {
         val isTest = intent.getBooleanExtra(NotificationHelper.EXTRA_IS_TEST, false)
 
         CoroutineScope(Dispatchers.IO).launch {
+            val diagnostics = app.container.diagnosticsRepository
             try {
+                diagnostics.log(
+                    DiagnosticEventType.ALARM_FIRED,
+                    "target=${LocalDate.ofEpochDay(targetEpochDay)} repeat=$repeatIndex test=$isTest",
+                )
+
                 if (isTest) {
-                    app.container.notificationHelper.showTest()
+                    val shown = app.container.notificationHelper.showTest()
+                    diagnostics.log(
+                        if (shown) DiagnosticEventType.NOTIFICATION_POSTED
+                        else DiagnosticEventType.NOTIFICATION_BLOCKED,
+                        "Тестовое уведомление",
+                    )
                     return@launch
                 }
 
                 val settings = app.container.settingsRepository.current()
-                if (!settings.onboardingCompleted) return@launch
+                if (!settings.onboardingCompleted) {
+                    diagnostics.log(
+                        DiagnosticEventType.OTHER,
+                        "Онбординг не завершён, напоминание пропущено",
+                    )
+                    return@launch
+                }
 
                 val targetDate = LocalDate.ofEpochDay(targetEpochDay)
-                if (targetDate < settings.startDate) return@launch
+                if (targetDate < settings.startDate) {
+                    diagnostics.log(
+                        DiagnosticEventType.OTHER,
+                        "Дата $targetDate раньше начала курса, напоминание пропущено",
+                    )
+                    return@launch
+                }
 
                 if (app.container.intakeRepository.isTaken(targetDate)) {
+                    diagnostics.log(
+                        DiagnosticEventType.OTHER,
+                        "День $targetDate уже отмечен, уведомление отменено",
+                    )
                     app.container.notificationHelper.cancelReminder()
                     app.container.reminderScheduler.cancelRepeat()
                     app.container.reminderScheduler.scheduleNext()
@@ -47,6 +75,11 @@ class ReminderReceiver : BroadcastReceiver() {
                     targetEpochDay = targetEpochDay,
                     dayInCourse = dayInCourse,
                     repeatIndex = repeatIndex,
+                )
+                diagnostics.log(
+                    if (shown) DiagnosticEventType.NOTIFICATION_POSTED
+                    else DiagnosticEventType.NOTIFICATION_BLOCKED,
+                    "target=$targetDate day=$dayInCourse repeat=$repeatIndex",
                 )
 
                 if (shown && settings.repeatsEnabled && repeatIndex < ReminderScheduler.MAX_REPEATS) {

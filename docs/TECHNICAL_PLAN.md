@@ -231,7 +231,7 @@ onboarding — вне NavHost, показывается по флагу
 - Debug APK для установки.
 - Release: `keystore.properties` (gitignored) + `piluli-release.jks`.
   Если файла нет — release собирается без подписи.
-- `versionCode 1`, `versionName 1.0.0`.
+- `versionCode 2`, `versionName 1.1.0`.
 - R8 пока выключен (маленькое приложение, проще отлаживать). Включим перед
   публикацией.
 
@@ -255,3 +255,47 @@ onboarding — вне NavHost, показывается по флагу
 4. **Уведомления:** канал, AlarmManager, receivers, permissions.
 5. **Полировка:** анимации, тёмная тема, доступность, пустые состояния.
 6. **Проверка:** unit-тесты, сборка, установка на телефон, сценарии.
+
+## 10. Обновление v1.1
+
+### 10.1 Темы
+
+- `AppTheme` (`SAGE`, `BURGUNDY`) и `ThemeMode` (`SYSTEM`, `LIGHT`, `DARK`)
+  хранятся в DataStore (`theme`, `theme_mode`).
+- `PiluliTheme(theme, darkTheme)` выбирает одну из четырёх цветовых схем.
+- `PillMark` рисует капсулу и лист на Canvas цветами активной темы; растровых
+  логотипов в UI больше нет.
+- Экран `AppearanceScreen` + `AppearanceViewModel`; переход из
+  «Настройки → Оформление».
+
+### 10.2 Свайп календаря
+
+- `HorizontalPager` с диапазоном 2000–2099 (1200 страниц).
+- `pageForMonth` / `monthForPage` через `ChronoUnit.MONTHS`.
+- `LaunchedEffect(state.month)` синхронизирует pager со стрелками и «Сегодня».
+- `snapshotFlow { pagerState.settledPage }` обновляет месяц в ViewModel.
+- Высота pager фиксирована на 6 строк, чтобы не было скачков между 5- и
+  6-недельными месяцами.
+- Сетка месяца вычисляется в UI из `takenDays`, `startDate`, `today`,
+  `selectedDate`; ViewModel хранит только выбранный месяц/день и статусы.
+
+### 10.3 Диагностика
+
+- Room v2: таблица `diagnostic_event` (`id`, `timestampMillis`, `type`,
+  `message`), миграция 1→2.
+- `DiagnosticsRepository` + `DiagnosticLogger`; события пишут
+  `ReminderScheduler`, `ReminderReceiver`, `ReminderActionReceiver`,
+  `BootReceiver`, `Application`.
+- `DiagnosticsViewModel` собирает статусы разрешений, канала, exact alarm,
+  батареи и журнал; `buildReport()` формирует текст для буфера обмена.
+- Тест «через 1 минуту» использует тот же `ReminderReceiver` с
+  `isTest=true`; данные не меняются.
+- На Android 11 exact alarm показывается как «Не требуется»; на Honor
+  диагностика покажет фактическое время срабатывания.
+
+### 10.4 Ограничения проверки
+
+- POCO C40 (Android 11) не воспроизводит exact alarm permission Android 12+
+  и OEM-блокировку Honor.
+- ADB-ввод на MIUI заблокирован без SIM/аккаунта; жесты проверяются вручную,
+  автоматизация — через instrumentation-тесты при необходимости.

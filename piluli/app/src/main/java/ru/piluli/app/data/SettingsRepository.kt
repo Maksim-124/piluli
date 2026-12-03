@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import java.io.IOException
 import java.time.LocalDate
@@ -13,6 +14,8 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import ru.piluli.app.domain.AppTheme
+import ru.piluli.app.domain.ThemeMode
 import ru.piluli.app.domain.UserSettings
 
 private val Context.settingsDataStore by preferencesDataStore(name = "settings")
@@ -27,6 +30,8 @@ class SettingsRepository(context: Context) {
         val reminderHour = intPreferencesKey("reminder_hour")
         val reminderMinute = intPreferencesKey("reminder_minute")
         val repeatsEnabled = booleanPreferencesKey("repeats_enabled")
+        val theme = stringPreferencesKey("theme")
+        val themeMode = stringPreferencesKey("theme_mode")
     }
 
     val settings: Flow<UserSettings> = dataStore.data
@@ -42,6 +47,12 @@ class SettingsRepository(context: Context) {
                 reminderHour = preferences[Keys.reminderHour] ?: 21,
                 reminderMinute = preferences[Keys.reminderMinute] ?: 0,
                 repeatsEnabled = preferences[Keys.repeatsEnabled] ?: true,
+                theme = preferences[Keys.theme]
+                    ?.let { runCatching { AppTheme.valueOf(it) }.getOrNull() }
+                    ?: AppTheme.SAGE,
+                themeMode = preferences[Keys.themeMode]
+                    ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
+                    ?: ThemeMode.SYSTEM,
             )
         }
         .distinctUntilChanged()
@@ -83,6 +94,18 @@ class SettingsRepository(context: Context) {
     suspend fun setOnboardingCompleted(completed: Boolean) {
         dataStore.edit { preferences ->
             preferences[Keys.onboardingCompleted] = completed
+        }
+    }
+
+    suspend fun setTheme(theme: AppTheme) {
+        dataStore.edit { preferences ->
+            preferences[Keys.theme] = theme.name
+        }
+    }
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        dataStore.edit { preferences ->
+            preferences[Keys.themeMode] = mode.name
         }
     }
 }
