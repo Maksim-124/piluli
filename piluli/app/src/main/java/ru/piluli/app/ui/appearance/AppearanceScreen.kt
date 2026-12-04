@@ -287,6 +287,7 @@ private fun themeTitle(theme: AppTheme): String = stringResource(
     when (theme) {
         AppTheme.SAGE -> R.string.theme_sage
         AppTheme.BURGUNDY -> R.string.theme_burgundy
+        AppTheme.LAVENDER -> R.string.theme_lavender
     },
 )
 
@@ -295,6 +296,7 @@ private fun themeDescription(theme: AppTheme): String = stringResource(
     when (theme) {
         AppTheme.SAGE -> R.string.theme_sage_desc
         AppTheme.BURGUNDY -> R.string.theme_burgundy_desc
+        AppTheme.LAVENDER -> R.string.theme_lavender_desc
     },
 )
 

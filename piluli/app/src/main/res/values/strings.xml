@@ -169,6 +169,8 @@
     <string name="theme_sage_desc">Спокойная природа</string>
     <string name="theme_burgundy">Бургунди</string>
     <string name="theme_burgundy_desc">Тёплое вино и роза</string>
+    <string name="theme_lavender">Лаванда</string>
+    <string name="theme_lavender_desc">Поле, туман и мягкий фиолетовый</string>
     <string name="appearance_mode_section">Режим</string>
     <string name="theme_mode_system">Системная</string>
     <string name="theme_mode_light">Светлая</string>

@@ -14,6 +14,13 @@
 [`licenses/Lora-OFL.txt`](licenses/Lora-OFL.txt) и
 [`licenses/Manrope-OFL.txt`](licenses/Manrope-OFL.txt).
 
+## Фотографии
+
+- **Lavender field** — Annie Spratt, Unsplash. Посвящено общественному
+  достоянию (CC0 1.0), источник:
+  <https://commons.wikimedia.org/wiki/File:Lavender_field_(Unsplash).jpg>.
+  Для темы «Лаванда» изображение обрезано, уменьшено и размыто.
+
 ## AndroidX и Jetpack
 
 - AndroidX Core, Activity Compose, Lifecycle, Navigation Compose

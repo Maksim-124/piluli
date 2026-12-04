@@ -1,6 +1,7 @@
 package ru.piluli.app.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -9,15 +10,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import ru.piluli.app.R
+import ru.piluli.app.domain.AppTheme
+import ru.piluli.app.ui.theme.LocalAppTheme
 
 /**
- * Тёплый фон с едва заметными ботаническими линиями. Не отвлекает и не мешает
- * читать контент, но добавляет характер.
+ * Фон приложения. У «Шалфея» и «Бургунди» — мягкие ботанические линии.
+ * У «Лаванды» — размытое фото поля с затемняющим градиентом для читаемости.
  */
 @Composable
 fun BotanicalBackground(
@@ -27,56 +36,85 @@ fun BotanicalBackground(
     val background = MaterialTheme.colorScheme.background
     val primary = MaterialTheme.colorScheme.primary
     val tertiary = MaterialTheme.colorScheme.tertiary
+    val theme = LocalAppTheme.current
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(background),
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawCircle(
-                color = primary.copy(alpha = 0.045f),
-                radius = size.width * 0.62f,
-                center = Offset(size.width * 1.08f, -size.width * 0.08f),
+        if (theme == AppTheme.LAVENDER) {
+            Image(
+                painter = painterResource(R.drawable.lavender_background),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alpha = 0.82f,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = 1.06f
+                        scaleY = 1.06f
+                    },
             )
-            drawCircle(
-                color = tertiary.copy(alpha = 0.035f),
-                radius = size.width * 0.45f,
-                center = Offset(-size.width * 0.18f, size.height * 0.92f),
+            val dark = background.luminance() < 0.4f
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                background.copy(alpha = if (dark) 0.62f else 0.45f),
+                                background.copy(alpha = if (dark) 0.82f else 0.74f),
+                            ),
+                        ),
+                    ),
             )
+        } else {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawCircle(
+                    color = primary.copy(alpha = 0.045f),
+                    radius = size.width * 0.62f,
+                    center = Offset(size.width * 1.08f, -size.width * 0.08f),
+                )
+                drawCircle(
+                    color = tertiary.copy(alpha = 0.035f),
+                    radius = size.width * 0.45f,
+                    center = Offset(-size.width * 0.18f, size.height * 0.92f),
+                )
 
-            val stroke = 1.2.dp.toPx()
-            val stem = Path().apply {
-                moveTo(size.width * 0.86f, size.height * 0.02f)
-                cubicTo(
-                    size.width * 0.72f,
-                    size.height * 0.12f,
-                    size.width * 0.95f,
-                    size.height * 0.22f,
-                    size.width * 0.80f,
-                    size.height * 0.34f,
+                val stroke = 1.2.dp.toPx()
+                val stem = Path().apply {
+                    moveTo(size.width * 0.86f, size.height * 0.02f)
+                    cubicTo(
+                        size.width * 0.72f,
+                        size.height * 0.12f,
+                        size.width * 0.95f,
+                        size.height * 0.22f,
+                        size.width * 0.80f,
+                        size.height * 0.34f,
+                    )
+                }
+                drawPath(
+                    path = stem,
+                    color = primary.copy(alpha = 0.10f),
+                    style = Stroke(width = stroke),
+                )
+
+                leaf(
+                    center = Offset(size.width * 0.81f, size.height * 0.17f),
+                    width = size.width * 0.16f,
+                    height = size.width * 0.075f,
+                    angle = -28f,
+                    color = primary.copy(alpha = 0.08f),
+                )
+                leaf(
+                    center = Offset(size.width * 0.93f, size.height * 0.10f),
+                    width = size.width * 0.13f,
+                    height = size.width * 0.06f,
+                    angle = 24f,
+                    color = primary.copy(alpha = 0.06f),
                 )
             }
-            drawPath(
-                path = stem,
-                color = primary.copy(alpha = 0.10f),
-                style = Stroke(width = stroke),
-            )
-
-            leaf(
-                center = Offset(size.width * 0.81f, size.height * 0.17f),
-                width = size.width * 0.16f,
-                height = size.width * 0.075f,
-                angle = -28f,
-                color = primary.copy(alpha = 0.08f),
-            )
-            leaf(
-                center = Offset(size.width * 0.93f, size.height * 0.10f),
-                width = size.width * 0.13f,
-                height = size.width * 0.06f,
-                angle = 24f,
-                color = primary.copy(alpha = 0.06f),
-            )
         }
         content()
     }

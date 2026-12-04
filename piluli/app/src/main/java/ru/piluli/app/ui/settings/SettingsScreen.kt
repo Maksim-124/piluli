@@ -173,6 +173,7 @@ fun SettingsScreen(
                         value = when (state.settings.theme) {
                             ru.piluli.app.domain.AppTheme.SAGE -> stringResource(R.string.theme_sage)
                             ru.piluli.app.domain.AppTheme.BURGUNDY -> stringResource(R.string.theme_burgundy)
+                            ru.piluli.app.domain.AppTheme.LAVENDER -> stringResource(R.string.theme_lavender)
                         },
                         onClick = onOpenAppearance,
                     )

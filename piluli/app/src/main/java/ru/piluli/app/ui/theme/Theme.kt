@@ -6,7 +6,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -132,9 +134,73 @@ val BurgundyDarkColors = darkColorScheme(
     scrim = Color.Black,
 )
 
+val LavenderLightColors = lightColorScheme(
+    primary = LavenderPurple,
+    onPrimary = Color.White,
+    primaryContainer = LavenderPrimaryContainer,
+    onPrimaryContainer = LavenderOnPrimaryContainer,
+    secondary = LavenderOlive,
+    onSecondary = Color(0xFF2F2D22),
+    secondaryContainer = LavenderSecondaryContainer,
+    onSecondaryContainer = LavenderOnSecondaryContainer,
+    tertiary = LavenderDeep,
+    onTertiary = Color.White,
+    tertiaryContainer = LavenderTertiaryContainer,
+    onTertiaryContainer = LavenderOnTertiaryContainer,
+    error = ErrorRed,
+    onError = Color.White,
+    background = LavenderBackground,
+    onBackground = LavenderOnBackground,
+    surface = LavenderSurface,
+    onSurface = LavenderOnBackground,
+    surfaceVariant = LavenderSurfaceVariant,
+    onSurfaceVariant = LavenderOnSurfaceVariant,
+    outline = LavenderOutline,
+    outlineVariant = LavenderOutlineVariant,
+    surfaceTint = LavenderPurple,
+    inverseSurface = LavenderDeep,
+    inverseOnSurface = LavenderBackground,
+    inversePrimary = LavenderMist,
+    scrim = Color.Black,
+)
+
+val LavenderDarkColors = darkColorScheme(
+    primary = LavenderNightPrimary,
+    onPrimary = LavenderNightOnPrimary,
+    primaryContainer = LavenderNightPrimaryContainer,
+    onPrimaryContainer = LavenderNightOnPrimaryContainer,
+    secondary = LavenderNightSecondary,
+    onSecondary = LavenderNightOnSecondary,
+    secondaryContainer = LavenderNightSecondaryContainer,
+    onSecondaryContainer = LavenderNightOnSecondaryContainer,
+    tertiary = LavenderNightTertiary,
+    onTertiary = LavenderNightOnTertiary,
+    tertiaryContainer = LavenderNightTertiaryContainer,
+    onTertiaryContainer = LavenderNightOnTertiaryContainer,
+    error = ErrorRedDark,
+    onError = Color(0xFF3A0A05),
+    background = LavenderNight,
+    onBackground = LavenderNightText,
+    surface = LavenderNightSurface,
+    onSurface = LavenderNightText,
+    surfaceVariant = LavenderNightSurfaceVariant,
+    onSurfaceVariant = LavenderNightMuted,
+    outline = LavenderNightOutline,
+    outlineVariant = LavenderNightOutlineVariant,
+    surfaceTint = LavenderNightPrimary,
+    inverseSurface = LavenderNightText,
+    inverseOnSurface = LavenderNight,
+    inversePrimary = LavenderPurple,
+    scrim = Color.Black,
+)
+
+val LocalAppTheme = staticCompositionLocalOf { AppTheme.SAGE }
+
+@Composable
 fun AppTheme.previewColors(): List<Color> = when (this) {
     AppTheme.SAGE -> listOf(Sage, SageLight, Terracotta, Cream)
     AppTheme.BURGUNDY -> listOf(BurgundyWine, DustyRose, RoseMist, BurgundyBackground)
+    AppTheme.LAVENDER -> listOf(LavenderPurple, LavenderMist, LavenderOlive, LavenderBackground)
 }
 
 @Composable
@@ -146,6 +212,7 @@ fun PiluliTheme(
     val colors = when (theme) {
         AppTheme.SAGE -> if (darkTheme) SageDarkColors else SageLightColors
         AppTheme.BURGUNDY -> if (darkTheme) BurgundyDarkColors else BurgundyLightColors
+        AppTheme.LAVENDER -> if (darkTheme) LavenderDarkColors else LavenderLightColors
     }
     val view = LocalView.current
     val activity = LocalActivity.current
@@ -158,10 +225,12 @@ fun PiluliTheme(
         }
     }
 
-    MaterialTheme(
-        colorScheme = colors,
-        typography = PiluliTypography,
-        shapes = PiluliShapes,
-        content = content,
-    )
+    CompositionLocalProvider(LocalAppTheme provides theme) {
+        MaterialTheme(
+            colorScheme = colors,
+            typography = PiluliTypography,
+            shapes = PiluliShapes,
+            content = content,
+        )
+    }
 }
