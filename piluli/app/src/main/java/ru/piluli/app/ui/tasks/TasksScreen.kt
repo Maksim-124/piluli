@@ -54,6 +54,7 @@ import ru.piluli.app.ui.components.PillButton
 import ru.piluli.app.ui.components.SectionCard
 import ru.piluli.app.ui.components.Wordmark
 import ru.piluli.app.ui.theme.Lora
+import ru.piluli.app.ui.theme.appCardColor
 import ru.piluli.app.ui.theme.color
 import ru.piluli.app.ui.theme.contrastColor
 import ru.piluli.app.util.formatDayMonth
@@ -181,7 +182,7 @@ private fun TaskCard(
             .clickable(onClick = onToggle)
             .animateContentSize(),
         shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surface,
+        color = appCardColor(),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
     ) {
         Column {

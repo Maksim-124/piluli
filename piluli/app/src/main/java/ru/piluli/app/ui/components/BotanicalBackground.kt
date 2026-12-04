@@ -48,7 +48,7 @@ fun BotanicalBackground(
                 painter = painterResource(R.drawable.lavender_background),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                alpha = 0.82f,
+                alpha = 0.90f,
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
@@ -63,8 +63,8 @@ fun BotanicalBackground(
                     .background(
                         Brush.verticalGradient(
                             listOf(
-                                background.copy(alpha = if (dark) 0.62f else 0.45f),
-                                background.copy(alpha = if (dark) 0.82f else 0.74f),
+                                background.copy(alpha = if (dark) 0.58f else 0.28f),
+                                background.copy(alpha = if (dark) 0.78f else 0.52f),
                             ),
                         ),
                     ),

@@ -197,6 +197,14 @@ val LavenderDarkColors = darkColorScheme(
 val LocalAppTheme = staticCompositionLocalOf { AppTheme.SAGE }
 
 @Composable
+fun appCardColor(): Color =
+    if (LocalAppTheme.current == AppTheme.LAVENDER) {
+        MaterialTheme.colorScheme.surface.copy(alpha = 0.84f)
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+
+@Composable
 fun AppTheme.previewColors(): List<Color> = when (this) {
     AppTheme.SAGE -> listOf(Sage, SageLight, Terracotta, Cream)
     AppTheme.BURGUNDY -> listOf(BurgundyWine, DustyRose, RoseMist, BurgundyBackground)
