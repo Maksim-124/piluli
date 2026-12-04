@@ -231,6 +231,14 @@
     <string name="settings_reset_yes">Сбросить</string>
     <string name="settings_reset_done">История очищена</string>
 
+    <string name="notif_task_channel_name">Напоминание о задаче</string>
+    <string name="notif_task_channel_description">Напоминания о задачах и делах на конкретный день</string>
+    <string name="notif_task_action_done">Готово</string>
+    <string name="notif_task_action_later">Напомнить позже</string>
+    <string name="notif_task_action_tomorrow">Напомнить завтра</string>
+    <string name="notif_task_action_hour">Через час</string>
+    <string name="notif_task_action_15">Через 15 минут</string>
+    <string name="notif_course_body">%1$s · %2$s</string>
     <string name="notif_channel_name">Напоминание о таблетке</string>
     <string name="notif_channel_description">Ежедневное напоминание с кнопками «Выпила» и «Через 15 мин»</string>
     <string name="notif_title">Пора выпить таблетку</string>

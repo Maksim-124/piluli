@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.BugReport
@@ -96,6 +97,7 @@ fun SettingsScreen(
     onOpenAppearance: () -> Unit,
     onOpenDiagnostics: () -> Unit,
     onOpenUpdates: () -> Unit,
+    onOpenArchive: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
@@ -147,30 +149,6 @@ fun SettingsScreen(
 
                 SettingsSection(title = stringResource(R.string.settings_reminder)) {
                     SettingsRow(
-                        icon = Icons.Rounded.Schedule,
-                        title = stringResource(R.string.settings_time),
-                        subtitle = stringResource(R.string.settings_time_desc),
-                        value = LocalTime.of(
-                            state.settings.reminderHour,
-                            state.settings.reminderMinute,
-                        ).formatTime(),
-                        onClick = { showTimePicker = true },
-                    )
-                    Divider()
-                    SettingsRow(
-                        icon = Icons.Rounded.EventRepeat,
-                        title = stringResource(R.string.settings_repeats),
-                        subtitle = stringResource(R.string.settings_repeats_desc),
-                        onClick = null,
-                        trailing = {
-                            Switch(
-                                checked = state.settings.repeatsEnabled,
-                                onCheckedChange = viewModel::setRepeatsEnabled,
-                            )
-                        },
-                    )
-                    Divider()
-                    SettingsRow(
                         icon = Icons.AutoMirrored.Rounded.VolumeUp,
                         title = stringResource(R.string.settings_sound),
                         subtitle = stringResource(R.string.settings_sound_desc),
@@ -184,27 +162,6 @@ fun SettingsScreen(
                         title = stringResource(R.string.settings_test),
                         subtitle = stringResource(R.string.settings_test_desc),
                         onClick = viewModel::scheduleTest,
-                    )
-                }
-
-                SettingsSection(title = stringResource(R.string.settings_course)) {
-                    SettingsRow(
-                        icon = Icons.Rounded.Alarm,
-                        title = stringResource(R.string.settings_start_date),
-                        subtitle = stringResource(R.string.settings_start_date_desc),
-                        value = state.settings.startDate.formatDayMonth(),
-                        onClick = { showDatePicker = true },
-                    )
-                    Divider()
-                    SettingsRow(
-                        icon = Icons.Rounded.Tune,
-                        title = stringResource(R.string.settings_current),
-                        subtitle = stringResource(
-                            R.string.settings_current_value,
-                            state.courseNumber,
-                            state.dayInCourse,
-                        ),
-                        onClick = null,
                     )
                 }
 
@@ -275,6 +232,13 @@ fun SettingsScreen(
                         title = stringResource(R.string.settings_privacy_title),
                         subtitle = stringResource(R.string.settings_privacy),
                         onClick = null,
+                    )
+                    Divider()
+                    SettingsRow(
+                        icon = Icons.Rounded.Archive,
+                        title = "Архив",
+                        subtitle = "Завершённые курсы и выполненные задачи",
+                        onClick = onOpenArchive,
                     )
                     Divider()
                     SettingsRow(

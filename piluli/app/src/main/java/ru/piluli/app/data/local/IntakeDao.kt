@@ -12,6 +12,12 @@ interface IntakeDao {
     @Query("SELECT * FROM intake ORDER BY epochDay ASC")
     fun observeAll(): Flow<List<IntakeEntity>>
 
+    @Query("SELECT * FROM intake ORDER BY epochDay ASC")
+    suspend fun getAll(): List<IntakeEntity>
+
+    @Query("SELECT * FROM intake_skip ORDER BY epochDay ASC")
+    suspend fun getAllSkipped(): List<IntakeSkipEntity>
+
     @Query("SELECT * FROM intake WHERE epochDay = :epochDay LIMIT 1")
     suspend fun get(epochDay: Long): IntakeEntity?
 

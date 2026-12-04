@@ -1,0 +1,293 @@
+package ru.piluli.app.notifications
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import kotlinx.coroutines.flow.first
+import ru.piluli.app.MainActivity
+import ru.piluli.app.data.CourseRepository
+import ru.piluli.app.data.TaskRepository
+import ru.piluli.app.domain.Course
+import ru.piluli.app.domain.CourseDayCalculator
+import ru.piluli.app.domain.Task
+
+/**
+ * Планировщик курсов и задач. Для каждого курса/дозы и каждой задачи
+ * используется отдельный alarm-clock, поэтому уведомления не конфликтуют.
+ */
+class ScheduleEngine(
+    context: Context,
+    private val courseRepository: CourseRepository,
+    private val taskRepository: TaskRepository,
+    private val notificationHelper: NotificationHelper,
+) {
+    private val appContext = context.applicationContext
+    private val alarmManager = appContext.getSystemService(AlarmManager::class.java)
+
+    suspend fun rescheduleAll() {
+        val now = ZonedDateTime.now()
+        val today = now.toLocalDate()
+        courseRepository.allCoursesForScheduling().forEach { course ->
+            if (!course.archived && course.remindersEnabled) {
+                for (doseIndex in 0 until course.dosesPerDay.coerceIn(1, 4)) {
+                    scheduleNextCourseDose(course, doseIndex, today, now, repeatIndex = 0)
+                }
+            }
+        }
+        taskRepository.activeTasksForScheduling().forEach { task ->
+            scheduleTask(task, now)
+        }
+    }
+
+    suspend fun cancelCourse(courseId: Long) {
+        for (doseIndex in 0 until 4) {
+            for (repeatIndex in 0 until 4) {
+                cancel(courseRequest(courseId, doseIndex, repeatIndex), CourseReminderReceiver::class.java)
+            }
+            notificationHelper.cancelNotification(notificationHelper.courseNotificationId(courseId, doseIndex))
+        }
+    }
+
+    fun cancelTask(taskId: Long) {
+        for (slot in 0 until 3) {
+            cancel(taskRequest(taskId, slot), TaskReminderReceiver::class.java)
+            notificationHelper.cancelNotification(notificationHelper.taskNotificationId(taskId, slot))
+        }
+    }
+
+    suspend fun onCourseAlarm(
+        courseId: Long,
+        doseIndex: Int,
+        targetEpochDay: Long,
+        repeatIndex: Int,
+    ) {
+        val course = courseRepository.get(courseId) ?: return
+        if (course.archived || !course.remindersEnabled) return
+        if (doseIndex !in 0 until course.dosesPerDay.coerceIn(1, 4)) return
+        val date = LocalDate.ofEpochDay(targetEpochDay)
+        if (!course.isScheduled(date)) return
+        val history = courseRepository.historyFor(courseId)
+        if (CourseDayCalculator.doseTaken(course, date, doseIndex, LocalDate.now(), history)) {
+            return
+        }
+        val shown = notificationHelper.showCourseReminder(
+            course = course,
+            doseIndex = doseIndex,
+            targetEpochDay = targetEpochDay,
+            repeatIndex = repeatIndex,
+        )
+
+        val now = ZonedDateTime.now()
+        if (shown && course.repeatsEnabled && repeatIndex < 3) {
+            val repeatAt = now.plusMinutes(15)
+            scheduleCourseAlarm(
+                course = course,
+                doseIndex = doseIndex,
+                targetEpochDay = targetEpochDay,
+                triggerAt = repeatAt,
+                repeatIndex = repeatIndex + 1,
+            )
+        } else {
+            scheduleNextCourseDose(
+                course = course,
+                doseIndex = doseIndex,
+                fromDate = date.plusDays(1),
+                now = now,
+                repeatIndex = 0,
+            )
+        }
+    }
+
+    suspend fun onTaskAlarm(taskId: Long, slot: Int) {
+        val task = taskRepository.get(taskId) ?: return
+        if (task.completed || task.archived || task.timeMinutes == null) return
+        val enabled = when (slot) {
+            0 -> task.reminderDaysBefore != null
+            1 -> task.reminderHoursBefore != null
+            2 -> task.reminderAtTime
+            else -> false
+        }
+        if (!enabled) return
+        notificationHelper.showTaskReminder(task, slot)
+    }
+
+    suspend fun snoozeTask(taskId: Long, slot: Int) {
+        val task = taskRepository.get(taskId) ?: return
+        if (task.completed || task.archived) return
+        val delayMinutes = when (slot) {
+            0 -> 24 * 60L
+            1 -> 60L
+            else -> 15L
+        }
+        scheduleTaskAlarm(
+            task = task,
+            slot = slot,
+            triggerAt = ZonedDateTime.now().plusMinutes(delayMinutes),
+        )
+    }
+
+    suspend fun onCourseTaken(courseId: Long, doseIndex: Int, targetEpochDay: Long) {
+        val course = courseRepository.get(courseId) ?: return
+        val date = LocalDate.ofEpochDay(targetEpochDay)
+        courseRepository.markDose(course, date, doseIndex)
+        notificationHelper.cancelNotification(notificationHelper.courseNotificationId(courseId, doseIndex))
+        for (repeatIndex in 0 until 4) {
+            cancel(courseRequest(courseId, doseIndex, repeatIndex), CourseReminderReceiver::class.java)
+        }
+        scheduleNextCourseDose(
+            course = course,
+            doseIndex = doseIndex,
+            fromDate = date.plusDays(1),
+            now = ZonedDateTime.now(),
+            repeatIndex = 0,
+        )
+    }
+
+    suspend fun onCourseSnooze(courseId: Long, doseIndex: Int, targetEpochDay: Long, repeatIndex: Int) {
+        val course = courseRepository.get(courseId) ?: return
+        notificationHelper.cancelNotification(notificationHelper.courseNotificationId(courseId, doseIndex))
+        scheduleCourseAlarm(
+            course = course,
+            doseIndex = doseIndex,
+            targetEpochDay = targetEpochDay,
+            triggerAt = ZonedDateTime.now().plusMinutes(15),
+            repeatIndex = repeatIndex + 1,
+        )
+    }
+
+    private suspend fun scheduleNextCourseDose(
+        course: Course,
+        doseIndex: Int,
+        fromDate: LocalDate,
+        now: ZonedDateTime,
+        repeatIndex: Int,
+    ) {
+        if (course.archived || !course.remindersEnabled) return
+        if (course.isFinished(now.toLocalDate())) return
+        val times = course.normalizedDoseTimes()
+        val time = times.getOrNull(doseIndex) ?: return
+        val history = courseRepository.historyFor(course.id)
+        var candidate = CourseDayCalculator.nextScheduledDate(course, fromDate) ?: return
+        var guard = 0
+        while (guard < 3700) {
+            val trigger = candidate.atTime(time).atZone(now.zone)
+            if (trigger.isAfter(now) && !CourseDayCalculator.doseTaken(
+                    course = course,
+                    date = candidate,
+                    doseIndex = doseIndex,
+                    today = now.toLocalDate(),
+                    history = history,
+                )
+            ) {
+                scheduleCourseAlarm(
+                    course = course,
+                    doseIndex = doseIndex,
+                    targetEpochDay = candidate.toEpochDay(),
+                    triggerAt = trigger,
+                    repeatIndex = repeatIndex,
+                )
+                return
+            }
+            candidate = CourseDayCalculator.nextScheduledDate(course, candidate.plusDays(1)) ?: return
+            guard++
+        }
+    }
+
+    private fun scheduleCourseAlarm(
+        course: Course,
+        doseIndex: Int,
+        targetEpochDay: Long,
+        triggerAt: ZonedDateTime,
+        repeatIndex: Int,
+    ) {
+        val intent = Intent(appContext, CourseReminderReceiver::class.java).apply {
+            putExtra(NotificationHelper.EXTRA_COURSE_ID, course.id)
+            putExtra(NotificationHelper.EXTRA_DOSE_INDEX, doseIndex)
+            putExtra(NotificationHelper.EXTRA_TARGET_EPOCH_DAY, targetEpochDay)
+            putExtra(NotificationHelper.EXTRA_REPEAT_INDEX, repeatIndex)
+        }
+        scheduleAlarm(
+            requestCode = courseRequest(course.id, doseIndex, repeatIndex),
+            triggerAtMillis = triggerAt.toInstant().toEpochMilli(),
+            intent = intent,
+        )
+    }
+
+    private fun scheduleTask(task: Task, now: ZonedDateTime) {
+        if (task.completed || task.archived || task.timeMinutes == null) return
+        val dateTime = task.date.atTime(task.time).atZone(now.zone)
+        val slots = listOf(
+            0 to task.reminderDaysBefore?.let { dateTime.minusDays(it.toLong()) },
+            1 to task.reminderHoursBefore?.let { dateTime.minusHours(it.toLong()) },
+            2 to if (task.reminderAtTime) dateTime else null,
+        )
+        slots.forEach { (slot, trigger) ->
+            if (trigger != null && trigger.isAfter(now)) {
+                scheduleTaskAlarm(task, slot, trigger)
+            }
+        }
+    }
+
+    private fun scheduleTaskAlarm(task: Task, slot: Int, triggerAt: ZonedDateTime) {
+        val intent = Intent(appContext, TaskReminderReceiver::class.java).apply {
+            putExtra(NotificationHelper.EXTRA_TASK_ID, task.id)
+            putExtra(NotificationHelper.EXTRA_TASK_SLOT, slot)
+        }
+        scheduleAlarm(
+            requestCode = taskRequest(task.id, slot),
+            triggerAtMillis = triggerAt.toInstant().toEpochMilli(),
+            intent = intent,
+        )
+    }
+
+    private fun scheduleAlarm(requestCode: Int, triggerAtMillis: Long, intent: Intent) {
+        val pendingIntent = PendingIntent.getBroadcast(
+            appContext,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val showIntent = PendingIntent.getActivity(
+            appContext,
+            900_000,
+            Intent(appContext, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        try {
+            alarmManager.setAlarmClock(
+                AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent),
+                pendingIntent,
+            )
+        } catch (_: SecurityException) {
+            alarmManager.setAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                triggerAtMillis,
+                pendingIntent,
+            )
+        }
+    }
+
+    private fun cancel(requestCode: Int, receiver: Class<*>) {
+        val intent = Intent(appContext, receiver)
+        val pendingIntent = PendingIntent.getBroadcast(
+            appContext,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+        ) ?: return
+        alarmManager.cancel(pendingIntent)
+        pendingIntent.cancel()
+    }
+
+    private fun courseRequest(courseId: Long, doseIndex: Int, repeatIndex: Int): Int =
+        100_000 + courseId.toInt() * 100 + doseIndex * 10 + repeatIndex
+
+    private fun taskRequest(taskId: Long, slot: Int): Int =
+        200_000 + taskId.toInt() * 10 + slot
+}

@@ -17,12 +17,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.piluli.app.BuildConfig
 import ru.piluli.app.R
+import ru.piluli.app.data.CourseRepository
 import ru.piluli.app.data.IntakeRepository
 import ru.piluli.app.data.SettingsRepository
 import ru.piluli.app.domain.CourseCalendar
 import ru.piluli.app.domain.UserSettings
 import ru.piluli.app.notifications.NotificationHelper
 import ru.piluli.app.notifications.ReminderScheduler
+import ru.piluli.app.notifications.ScheduleEngine
 
 data class SettingsUiState(
     val isLoading: Boolean = true,
@@ -44,7 +46,9 @@ private data class PermissionSnapshot(
 class SettingsViewModel(
     private val settingsRepository: SettingsRepository,
     private val intakeRepository: IntakeRepository,
+    private val courseRepository: CourseRepository,
     private val reminderScheduler: ReminderScheduler,
+    private val scheduleEngine: ScheduleEngine,
     private val notificationHelper: NotificationHelper,
     private val alarmManager: android.app.AlarmManager,
     private val powerManager: PowerManager,
@@ -71,9 +75,6 @@ class SettingsViewModel(
     fun refresh() {
         permissions.value = readPermissions()
         refreshTrigger.update { it + 1 }
-        viewModelScope.launch {
-            reminderScheduler.scheduleNext()
-        }
     }
 
     fun setReminderTime(hour: Int, minute: Int) {
@@ -113,11 +114,10 @@ class SettingsViewModel(
 
     fun clearHistory() {
         viewModelScope.launch {
-            val settings = settingsRepository.settings.first()
-            intakeRepository.clear(settings.startDate)
+            courseRepository.clearAllHistory()
             notificationHelper.cancelReminder()
             reminderScheduler.cancelRepeat()
-            reminderScheduler.scheduleNext()
+            scheduleEngine.rescheduleAll()
             _events.tryEmit(R.string.settings_reset_done)
             refresh()
         }

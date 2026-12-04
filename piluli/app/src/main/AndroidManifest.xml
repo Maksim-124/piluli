@@ -40,6 +40,22 @@
             android:name=".notifications.ReminderActionReceiver"
             android:exported="false" />
 
+        <receiver
+            android:name=".notifications.CourseReminderReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".notifications.CourseActionReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".notifications.TaskReminderReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".notifications.TaskActionReceiver"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

@@ -9,9 +9,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ru.piluli.app.data.CourseRepository
 import ru.piluli.app.data.SettingsRepository
 import ru.piluli.app.notifications.NotificationHelper
 import ru.piluli.app.notifications.ReminderScheduler
+import ru.piluli.app.notifications.ScheduleEngine
 
 data class OnboardingUiState(
     val step: Int = 0,
@@ -29,7 +31,9 @@ data class OnboardingUiState(
 
 class OnboardingViewModel(
     private val settingsRepository: SettingsRepository,
+    private val courseRepository: CourseRepository,
     private val reminderScheduler: ReminderScheduler,
+    private val scheduleEngine: ScheduleEngine,
     private val notificationHelper: NotificationHelper,
     private val exactAlarmsAllowedProvider: () -> Boolean = { true },
 ) : ViewModel() {
@@ -79,7 +83,8 @@ class OnboardingViewModel(
                     reminderHour = state.reminderHour,
                     reminderMinute = state.reminderMinute,
                 )
-                reminderScheduler.scheduleNext()
+                courseRepository.ensureDefaultCourse(settingsRepository.current())
+                scheduleEngine.rescheduleAll()
             }
         }
     }

@@ -23,7 +23,7 @@ class BootReceiver : BroadcastReceiver() {
                     DiagnosticEventType.BOOT,
                     "Получен $action, перепланирую будильник",
                 )
-                app.container.reminderScheduler.scheduleAfterBoot()
+                app.container.scheduleEngine.rescheduleAll()
             } finally {
                 pendingResult.finish()
             }

@@ -34,6 +34,7 @@ class SettingsRepository(context: Context) {
         val theme = stringPreferencesKey("theme")
         val themeMode = stringPreferencesKey("theme_mode")
         val calendarAnimation = stringPreferencesKey("calendar_animation")
+        val coursesMigrated = booleanPreferencesKey("courses_migrated_v1")
     }
 
     val settings: Flow<UserSettings> = dataStore.data
@@ -117,6 +118,15 @@ class SettingsRepository(context: Context) {
     suspend fun setCalendarAnimation(mode: CalendarAnimation) {
         dataStore.edit { preferences ->
             preferences[Keys.calendarAnimation] = mode.name
+        }
+    }
+
+    suspend fun isCoursesMigrated(): Boolean =
+        dataStore.data.first()[Keys.coursesMigrated] ?: false
+
+    suspend fun markCoursesMigrated() {
+        dataStore.edit { preferences ->
+            preferences[Keys.coursesMigrated] = true
         }
     }
 }

@@ -1,0 +1,217 @@
+package ru.piluli.app.ui.tasks
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Archive
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import ru.piluli.app.domain.Task
+import ru.piluli.app.ui.AppViewModelProvider
+import ru.piluli.app.ui.components.BotanicalBackground
+import ru.piluli.app.ui.components.PillButton
+import ru.piluli.app.ui.components.SectionCard
+import ru.piluli.app.ui.components.Wordmark
+import ru.piluli.app.ui.theme.Lora
+import ru.piluli.app.ui.theme.color
+import ru.piluli.app.ui.theme.contrastColor
+import ru.piluli.app.util.formatDayMonth
+import ru.piluli.app.util.formatTime
+
+@Composable
+fun TasksScreen(
+    onAddTask: () -> Unit,
+    onEditTask: (Long) -> Unit,
+    onOpenArchive: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: TasksViewModel = viewModel(factory = AppViewModelProvider.Factory),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
+
+    BotanicalBackground(modifier = modifier) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Wordmark()
+                        Text(
+                            text = "Задачи",
+                            style = MaterialTheme.typography.headlineLarge.copy(fontFamily = Lora),
+                        )
+                    }
+                    IconButton(onClick = onOpenArchive) {
+                        Icon(
+                            imageVector = Icons.Rounded.Archive,
+                            contentDescription = "Архив",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            if (state.isLoading) {
+                item { Text("Загружаем задачи…", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            } else if (state.tasks.isEmpty()) {
+                item {
+                    SectionCard {
+                        Text(
+                            text = "Задач пока нет",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Spacer(Modifier.height(5.dp))
+                        Text(
+                            text = "Добавь напоминание о чём-то важном на конкретный день.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            } else {
+                items(state.tasks.size) { index ->
+                    val task = state.tasks[index]
+                    TaskCard(
+                        task = task,
+                        onOpen = { onEditTask(task.id) },
+                        onComplete = { viewModel.complete(task) },
+                    )
+                }
+            }
+
+            item {
+                PillButton(
+                    text = "Добавить задачу",
+                    onClick = onAddTask,
+                    icon = Icons.Rounded.Add,
+                )
+            }
+            item { Spacer(Modifier.height(4.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun TaskCard(task: Task, onOpen: () -> Unit, onComplete: () -> Unit) {
+    val accent = task.color.color()
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .clickable(onClick = onOpen),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(11.dp),
+        ) {
+            Surface(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clickable(onClick = onComplete),
+                shape = CircleShape,
+                color = accent.copy(alpha = 0.14f),
+                border = BorderStroke(1.3.dp, accent),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = "Выполнено",
+                        tint = accent,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    text = task.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = task.date.formatDayMonth(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = if (task.isAllDay) "весь день" else task.time?.formatTime().orEmpty(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = accent,
+                    )
+                    if (task.hasReminders()) {
+                        Icon(
+                            imageVector = Icons.Rounded.Notifications,
+                            contentDescription = "С напоминанием",
+                            tint = accent,
+                            modifier = Modifier.size(14.dp),
+                        )
+                    }
+                }
+                if (task.description.isNotBlank()) {
+                    Text(
+                        text = task.description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .size(10.dp)
+                    .clip(CircleShape)
+                    .background(accent),
+            )
+        }
+    }
+}

@@ -15,12 +15,14 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import ru.piluli.app.MainActivity
+import ru.piluli.app.util.formatTime
 import ru.piluli.app.R
 
 class NotificationHelper(private val context: Context) {
 
     companion object {
         const val CHANNEL_ID = "pill_reminder_v1"
+        const val TASK_CHANNEL_ID = "task_reminder_v1"
         const val REMINDER_NOTIFICATION_ID = 1001
         const val TEST_NOTIFICATION_ID = 1002
 
@@ -28,10 +30,18 @@ class NotificationHelper(private val context: Context) {
         const val ACTION_MARK_TAKEN = "ru.piluli.app.MARK_TAKEN"
         const val ACTION_SNOOZE = "ru.piluli.app.SNOOZE"
         const val ACTION_DISMISS = "ru.piluli.app.DISMISS"
+        const val ACTION_COURSE_TAKEN = "ru.piluli.app.COURSE_TAKEN"
+        const val ACTION_COURSE_SNOOZE = "ru.piluli.app.COURSE_SNOOZE"
+        const val ACTION_TASK_DONE = "ru.piluli.app.TASK_DONE"
+        const val ACTION_TASK_SNOOZE = "ru.piluli.app.TASK_SNOOZE"
 
         const val EXTRA_TARGET_EPOCH_DAY = "target_epoch_day"
         const val EXTRA_REPEAT_INDEX = "repeat_index"
         const val EXTRA_IS_TEST = "is_test"
+        const val EXTRA_COURSE_ID = "course_id"
+        const val EXTRA_DOSE_INDEX = "dose_index"
+        const val EXTRA_TASK_ID = "task_id"
+        const val EXTRA_TASK_SLOT = "task_slot"
 
         private const val REQUEST_OPEN = 100
         private const val REQUEST_TAKEN = 101
@@ -40,6 +50,27 @@ class NotificationHelper(private val context: Context) {
     }
 
     private val notificationManager = NotificationManagerCompat.from(context)
+
+    fun createTaskChannel() {
+        val channel = NotificationChannel(
+            TASK_CHANNEL_ID,
+            context.getString(R.string.notif_task_channel_name),
+            NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            description = context.getString(R.string.notif_task_channel_description)
+            enableVibration(true)
+            setShowBadge(true)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            setSound(
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                    .build(),
+            )
+        }
+        context.getSystemService(NotificationManager::class.java)
+            .createNotificationChannel(channel)
+    }
 
     fun createChannel() {
         val channel = NotificationChannel(
@@ -158,6 +189,132 @@ class NotificationHelper(private val context: Context) {
         return notify(TEST_NOTIFICATION_ID, builder.build())
     }
 
+    fun showCourseReminder(
+        course: ru.piluli.app.domain.Course,
+        doseIndex: Int,
+        targetEpochDay: Long,
+        repeatIndex: Int,
+    ): Boolean {
+        if (!canPostNotifications()) return false
+        val notificationId = courseNotificationId(course.id, doseIndex)
+        val takenIntent = Intent(context, CourseActionReceiver::class.java).apply {
+            action = ACTION_COURSE_TAKEN
+            putExtra(EXTRA_COURSE_ID, course.id)
+            putExtra(EXTRA_DOSE_INDEX, doseIndex)
+            putExtra(EXTRA_TARGET_EPOCH_DAY, targetEpochDay)
+        }
+        val takenPendingIntent = PendingIntent.getBroadcast(
+            context,
+            300_000 + notificationId,
+            takenIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val snoozeIntent = Intent(context, CourseActionReceiver::class.java).apply {
+            action = ACTION_COURSE_SNOOZE
+            putExtra(EXTRA_COURSE_ID, course.id)
+            putExtra(EXTRA_DOSE_INDEX, doseIndex)
+            putExtra(EXTRA_TARGET_EPOCH_DAY, targetEpochDay)
+            putExtra(EXTRA_REPEAT_INDEX, repeatIndex)
+        }
+        val snoozePendingIntent = PendingIntent.getBroadcast(
+            context,
+            400_000 + notificationId,
+            snoozeIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val title = if (repeatIndex == 0) {
+            context.getString(R.string.notif_title)
+        } else {
+            context.getString(R.string.notif_repeat_title)
+        }
+        val text = context.getString(
+            R.string.notif_course_body,
+            course.name,
+            course.doseLabel,
+        )
+        val builder = baseBuilder(title, text, CHANNEL_ID)
+            .setSubText(course.name)
+            .addAction(
+                R.drawable.ic_action_check,
+                context.getString(R.string.notif_action_taken),
+                takenPendingIntent,
+            )
+            .addAction(
+                R.drawable.ic_action_snooze,
+                context.getString(R.string.notif_action_snooze),
+                snoozePendingIntent,
+            )
+        return notify(notificationId, builder.build())
+    }
+
+    fun showTaskReminder(
+        task: ru.piluli.app.domain.Task,
+        slot: Int,
+    ): Boolean {
+        if (!canPostNotifications()) return false
+        val notificationId = taskNotificationId(task.id, slot)
+        val doneIntent = Intent(context, TaskActionReceiver::class.java).apply {
+            action = ACTION_TASK_DONE
+            putExtra(EXTRA_TASK_ID, task.id)
+            putExtra(EXTRA_TASK_SLOT, slot)
+        }
+        val donePendingIntent = PendingIntent.getBroadcast(
+            context,
+            500_000 + notificationId,
+            doneIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val snoozeIntent = Intent(context, TaskActionReceiver::class.java).apply {
+            action = ACTION_TASK_SNOOZE
+            putExtra(EXTRA_TASK_ID, task.id)
+            putExtra(EXTRA_TASK_SLOT, slot)
+        }
+        val snoozePendingIntent = PendingIntent.getBroadcast(
+            context,
+            600_000 + notificationId,
+            snoozeIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val text = buildString {
+            append(task.time?.formatTime() ?: "весь день")
+            if (task.description.isNotBlank()) {
+                append(" · ")
+                append(task.description)
+            }
+        }
+        val builder = baseBuilder(task.title, text, TASK_CHANNEL_ID)
+            .setSubText("Задача")
+            .addAction(
+                R.drawable.ic_action_check,
+                context.getString(R.string.notif_task_action_done),
+                donePendingIntent,
+            )
+            .addAction(
+                R.drawable.ic_action_snooze,
+                taskSnoozeLabel(slot),
+                snoozePendingIntent,
+            )
+        return notify(notificationId, builder.build())
+    }
+
+    fun cancelNotification(id: Int) {
+        notificationManager.cancel(id)
+    }
+
+    fun courseNotificationId(courseId: Long, doseIndex: Int): Int =
+        100_000 + courseId.toInt() * 10 + doseIndex
+
+    fun taskNotificationId(taskId: Long, slot: Int): Int =
+        200_000 + taskId.toInt() * 10 + slot
+
+    private fun taskSnoozeLabel(slot: Int): String = context.getString(
+        when (slot) {
+            0 -> R.string.notif_task_action_tomorrow
+            1 -> R.string.notif_task_action_hour
+            else -> R.string.notif_task_action_15
+        },
+    )
+
     fun cancelReminder() {
         notificationManager.cancel(REMINDER_NOTIFICATION_ID)
     }
@@ -166,7 +323,11 @@ class NotificationHelper(private val context: Context) {
         notificationManager.cancel(TEST_NOTIFICATION_ID)
     }
 
-    private fun baseBuilder(title: String, text: String): NotificationCompat.Builder {
+    private fun baseBuilder(
+        title: String,
+        text: String,
+        channelId: String = CHANNEL_ID,
+    ): NotificationCompat.Builder {
         val openIntent = Intent(context, MainActivity::class.java).apply {
             action = ACTION_OPEN_TODAY
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -178,7 +339,7 @@ class NotificationHelper(private val context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        return NotificationCompat.Builder(context, CHANNEL_ID)
+        return NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(text)

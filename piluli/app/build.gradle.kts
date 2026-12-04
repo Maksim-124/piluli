@@ -15,8 +15,8 @@ val keystoreProperties = Properties().apply {
     }
 }
 
-val appVersionCode = providers.gradleProperty("appVersionCode").orNull?.toInt() ?: 5
-val appVersionName = providers.gradleProperty("appVersionName").orNull ?: "1.2.0"
+val appVersionCode = providers.gradleProperty("appVersionCode").orNull?.toInt() ?: 6
+val appVersionName = providers.gradleProperty("appVersionName").orNull ?: "2.0.0-dev"
 val updateManifestUrl = providers.gradleProperty("updateManifestUrl").orNull
     ?: "https://raw.githubusercontent.com/Maksim-124/piluli-updates/main/update.json"
 
