@@ -22,6 +22,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ru.piluli.app.domain.AppTheme
+import ru.piluli.app.ui.theme.LocalAppTheme
 import ru.piluli.app.ui.theme.appCardColor
 
 @Composable
@@ -60,7 +62,11 @@ fun SectionHeader(
         Text(
             text = text.uppercase(),
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (LocalAppTheme.current == AppTheme.LAVENDER) {
+                MaterialTheme.colorScheme.tertiary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
             letterSpacing = 0.8.sp,
         )
         trailing?.invoke()
