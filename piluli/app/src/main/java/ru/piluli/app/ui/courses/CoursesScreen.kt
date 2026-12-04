@@ -48,7 +48,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -111,7 +110,6 @@ fun CoursesScreen(
     var defaultsApplied by remember { mutableStateOf(false) }
     var selectedDay by remember { mutableStateOf<SelectedCourseDay?>(null) }
     var fullGridCourse by remember { mutableStateOf<CourseUi?>(null) }
-    var bigCalendarMonth by remember { mutableStateOf<YearMonth?>(null) }
     var compactMonth by remember { mutableStateOf(YearMonth.now()) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -195,7 +193,6 @@ fun CoursesScreen(
                     courses = state.courses.map { it.course },
                     history = state.history,
                     onMonthChange = { compactMonth = it },
-                    onOpen = { bigCalendarMonth = compactMonth },
                 )
             }
 
@@ -244,19 +241,6 @@ fun CoursesScreen(
         )
     }
 
-    bigCalendarMonth?.let { month ->
-        CourseCalendarDialog(
-            initialMonth = month,
-            courses = state.courses.map { it.course },
-            history = state.history,
-            today = state.today,
-            onDismiss = { bigCalendarMonth = null },
-            onDateClick = { date ->
-                bigCalendarMonth = null
-                selectedDay = SelectedCourseDay(state.courses.firstOrNull()?.course?.id ?: 0, date)
-            },
-        )
-    }
 }
 
 private data class SelectedCourseDay(val courseId: Long, val date: LocalDate)
@@ -704,7 +688,6 @@ private fun CourseMonthCard(
     courses: List<Course>,
     history: CourseHistory,
     onMonthChange: (YearMonth) -> Unit,
-    onOpen: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val pagerState = rememberPagerState(initialPage = pageForMonth(month)) {
@@ -766,9 +749,6 @@ private fun CourseMonthCard(
                 ) {
                     Icon(Icons.Rounded.ChevronRight, contentDescription = "Следующий месяц")
                 }
-                TextButton(onClick = onOpen) {
-                    Text("Открыть", style = MaterialTheme.typography.labelSmall)
-                }
             }
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val cellHeight = (maxWidth - 12.dp) / 7
@@ -783,8 +763,6 @@ private fun CourseMonthCard(
                         month = monthForPage(page),
                         courses = courses,
                         history = history,
-                        showDayNumbers = true,
-                        onDateClick = null,
                     )
                 }
             }
@@ -797,8 +775,6 @@ private fun CourseMonthGrid(
     month: YearMonth,
     courses: List<Course>,
     history: CourseHistory,
-    showDayNumbers: Boolean,
-    onDateClick: ((LocalDate) -> Unit)?,
 ) {
     val first = month.atDay(1)
     val leading = first.dayOfWeek.value - DayOfWeek.MONDAY.value
@@ -832,16 +808,12 @@ private fun CourseMonthGrid(
                                 .weight(1f)
                                 .aspectRatio(1f)
                                 .padding(1.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .then(
-                                    if (onDateClick != null) Modifier.clickable { onDateClick(date) }
-                                    else Modifier,
-                                ),
+                                .clip(RoundedCornerShape(10.dp)),
                             contentAlignment = Alignment.Center,
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
-                                    text = if (showDayNumbers) day.toString() else "",
+                                    text = day.toString(),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (date == LocalDate.now()) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -898,59 +870,6 @@ private fun MarkerDots(markers: List<CourseMarker>) {
     }
 }
 
-@Composable
-private fun CourseCalendarDialog(
-    initialMonth: YearMonth,
-    courses: List<Course>,
-    history: CourseHistory,
-    today: LocalDate,
-    onDismiss: () -> Unit,
-    onDateClick: (LocalDate) -> Unit,
-) {
-    var month by remember { mutableStateOf(initialMonth) }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-            shape = RoundedCornerShape(26.dp),
-            color = MaterialTheme.colorScheme.surface,
-        ) {
-            Column(
-                modifier = Modifier.padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { month = month.minusMonths(1) }) {
-                        Icon(Icons.Rounded.ChevronLeft, contentDescription = "Предыдущий месяц")
-                    }
-                    Text(
-                        text = month.formatMonthYear(),
-                        modifier = Modifier.weight(1f),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.titleLarge.copy(fontFamily = Lora),
-                    )
-                    IconButton(onClick = { month = month.plusMonths(1) }) {
-                        Icon(Icons.Rounded.ChevronRight, contentDescription = "Следующий месяц")
-                    }
-                }
-                CourseMonthGrid(
-                    month = month,
-                    courses = courses,
-                    history = history,
-                    showDayNumbers = true,
-                    onDateClick = onDateClick,
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    TextButton(onClick = onDismiss) { Text("Закрыть") }
-                }
-            }
-        }
-    }
-}
 
 private fun Course.scheduleLabel(): String = when (scheduleType) {
     CourseScheduleType.DAILY -> "каждый день"
