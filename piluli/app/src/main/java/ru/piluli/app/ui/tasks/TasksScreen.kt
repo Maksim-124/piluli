@@ -24,12 +24,14 @@ import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +69,7 @@ fun TasksScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var expandedTaskId by remember { mutableStateOf<Long?>(null) }
+    var pendingCompleteTask by remember { mutableStateOf<Task?>(null) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
 
@@ -126,7 +129,7 @@ fun TasksScreen(
                             expandedTaskId = if (expandedTaskId == task.id) null else task.id
                         },
                         onEdit = { onEditTask(task.id) },
-                        onComplete = { viewModel.complete(task) },
+                        onComplete = { pendingCompleteTask = task },
                     )
                 }
             }
@@ -140,6 +143,25 @@ fun TasksScreen(
             }
             item { Spacer(Modifier.height(4.dp)) }
         }
+    }
+
+    pendingCompleteTask?.let { task ->
+        AlertDialog(
+            onDismissRequest = { pendingCompleteTask = null },
+            title = { Text("Выполнить задачу?") },
+            text = { Text(task.title) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.complete(task)
+                        pendingCompleteTask = null
+                    },
+                ) { Text("Выполнить") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingCompleteTask = null }) { Text("Отмена") }
+            },
+        )
     }
 }
 

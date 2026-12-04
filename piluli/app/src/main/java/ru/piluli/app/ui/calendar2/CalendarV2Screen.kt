@@ -6,7 +6,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +24,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -38,15 +38,19 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -84,6 +88,7 @@ fun CalendarV2Screen(
         PAGER_MONTH_COUNT
     }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var pendingCompleteTask by remember { mutableStateOf<ru.piluli.app.domain.Task?>(null) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
 
@@ -143,28 +148,21 @@ fun CalendarV2Screen(
 
             WeekHeader()
 
-            BoxWithConstraints(
+            HorizontalPager(
+                state = pagerState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f),
-            ) {
-                val cellHeight = (maxWidth - 12.dp) / 7
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(cellHeight * 6 + 10.dp),
-                    beyondViewportPageCount = 1,
-                ) { page ->
-                    CalendarMonthPage(
-                        month = monthForPage(page),
-                        courses = state.courses,
-                        tasks = state.tasks,
-                        history = state.history,
-                        today = state.today,
-                        onDateClick = viewModel::selectDate,
-                    )
-                }
+                    .height(62.dp * 6 + 10.dp),
+                beyondViewportPageCount = 1,
+            ) { page ->
+                CalendarMonthPage(
+                    month = monthForPage(page),
+                    courses = state.courses,
+                    tasks = state.tasks,
+                    history = state.history,
+                    today = state.today,
+                    onDateClick = viewModel::selectDate,
+                )
             }
 
             Text(
@@ -186,10 +184,29 @@ fun CalendarV2Screen(
                 onToggleDose = { course, doseIndex, taken ->
                     viewModel.toggleDose(course, date, doseIndex, taken)
                 },
-                onCompleteTask = viewModel::completeTask,
+                onCompleteTask = { pendingCompleteTask = it },
                 onOpenTask = onOpenTask,
             )
         }
+    }
+
+    pendingCompleteTask?.let { task ->
+        AlertDialog(
+            onDismissRequest = { pendingCompleteTask = null },
+            title = { Text("Выполнить задачу?") },
+            text = { Text(task.title) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.completeTask(task)
+                        pendingCompleteTask = null
+                    },
+                ) { Text("Выполнить") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingCompleteTask = null }) { Text("Отмена") }
+            },
+        )
     }
 }
 
@@ -243,7 +260,7 @@ private fun DayCell(
 ) {
     Box(
         modifier = modifier
-            .height(58.dp)
+            .height(62.dp)
             .padding(1.dp)
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick),
@@ -252,7 +269,7 @@ private fun DayCell(
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Box(
                 modifier = Modifier
-                    .size(26.dp)
+                    .size(30.dp)
                     .clip(CircleShape)
                     .then(
                         if (date == today) {
@@ -267,7 +284,10 @@ private fun DayCell(
             ) {
                 Text(
                     text = date.dayOfMonth.toString(),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                    ),
                     color = if (date == today) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurfaceVariant,
                 )

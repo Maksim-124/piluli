@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -20,6 +21,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,6 +56,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +72,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -157,7 +164,7 @@ fun CoursesScreen(
                 item { Text("Загружаем курсы…", color = MaterialTheme.colorScheme.onSurfaceVariant) }
             } else if (state.courses.isEmpty()) {
                 item {
-                    EmptyCoursesCard(onAddCourse = onAddCourse)
+                    EmptyCoursesCard()
                 }
             } else {
                 items(state.courses.size) { index ->
@@ -183,21 +190,20 @@ fun CoursesScreen(
             }
 
             item {
-                PillButton(
-                    text = "Добавить курс",
-                    onClick = onAddCourse,
-                    icon = Icons.Rounded.Add,
-                )
-            }
-
-            item {
                 CourseMonthCard(
                     month = compactMonth,
                     courses = state.courses.map { it.course },
                     history = state.history,
-                    onPrevious = { compactMonth = compactMonth.minusMonths(1) },
-                    onNext = { compactMonth = compactMonth.plusMonths(1) },
+                    onMonthChange = { compactMonth = it },
                     onOpen = { bigCalendarMonth = compactMonth },
+                )
+            }
+
+            item {
+                PillButton(
+                    text = "Добавить курс",
+                    onClick = onAddCourse,
+                    icon = Icons.Rounded.Add,
                 )
             }
 
@@ -256,7 +262,7 @@ fun CoursesScreen(
 private data class SelectedCourseDay(val courseId: Long, val date: LocalDate)
 
 @Composable
-private fun EmptyCoursesCard(onAddCourse: () -> Unit) {
+private fun EmptyCoursesCard() {
     SectionCard {
         Text(
             text = "Пока нет ни одного курса",
@@ -265,12 +271,10 @@ private fun EmptyCoursesCard(onAddCourse: () -> Unit) {
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "Добавь первый курс: название, даты и удобное расписание.",
+            text = "Добавь первый курс: название, даты и удобное расписание. Кнопка добавления — под календарём.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(14.dp))
-        OutlinedPillButton(text = "Добавить первый курс", onClick = onAddCourse)
     }
 }
 
@@ -699,10 +703,25 @@ private fun CourseMonthCard(
     month: YearMonth,
     courses: List<Course>,
     history: CourseHistory,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit,
+    onMonthChange: (YearMonth) -> Unit,
     onOpen: () -> Unit,
 ) {
+    val scope = rememberCoroutineScope()
+    val pagerState = rememberPagerState(initialPage = pageForMonth(month)) {
+        PAGER_MONTH_COUNT
+    }
+    LaunchedEffect(month) {
+        val target = pageForMonth(month)
+        if (pagerState.currentPage != target) {
+            pagerState.animateScrollToPage(target)
+        }
+    }
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }.collectLatest { page ->
+            onMonthChange(monthForPage(page))
+        }
+    }
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
@@ -710,16 +729,23 @@ private fun CourseMonthCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
     ) {
         Column(
-            modifier = Modifier
-                .clickable(onClick = onOpen)
-                .padding(16.dp),
+            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = onPrevious, modifier = Modifier.size(32.dp)) {
+                IconButton(
+                    onClick = {
+                        scope.launch {
+                            pagerState.animateScrollToPage(
+                                (pagerState.currentPage - 1).coerceAtLeast(0),
+                            )
+                        }
+                    },
+                    modifier = Modifier.size(32.dp),
+                ) {
                     Icon(Icons.Rounded.ChevronLeft, contentDescription = "Предыдущий месяц")
                 }
                 Text(
@@ -728,20 +754,40 @@ private fun CourseMonthCard(
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.titleMedium.copy(fontFamily = Lora),
                 )
-                IconButton(onClick = onNext, modifier = Modifier.size(32.dp)) {
+                IconButton(
+                    onClick = {
+                        scope.launch {
+                            pagerState.animateScrollToPage(
+                                (pagerState.currentPage + 1).coerceAtMost(PAGER_MONTH_COUNT - 1),
+                            )
+                        }
+                    },
+                    modifier = Modifier.size(32.dp),
+                ) {
                     Icon(Icons.Rounded.ChevronRight, contentDescription = "Следующий месяц")
                 }
                 TextButton(onClick = onOpen) {
                     Text("Открыть", style = MaterialTheme.typography.labelSmall)
                 }
             }
-            CourseMonthGrid(
-                month = month,
-                courses = courses,
-                history = history,
-                showDayNumbers = true,
-                onDateClick = null,
-            )
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val cellHeight = (maxWidth - 12.dp) / 7
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(cellHeight * 6 + 10.dp),
+                    beyondViewportPageCount = 1,
+                ) { page ->
+                    CourseMonthGrid(
+                        month = monthForPage(page),
+                        courses = courses,
+                        history = history,
+                        showDayNumbers = true,
+                        onDateClick = null,
+                    )
+                }
+            }
         }
     }
 }
@@ -914,3 +960,14 @@ private fun Course.scheduleLabel(): String = when (scheduleType) {
     CourseScheduleType.EVERY_N_DAYS -> "каждые $intervalDays дн."
     CourseScheduleType.CYCLE -> "$intervalDays дн. / $restDays дн. отдыха"
 }
+
+private const val PAGER_MONTH_COUNT = 1200
+private val PAGER_START_MONTH = YearMonth.of(2000, 1)
+
+private fun pageForMonth(month: YearMonth): Int =
+    java.time.temporal.ChronoUnit.MONTHS.between(PAGER_START_MONTH, month)
+        .toInt()
+        .coerceIn(0, PAGER_MONTH_COUNT - 1)
+
+private fun monthForPage(page: Int): YearMonth =
+    PAGER_START_MONTH.plusMonths(page.toLong())
