@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronLeft
@@ -48,6 +49,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -61,6 +63,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
@@ -85,6 +88,7 @@ import ru.piluli.app.domain.CourseScheduleType
 import ru.piluli.app.domain.EventColor
 import ru.piluli.app.ui.AppViewModelProvider
 import ru.piluli.app.ui.components.BotanicalBackground
+import ru.piluli.app.ui.components.CourseRing
 import ru.piluli.app.ui.components.OutlinedPillButton
 import ru.piluli.app.ui.components.PillButton
 import ru.piluli.app.ui.components.SectionCard
@@ -331,7 +335,10 @@ private fun CourseCard(
                 ) {
                     CourseSummary(item = item)
                     if (item.todayScheduled && !finished) {
-                        TodayDoses(item = item, onToggle = onDoseToggle)
+                        CourseHeroCard(item = item, onToggleDose = onDoseToggle)
+                        if (item.course.dosesPerDay > 1) {
+                            TodayDoses(item = item, onToggle = onDoseToggle)
+                        }
                     }
                     CourseDayGrid(
                         item = item,
@@ -339,6 +346,109 @@ private fun CourseCard(
                         onDayClick = onDayClick,
                         onShowAllDays = onShowAllDays,
                     )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CourseHeroCard(
+    item: CourseUi,
+    onToggleDose: (Int, Boolean) -> Unit,
+) {
+    val doses = item.todayDoses
+    if (doses.isEmpty()) return
+    val takenCount = doses.count { it.taken }
+    val allTaken = takenCount == doses.size
+    val nextDose = doses.firstOrNull { !it.taken }
+    val progress = takenCount.toFloat() / doses.size.toFloat()
+    val colors = MaterialTheme.colorScheme
+    val brush = Brush.linearGradient(
+        colors = listOf(
+            colors.primaryContainer.copy(alpha = 0.88f),
+            colors.surface.copy(alpha = 0.55f),
+        ),
+    )
+    val title = when {
+        allTaken -> "Готово на сегодня"
+        takenCount > 0 -> "Продолжаем приём"
+        else -> "Таблетка ждёт"
+    }
+    val body = when {
+        allTaken -> "Все дозы на сегодня отмечены."
+        nextDose != null && doses.size > 1 -> {
+            "Следующая доза в ${nextDose.time.formatTime()} · ${item.course.doseLabel}"
+        }
+        nextDose != null -> "Напоминание в ${nextDose.time.formatTime()} · ${item.course.doseLabel}"
+        else -> ""
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(brush),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            CourseRing(
+                progress = progress,
+                content = {
+                    if (allTaken) {
+                        Surface(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .size(34.dp),
+                            shape = CircleShape,
+                            color = colors.tertiary,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = "Все дозы приняты",
+                                tint = colors.onTertiary,
+                                modifier = Modifier.padding(7.dp),
+                            )
+                        }
+                    }
+                },
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Lora),
+                color = colors.onPrimaryContainer,
+                textAlign = TextAlign.Center,
+            )
+            if (body.isNotEmpty()) {
+                Text(
+                    text = body,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onPrimaryContainer.copy(alpha = 0.72f),
+                    textAlign = TextAlign.Center,
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            if (!allTaken && nextDose != null) {
+                PillButton(
+                    text = if (doses.size == 1) {
+                        "Я выпила таблетку"
+                    } else {
+                        "Отметить дозу ${nextDose.index + 1} · ${nextDose.time.formatTime()}"
+                    },
+                    onClick = { onToggleDose(nextDose.index, nextDose.taken) },
+                )
+            } else if (allTaken && doses.size == 1) {
+                TextButton(onClick = { onToggleDose(0, true) }) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.Undo,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.size(6.dp))
+                    Text("Отменить отметку")
                 }
             }
         }
