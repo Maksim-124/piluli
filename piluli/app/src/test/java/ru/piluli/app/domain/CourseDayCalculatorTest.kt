@@ -79,6 +79,31 @@ class CourseDayCalculatorTest {
     }
 
     @Test
+    fun `long course keeps all days for the full grid`() {
+        val long = daily.copy(durationDays = 90)
+        val days = CourseDayCalculator.visibleDays(long, start)
+        assertEquals(90, days.size)
+        assertEquals(start, days.first())
+        assertEquals(start.plusDays(89), days.last())
+    }
+
+    @Test
+    fun `indefinite course shows current 28 day block`() {
+        val indefinite = daily.copy(indefinite = true, durationDays = 0)
+        val today = start.plusDays(35)
+        val days = CourseDayCalculator.visibleDays(indefinite, today)
+        assertEquals(28, days.size)
+        assertEquals(start.plusDays(28), days.first())
+    }
+
+    @Test
+    fun `task without time has no reminders`() {
+        val task = Task(title = "Test", dateEpochDay = start.toEpochDay())
+        assertFalse(task.hasReminders())
+        assertTrue(task.copy(timeMinutes = 540, reminderAtTime = true).hasReminders())
+    }
+
+    @Test
     fun `history is scoped by course`() {
         val other = daily.copy(id = 2, name = "Other")
         val today = start.plusDays(2)

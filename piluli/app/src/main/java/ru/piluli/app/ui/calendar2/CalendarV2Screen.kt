@@ -303,11 +303,17 @@ private fun MarkerDots(markers: List<CalendarMarker>) {
             ) {}
         }
         if (markers.size > 3) {
-            Text(
-                text = "+${markers.size - 3}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Surface(
+                shape = RoundedCornerShape(4.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+            ) {
+                Text(
+                    text = "+${markers.size - 3}",
+                    modifier = Modifier.padding(horizontal = 2.dp, vertical = 1.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

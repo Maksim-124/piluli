@@ -348,12 +348,8 @@ private fun CourseCard(
                         item = item,
                         today = today,
                         onDayClick = onDayClick,
+                        onShowAllDays = onShowAllDays,
                     )
-                    if (item.hasMoreDays) {
-                        TextButton(onClick = onShowAllDays) {
-                            Text("Показать все ${item.course.durationDays} дней")
-                        }
-                    }
                 }
             }
         }
@@ -448,8 +444,11 @@ private fun CourseDayGrid(
     item: CourseUi,
     today: LocalDate,
     onDayClick: (LocalDate) -> Unit,
+    onShowAllDays: () -> Unit,
 ) {
-    val days = item.days.take(28)
+    val visible = if (item.hasMoreDays) 27 else 28
+    val days = item.days.take(visible)
+    val overflow = item.days.size - visible
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         days.chunked(7).forEach { week ->
             Row(
@@ -466,6 +465,25 @@ private fun CourseDayGrid(
                     )
                 }
                 repeat(7 - week.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+        if (item.hasMoreDays && overflow > 0) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onShowAllDays)
+                        .background(item.course.color.color().copy(alpha = 0.12f))
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "Показать все ${item.days.size} дней",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = item.course.color.color(),
+                    )
+                }
             }
         }
     }
