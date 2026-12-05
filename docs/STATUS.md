@@ -2,28 +2,38 @@
 
 Дата: 5 декабря 2026.
 
-## Текущая разработка
+## Текущий релиз 1.4.1
 
-- Патч **1.4.1**, `versionCode 8`; публичного релиза пока нет.
-- Исправлено:
-  - отметка дозы в приложении отменяет все повторы и уведомление;
-  - сработавший после отметки повтор подавляется;
-  - при запуске/обновлении очищаются старые будильники 1.2.0;
-  - настройки больше не создают старые ежедневные напоминания.
+- Ветка: `main`, теги `v1.4.1-build.8` и `v1.4.1`.
+- Package: `ru.piluli.app`, versionCode **8**, versionName **1.4.1**.
+- Release 1.4.1 опубликован 5 декабря 2026:
+  [piluli-updates v1.4.1](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.1).
+- Публичный манифест:
+  [update.json](https://raw.githubusercontent.com/Maksim-124/piluli-updates/main/update.json).
+- Debug: `ru.piluli.app.debug`, versionName `1.4.1-debug`.
 - `:app:testDebugUnitTest` — **42 теста**, 0 падений.
 - `:app:lintDebug` — **0 ошибок**, 68 предупреждений.
 - `:app:assembleRelease` — успешно, установлено на POCO.
-- SHA-256 тестового APK:
+- SHA-256 release APK:
   `67aa63fbf094bceda5bd7308716f0086f0383a95015000097ee99e11b13d905a`.
 - Размер: **12 811 062 байта**.
-- Проверено на POCO C40:
-  - в 21:00 пришло уведомление Vitamin D;
-  - после отметки в приложении уведомление исчезло;
-  - alarm на 21:15 не появился, следующие будильники — 6 декабря;
-  - старых `ReminderReceiver`-будильников 1.2.0 в `dumpsys alarm` нет.
-- На Honor нужно проверить после установки патча.
 
-## Текущий релиз 1.4.0
+## v1.4.1: что исправлено
+
+- Отметка дозы в приложении отменяет все повторы и уведомление.
+- Сработавший после отметки повтор подавляется.
+- При запуске/обновлении очищаются старые будильники 1.2.0.
+- Настройки больше не создают старые ежедневные напоминания.
+
+## Проверено на POCO C40 (Android 11)
+
+- В 21:00 пришло уведомление Vitamin D.
+- После отметки в приложении уведомление исчезло.
+- Alarm на 21:15 не появился, следующие будильники — 6 декабря.
+- Старых `ReminderReceiver`-будильников 1.2.0 в `dumpsys alarm` нет.
+- Тестовая отметка снята, данные восстановлены.
+
+## Предыдущий релиз 1.4.0
 
 - Ветка: `main`, теги `v1.4.0-build.7` и `v1.4.0`.
 - Package: `ru.piluli.app`, versionCode **7**, versionName **1.4.0**.
@@ -223,20 +233,22 @@
 
 ## Артефакты
 
-- `piluli/app/build/outputs/apk/release/app-release.apk` — текущая
-  тестовая release-сборка **1.4.1** (build 8); не публиковалась.
-- `dist/piluli-1.4.1.apk` — тестовый APK патча.
+- `piluli/app/build/outputs/apk/release/app-release.apk` — release-сборка
+  **1.4.1** (build 8); опубликована в
+  [piluli-updates v1.4.1](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.1).
+- `dist/piluli-1.4.1.apk` — APK сборки 8, опубликован.
+- `update.json` — публичный манифест обновлений (versionCode 8, 1.4.1).
 - `piluli/app/build/outputs/apk/release/app-release.apk` версии 1.4.0
   (build 7) опубликована в
   [piluli-updates v1.4.0](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.0).
-- `dist/piluli-1.4.0.apk` — APK сборки 7, опубликован.
-- `update.json` — публичный манифест обновлений (versionCode 7, 1.4.0).
+- `dist/piluli-1.4.0.apk` — предыдущий APK сборки 7.
 - `dist/piluli-1.3.0.apk` — предыдущий APK сборки 6.
 - `dist/piluli-1.2.0.apk` — предыдущий APK сборки 5.
 - `dist/piluli-1.1.0.apk` — подписанный release v1.1.0.
 - `dist/piluli-1.0.0.apk` — предыдущий release.
 - `dist/piluli-1.1.0-debug.apk` — debug.
 - `dist/SHA256SUMS.txt` — контрольные суммы.
+- GitHub Release v1.4.1: `https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.1`.
 - GitHub Release v1.4.0: `https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.0`.
 - GitHub Release v1.3.0: `https://github.com/Maksim-124/piluli-updates/releases/tag/v1.3.0`.
 - GitHub Release v1.2.0: `https://github.com/Maksim-124/piluli-updates/releases/tag/v1.2.0`.
