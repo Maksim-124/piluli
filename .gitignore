@@ -13,3 +13,4 @@ mise.local.toml
 dist/
 **/dist/
 *.apk
+.agents/

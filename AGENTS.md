@@ -30,3 +30,30 @@
 - Не коммитить `keystore.properties`, `*.jks`, `local.properties`, APK и
   build-артефакты.
 - Не публиковать личные данные и медицинскую информацию.
+
+## Android CLI и проверка на устройстве
+
+- Для задач с реальным телефоном (UI, скриншоты, клики, проверка тем) сначала
+  загрузи официальный скилл `android-cli` инструментом `skill`. Он установлен в
+  `.agents/skills/android-cli`.
+- `android` установлен в `$HOME/.local/bin/android` и уже есть в PATH. SDK —
+  `$HOME/Android/Sdk`, ADB — `$HOME/Android/Sdk/platform-tools/adb` и симлинк
+  `$HOME/.local/bin/adb` в PATH.
+- Для визуальной проверки используй `android screen capture` и
+  `android screen capture --annotate`. Для поиска элементов предпочитай
+  `android layout`, но на этом POCO/MIUI 13 он требует установки служебного APK:
+  пока в параметрах разработчика не включена «Установка через USB», команда
+  падает с `INSTALL_FAILED_USER_RESTRICTED`. Fallback:
+  `adb shell uiautomator dump` + `adb pull` или
+  `android screen capture --annotate` +
+  `android screen resolve --screenshot=... --string="input tap #N"` +
+  `adb shell input tap X Y`.
+- Селекторные `android input ...` тоже зависят от layout. Если layout недоступен,
+  работай через `adb shell input` по координатам из annotated-скриншота.
+- Если `android` или скилл отсутствуют: `android update` и
+  `android skills add android-cli --agent=opencode --project=.`.
+- Без явного разрешения не выполнять `pm clear`, uninstall, удаление данных и
+  изменение системных настроек. После временных изменений (`cmd uimode night`,
+  `font_scale`) восстанавливать исходные значения.
+- Скриншоты и UI-дампы могут содержать медицинские данные: хранить только в
+  `/tmp/opencode`, не коммитить и не публиковать.
