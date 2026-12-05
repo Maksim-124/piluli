@@ -424,7 +424,7 @@ private fun MainDoseCard(
         allDone -> "Все дозы на сегодня отмечены."
         else -> "На сегодня приёмов нет."
     }
-    val rings = courses.take(6).map { item ->
+    val rings = courses.map { item ->
         RingSegment(
             color = item.course.color.color(),
             progress = item.ringProgress(),

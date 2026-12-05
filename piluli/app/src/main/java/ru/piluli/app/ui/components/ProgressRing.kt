@@ -118,10 +118,14 @@ fun MultiCourseRing(
             val center = Offset(size.width / 2f, size.height / 2f)
             val maxRadius = size.minDimension / 2f - 8.dp.toPx()
             val minRadius = 62.dp.toPx()
-            val count = rings.size.coerceAtMost(6)
+            val count = rings.size
             val spacing = if (count > 1) (maxRadius - minRadius) / (count - 1) else 0f
-            val strokeWidth = if (count > 4) 3.dp.toPx() else 5.dp.toPx()
-            rings.take(count).forEachIndexed { index, ring ->
+            val strokeWidth = when {
+                count > 8 -> 2.dp.toPx()
+                count > 4 -> 3.dp.toPx()
+                else -> 5.dp.toPx()
+            }
+            rings.forEachIndexed { index, ring ->
                 val radius = maxRadius - index * spacing
                 val topLeft = Offset(center.x - radius, center.y - radius)
                 val arcSize = Size(radius * 2f, radius * 2f)
