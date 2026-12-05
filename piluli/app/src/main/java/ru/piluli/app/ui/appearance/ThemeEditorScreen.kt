@@ -40,6 +40,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,6 +71,7 @@ import ru.piluli.app.ui.components.BotanicalBackground
 import ru.piluli.app.ui.components.PillButton
 import ru.piluli.app.ui.components.SectionCard
 import ru.piluli.app.ui.components.SectionHeader
+import ru.piluli.app.ui.theme.LocalCardAlpha
 import ru.piluli.app.ui.theme.Lora
 import ru.piluli.app.ui.theme.presetThemeColors
 import ru.piluli.app.ui.theme.toHexString
@@ -179,257 +181,259 @@ fun ThemeEditorScreen(
         }
     }
 
-    BotanicalBackground(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 30.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
+    CompositionLocalProvider(LocalCardAlpha provides current.cardAlpha) {
+        BotanicalBackground(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 30.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
+                        }
+                        Text(
+                            text = when {
+                                preset != null -> "Настроить «${preset.title()}»"
+                                isNew -> "Новая тема"
+                                else -> "Изменить тему"
+                            },
+                            style = MaterialTheme.typography.headlineLarge.copy(fontFamily = Lora),
+                        )
                     }
-                    Text(
-                        text = when {
-                            preset != null -> "Настроить «${preset.title()}»"
-                            isNew -> "Новая тема"
-                            else -> "Изменить тему"
-                        },
-                        style = MaterialTheme.typography.headlineLarge.copy(fontFamily = Lora),
-                    )
                 }
-            }
 
-            item {
-                SectionCard {
-                    if (preset != null) {
-                        Text(
-                            text = "Предустановленная тема «${preset.title()}»",
-                            style = MaterialTheme.typography.titleSmall,
+                item {
+                    SectionCard {
+                        if (preset != null) {
+                            Text(
+                                text = "Предустановленная тема «${preset.title()}»",
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = "Изменённые цвета сохранятся для этой темы. Исходную палитру можно вернуть кнопкой сброса.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            OutlinedTextField(
+                                value = name,
+                                onValueChange = { name = it },
+                                label = { Text("Название темы") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                text = "Цвета сохраняются отдельно для светлой и тёмной версии.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+
+                item {
+                    SectionHeader(text = "Предпросмотр", modifier = Modifier.padding(horizontal = 4.dp))
+                    ThemePreview(colors, current.cardAlpha)
+                }
+
+                item {
+                    SectionHeader(text = "Версия", modifier = Modifier.padding(horizontal = 4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = !darkMode,
+                            onClick = { darkMode = false },
+                            label = { Text("Светлая") },
                         )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = "Изменённые цвета сохранятся для этой темы. Исходную палитру можно вернуть кнопкой сброса.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        FilterChip(
+                            selected = darkMode,
+                            onClick = { darkMode = true },
+                            label = { Text("Тёмная") },
                         )
-                    } else {
-                        OutlinedTextField(
-                            value = name,
-                            onValueChange = { name = it },
-                            label = { Text("Название темы") },
-                            singleLine = true,
+                    }
+                }
+
+                item {
+                    SectionHeader(text = "Элементы", modifier = Modifier.padding(horizontal = 4.dp))
+                    SectionCard(contentPadding = PaddingValues(vertical = 4.dp)) {
+                        ThemeRole.entries.forEach { role ->
+                            ThemeColorRow(
+                                role = role,
+                                color = role.value(colors).toThemeColor(),
+                                onClick = { pickerRole = role },
+                            )
+                        }
+                    }
+                }
+
+                item {
+                    SectionHeader(
+                        text = "Прозрачность",
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                    SectionCard {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Карточки", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    text = "Насколько фон просвечивает через карточки",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Text(
+                                text = "${(current.cardAlpha * 100).roundToInt()}%",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        Slider(
+                            value = current.cardAlpha,
+                            onValueChange = { value ->
+                                draft = current.copy(cardAlpha = value)
+                            },
+                            valueRange = 0.4f..1f,
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        Spacer(Modifier.height(10.dp))
                         Text(
-                            text = "Цвета сохраняются отдельно для светлой и тёмной версии.",
+                            text = "Карточки меняются сразу. Меньше — прозрачнее; на фото-фоне 75–90% обычно читается лучше. Сохранение закрепит результат.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
-            }
 
-            item {
-                SectionHeader(text = "Предпросмотр", modifier = Modifier.padding(horizontal = 4.dp))
-                ThemePreview(colors, current.cardAlpha)
-            }
-
-            item {
-                SectionHeader(text = "Версия", modifier = Modifier.padding(horizontal = 4.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = !darkMode,
-                        onClick = { darkMode = false },
-                        label = { Text("Светлая") },
+                item {
+                    SectionHeader(
+                        text = "Фон",
+                        modifier = Modifier.padding(horizontal = 4.dp),
                     )
-                    FilterChip(
-                        selected = darkMode,
-                        onClick = { darkMode = true },
-                        label = { Text("Тёмная") },
-                    )
-                }
-            }
-
-            item {
-                SectionHeader(text = "Элементы", modifier = Modifier.padding(horizontal = 4.dp))
-                SectionCard(contentPadding = PaddingValues(vertical = 4.dp)) {
-                    ThemeRole.entries.forEach { role ->
-                        ThemeColorRow(
-                            role = role,
-                            color = role.value(colors).toThemeColor(),
-                            onClick = { pickerRole = role },
-                        )
-                    }
-                }
-            }
-
-            item {
-                SectionHeader(
-                    text = "Прозрачность",
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-                SectionCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Карточки", style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                text = "Насколько фон просвечивает через карточки",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Text(
-                            text = "${(current.cardAlpha * 100).roundToInt()}%",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    Slider(
-                        value = current.cardAlpha,
-                        onValueChange = { value ->
-                            draft = current.copy(cardAlpha = value)
-                        },
-                        valueRange = 0.4f..1f,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Text(
-                        text = "Меньше — прозрачнее. На фото-фоне 75–90% обычно читается лучше.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            item {
-                SectionHeader(
-                    text = "Фон",
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-                SectionCard {
-                    val hasCustomBackground =
+                    SectionCard {
+                        val hasCustomBackground =
                         pendingBackgroundUri != null || current.backgroundImage != null
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Фото-фон «Лаванда»", style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                text = if (hasCustomBackground) {
-                                    "Своё изображение используется вместо встроенного фона"
-                                } else {
-                                    "Использовать размытое фото с чашкой"
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Фото-фон «Лаванда»", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    text = if (hasCustomBackground) {
+                                        "Своё изображение используется вместо встроенного фона"
+                                    } else {
+                                        "Использовать размытое фото с чашкой"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Switch(
+                                checked = current.photoBackground,
+                                enabled = !hasCustomBackground,
+                                onCheckedChange = { enabled ->
+                                    draft = current.copy(photoBackground = enabled)
                                 },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Switch(
-                            checked = current.photoBackground,
-                            enabled = !hasCustomBackground,
-                            onCheckedChange = { enabled ->
-                                draft = current.copy(photoBackground = enabled)
+                        Spacer(Modifier.height(14.dp))
+                        Text("Своё изображение", style = MaterialTheme.typography.titleSmall)
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            text = "JPG или PNG. Приложение уменьшит изображение и сохранит копию внутри приложения.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        BackgroundPreview(
+                            uri = pendingBackgroundUri,
+                            fileName = current.backgroundImage,
+                            onPick = { pickBackground.launch("image/*") },
+                            onRemove = {
+                                pendingBackgroundUri = null
+                                draft = current.copy(backgroundImage = null)
+                                backgroundError = null
                             },
                         )
+                        backgroundError?.let { error ->
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = error,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
                     }
-                    Spacer(Modifier.height(14.dp))
-                    Text("Своё изображение", style = MaterialTheme.typography.titleSmall)
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        text = "JPG или PNG. Приложение уменьшит изображение и сохранит копию внутри приложения.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    BackgroundPreview(
-                        uri = pendingBackgroundUri,
-                        fileName = current.backgroundImage,
-                        onPick = { pickBackground.launch("image/*") },
-                        onRemove = {
-                            pendingBackgroundUri = null
-                            draft = current.copy(backgroundImage = null)
-                            backgroundError = null
+                }
+
+                item {
+                    PillButton(
+                        text = when {
+                            importingBackground -> "Сохраняем изображение…"
+                            preset != null -> "Сохранить изменения"
+                            else -> "Сохранить тему"
+                        },
+                        enabled = !importingBackground,
+                        onClick = {
+                            scope.launch {
+                                var imageName = current.backgroundImage
+                                val picked = pendingBackgroundUri
+                                if (picked != null) {
+                                    importingBackground = true
+                                    val imported = runCatching {
+                                        repository.importThemeBackground(current.id, picked)
+                                    }.getOrNull()
+                                    importingBackground = false
+                                    if (imported == null) {
+                                        backgroundError =
+                                        "Не удалось загрузить изображение. Попробуй другое."
+                                        return@launch
+                                    }
+                                    imageName = imported
+                                }
+                                repository.saveCustomTheme(
+                                    current.copy(
+                                        name = preset?.title()
+                                        ?: name.trim().ifBlank { "Моя тема" },
+                                        backgroundImage = imageName,
+                                    ),
+                                )
+                                onBack()
+                            }
                         },
                     )
-                    backgroundError?.let { error ->
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = error,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
                 }
-            }
 
-            item {
-                PillButton(
-                    text = when {
-                        importingBackground -> "Сохраняем изображение…"
-                        preset != null -> "Сохранить изменения"
-                        else -> "Сохранить тему"
-                    },
-                    enabled = !importingBackground,
-                    onClick = {
-                        scope.launch {
-                            var imageName = current.backgroundImage
-                            val picked = pendingBackgroundUri
-                            if (picked != null) {
-                                importingBackground = true
-                                val imported = runCatching {
-                                    repository.importThemeBackground(current.id, picked)
-                                }.getOrNull()
-                                importingBackground = false
-                                if (imported == null) {
-                                    backgroundError =
-                                        "Не удалось загрузить изображение. Попробуй другое."
-                                    return@launch
-                                }
-                                imageName = imported
-                            }
-                            repository.saveCustomTheme(
-                                current.copy(
-                                    name = preset?.title()
-                                        ?: name.trim().ifBlank { "Моя тема" },
-                                    backgroundImage = imageName,
-                                ),
+                if (preset != null && hadPresetOverride) {
+                    item {
+                        TextButton(onClick = { showDelete = true }) {
+                            Icon(
+                                Icons.Rounded.Delete,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
                             )
-                            onBack()
+                            Spacer(Modifier.size(6.dp))
+                            Text("Сбросить к исходной", color = MaterialTheme.colorScheme.tertiary)
                         }
-                    },
-                )
-            }
-
-            if (preset != null && hadPresetOverride) {
-                item {
-                    TextButton(onClick = { showDelete = true }) {
-                        Icon(
-                            Icons.Rounded.Delete,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.size(6.dp))
-                        Text("Сбросить к исходной", color = MaterialTheme.colorScheme.tertiary)
                     }
-                }
-            } else if (preset == null && !isNew) {
-                item {
-                    TextButton(onClick = { showDelete = true }) {
-                        Icon(
-                            Icons.Rounded.Delete,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.size(6.dp))
-                        Text("Удалить тему", color = MaterialTheme.colorScheme.tertiary)
+                } else if (preset == null && !isNew) {
+                    item {
+                        TextButton(onClick = { showDelete = true }) {
+                            Icon(
+                                Icons.Rounded.Delete,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.size(6.dp))
+                            Text("Удалить тему", color = MaterialTheme.colorScheme.tertiary)
+                        }
                     }
                 }
             }
