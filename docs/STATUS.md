@@ -2,29 +2,42 @@
 
 Дата: 5 декабря 2026.
 
-## Текущая разработка
+## Текущий релиз 1.4.0
 
-- Версия: **1.4.0-dev**, `versionCode 7`. Публичного релиза 1.4 пока нет.
-- Реализовано:
-  - новый цветовой пикер: насыщенность/яркость, оттенок, HEX/RGB, основная
-    палитра, дополнительные цвета и сохранение своих цветов;
-  - компактный календарь показывает принятые дни в прошлом и сегодня, но не
-    рисует будущие запланированные дни;
-  - напоминания задач стали произвольными: своя дата и время у каждого,
-    количество не ограничено; каскад «за дни / за часы / в момент» убран.
-- Room schema v5: таблица `task_reminder`; миграция 4→5 проверена на POCO.
-- Проверено на POCO C40 (Android 11):
-  - миграция старых задач: «за день» и «за час» превратились в отдельные
-    абсолютные напоминания;
-  - добавление напоминания с датой 6 декабря, планирование alarm-clock и
-    удаление старого напоминания;
-  - новый цветовой пикер, выбор цвета, сохранение в набор;
-  - компактный календарь: 1–5 декабря отмечены, будущие дни без точек.
+- Ветка: `main`, теги `v1.4.0-build.7` и `v1.4.0`.
+- Package: `ru.piluli.app`, versionCode **7**, versionName **1.4.0**.
+- Release 1.4.0 опубликован 5 декабря 2026:
+  [piluli-updates v1.4.0](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.0).
+- Публичный манифест:
+  [update.json](https://raw.githubusercontent.com/Maksim-124/piluli-updates/main/update.json).
+- Debug: `ru.piluli.app.debug`, versionName `1.4.0-debug`.
 - `:app:testDebugUnitTest` — **42 теста**, 0 падений.
 - `:app:lintDebug` — **0 ошибок**, 68 предупреждений.
 - `:app:assembleRelease` — успешно, установлено на POCO.
+- SHA-256 release APK:
+  `f8e471d5b92d569e27673ff13e6312d4f73cba9b04f0c1691453a29903ff75d8`.
+- Размер: **12 811 062 байта**.
 
-## Опубликованный релиз 1.3.0
+## v1.4: что вошло
+
+- Новый цветовой пикер: насыщенность/яркость, оттенок, HEX/RGB, основная
+  палитра, дополнительные цвета и сохранение своих цветов.
+- Компактный календарь показывает принятые дни в прошлом и сегодня, но не
+  рисует будущие запланированные дни.
+- Напоминания задач стали произвольными: своя дата и время у каждого,
+  количество не ограничено; каскад «за дни / за часы / в момент» убран.
+- Room schema v5: таблица `task_reminder`; миграция 4→5 проверена на POCO.
+
+## Проверено на POCO C40 (Android 11)
+
+- Миграция старых задач: «за день» и «за час» превратились в отдельные
+  абсолютные напоминания.
+- Добавление напоминания с датой 6 декабря, планирование alarm-clock и
+  удаление старого напоминания.
+- Новый цветовой пикер, выбор цвета, сохранение в набор.
+- Компактный календарь: 1–5 декабря отмечены, будущие дни без точек.
+
+## Предыдущий релиз 1.3.0
 
 - Ветка: `main`, теги `v1.3.0-build.6` и `v1.3.0`.
 - Package: `ru.piluli.app`, versionCode **6**, versionName **1.3.0**.
@@ -189,18 +202,18 @@
 
 ## Артефакты
 
-- `piluli/app/build/outputs/apk/release/app-release.apk` — текущая локальная
-  release-сборка **1.4.0-dev** (build 7); не публиковалась.
-- `piluli/app/build/outputs/apk/release/app-release.apk` версии 1.3.0
-  (build 6) опубликована в
-  [piluli-updates v1.3.0](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.3.0).
-- `dist/piluli-1.3.0.apk` — APK сборки 6, опубликован.
-- `update.json` — публичный манифест обновлений (versionCode 6, 1.3.0).
+- `piluli/app/build/outputs/apk/release/app-release.apk` — release-сборка
+  **1.4.0** (build 7); опубликована в
+  [piluli-updates v1.4.0](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.0).
+- `dist/piluli-1.4.0.apk` — APK сборки 7, опубликован.
+- `update.json` — публичный манифест обновлений (versionCode 7, 1.4.0).
+- `dist/piluli-1.3.0.apk` — предыдущий APK сборки 6.
 - `dist/piluli-1.2.0.apk` — предыдущий APK сборки 5.
 - `dist/piluli-1.1.0.apk` — подписанный release v1.1.0.
 - `dist/piluli-1.0.0.apk` — предыдущий release.
 - `dist/piluli-1.1.0-debug.apk` — debug.
 - `dist/SHA256SUMS.txt` — контрольные суммы.
+- GitHub Release v1.4.0: `https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.0`.
 - GitHub Release v1.3.0: `https://github.com/Maksim-124/piluli-updates/releases/tag/v1.3.0`.
 - GitHub Release v1.2.0: `https://github.com/Maksim-124/piluli-updates/releases/tag/v1.2.0`.
 
