@@ -21,8 +21,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import ru.piluli.app.R
-import ru.piluli.app.domain.AppTheme
-import ru.piluli.app.ui.theme.LocalAppTheme
+import ru.piluli.app.ui.theme.LocalPhotoBackground
 
 /**
  * Фон приложения. У «Шалфея» и «Бургунди» — мягкие ботанические линии.
@@ -36,14 +35,14 @@ fun BotanicalBackground(
     val background = MaterialTheme.colorScheme.background
     val primary = MaterialTheme.colorScheme.primary
     val tertiary = MaterialTheme.colorScheme.tertiary
-    val theme = LocalAppTheme.current
+    val photoBackground = LocalPhotoBackground.current
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(background),
     ) {
-        if (theme == AppTheme.LAVENDER) {
+        if (photoBackground) {
             Image(
                 painter = painterResource(R.drawable.lavender_background),
                 contentDescription = null,

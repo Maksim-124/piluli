@@ -20,8 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import ru.piluli.app.domain.AppTheme
-import ru.piluli.app.ui.theme.LocalAppTheme
+import ru.piluli.app.ui.theme.LocalThemedActions
 
 @Composable
 fun PillButton(
@@ -30,12 +29,12 @@ fun PillButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     icon: ImageVector? = null,
-    containerColor: Color = if (LocalAppTheme.current == AppTheme.LAVENDER) {
+    containerColor: Color = if (LocalThemedActions.current) {
         MaterialTheme.colorScheme.tertiary
     } else {
         MaterialTheme.colorScheme.primary
     },
-    contentColor: Color = if (LocalAppTheme.current == AppTheme.LAVENDER) {
+    contentColor: Color = if (LocalThemedActions.current) {
         MaterialTheme.colorScheme.onTertiary
     } else {
         MaterialTheme.colorScheme.onPrimary
@@ -123,12 +122,12 @@ fun SmallPillButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = if (LocalAppTheme.current == AppTheme.LAVENDER) {
+    containerColor: Color = if (LocalThemedActions.current) {
         MaterialTheme.colorScheme.tertiary
     } else {
         MaterialTheme.colorScheme.primary
     },
-    contentColor: Color = if (LocalAppTheme.current == AppTheme.LAVENDER) {
+    contentColor: Color = if (LocalThemedActions.current) {
         MaterialTheme.colorScheme.onTertiary
     } else {
         MaterialTheme.colorScheme.onPrimary

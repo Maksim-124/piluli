@@ -16,6 +16,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import ru.piluli.app.domain.AppTheme
 import ru.piluli.app.domain.CalendarAnimation
+import ru.piluli.app.domain.CustomTheme
+import ru.piluli.app.domain.ThemeColors
+import org.json.JSONArray
+import org.json.JSONObject
 import ru.piluli.app.domain.ThemeMode
 import ru.piluli.app.domain.UserSettings
 
@@ -32,6 +36,8 @@ class SettingsRepository(context: Context) {
         val reminderMinute = intPreferencesKey("reminder_minute")
         val repeatsEnabled = booleanPreferencesKey("repeats_enabled")
         val theme = stringPreferencesKey("theme")
+        val activeThemeId = stringPreferencesKey("active_theme_id")
+        val customThemes = stringPreferencesKey("custom_themes")
         val themeMode = stringPreferencesKey("theme_mode")
         val calendarAnimation = stringPreferencesKey("calendar_animation")
         val coursesMigrated = booleanPreferencesKey("courses_migrated_v1")
@@ -50,9 +56,10 @@ class SettingsRepository(context: Context) {
                 reminderHour = preferences[Keys.reminderHour] ?: 21,
                 reminderMinute = preferences[Keys.reminderMinute] ?: 0,
                 repeatsEnabled = preferences[Keys.repeatsEnabled] ?: true,
-                theme = preferences[Keys.theme]
-                    ?.let { runCatching { AppTheme.valueOf(it) }.getOrNull() }
-                    ?: AppTheme.SAGE,
+                activeThemeId = preferences[Keys.activeThemeId]
+                    ?: preferences[Keys.theme]
+                    ?: AppTheme.SAGE.name,
+                customThemes = decodeCustomThemes(preferences[Keys.customThemes]),
                 themeMode = preferences[Keys.themeMode]
                     ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
                     ?: ThemeMode.SYSTEM,
@@ -103,9 +110,45 @@ class SettingsRepository(context: Context) {
         }
     }
 
-    suspend fun setTheme(theme: AppTheme) {
+    suspend fun setActiveTheme(themeId: String) {
         dataStore.edit { preferences ->
-            preferences[Keys.theme] = theme.name
+            preferences[Keys.activeThemeId] = themeId
+            if (AppTheme.entries.any { it.name == themeId }) {
+                preferences[Keys.theme] = themeId
+            }
+        }
+    }
+
+    suspend fun saveCustomTheme(theme: CustomTheme) {
+        dataStore.edit { preferences ->
+            val themes = decodeCustomThemes(preferences[Keys.customThemes]).toMutableList()
+            val index = themes.indexOfFirst { it.id == theme.id }
+            if (index >= 0) themes[index] = theme else themes.add(theme)
+            preferences[Keys.customThemes] = encodeCustomThemes(themes)
+            preferences[Keys.activeThemeId] = theme.id
+        }
+    }
+
+    suspend fun resetPreset(theme: AppTheme) {
+        val presetId = "preset_${theme.name}"
+        dataStore.edit { preferences ->
+            val themes = decodeCustomThemes(preferences[Keys.customThemes])
+                .filterNot { it.id == presetId }
+            preferences[Keys.customThemes] = encodeCustomThemes(themes)
+            if (preferences[Keys.activeThemeId] == presetId) {
+                preferences[Keys.activeThemeId] = theme.name
+            }
+        }
+    }
+
+    suspend fun deleteCustomTheme(themeId: String) {
+        dataStore.edit { preferences ->
+            val themes = decodeCustomThemes(preferences[Keys.customThemes])
+                .filterNot { it.id == themeId }
+            preferences[Keys.customThemes] = encodeCustomThemes(themes)
+            if (preferences[Keys.activeThemeId] == themeId) {
+                preferences[Keys.activeThemeId] = AppTheme.SAGE.name
+            }
         }
     }
 
@@ -129,4 +172,60 @@ class SettingsRepository(context: Context) {
             preferences[Keys.coursesMigrated] = true
         }
     }
+
+    private fun encodeCustomThemes(themes: List<CustomTheme>): String {
+        val array = JSONArray()
+        themes.forEach { theme ->
+            array.put(
+                JSONObject()
+                    .put("id", theme.id)
+                    .put("name", theme.name)
+                    .put("photoBackground", theme.photoBackground)
+                    .put("light", encodeColors(theme.light))
+                    .put("dark", encodeColors(theme.dark)),
+            )
+        }
+        return array.toString()
+    }
+
+    private fun decodeCustomThemes(raw: String?): List<CustomTheme> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return runCatching {
+            val array = JSONArray(raw)
+            buildList {
+                for (index in 0 until array.length()) {
+                    val item = array.getJSONObject(index)
+                    add(
+                        CustomTheme(
+                            id = item.getString("id"),
+                            name = item.getString("name"),
+                            photoBackground = item.optBoolean("photoBackground", false),
+                            light = decodeColors(item.getJSONObject("light")),
+                            dark = decodeColors(item.getJSONObject("dark")),
+                        ),
+                    )
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun encodeColors(colors: ThemeColors): JSONObject = JSONObject()
+        .put("background", colors.background)
+        .put("surface", colors.surface)
+        .put("primary", colors.primary)
+        .put("secondary", colors.secondary)
+        .put("tertiary", colors.tertiary)
+        .put("text", colors.text)
+        .put("outline", colors.outline)
+
+    private fun decodeColors(json: JSONObject): ThemeColors = ThemeColors(
+        background = json.getString("background"),
+        surface = json.getString("surface"),
+        primary = json.getString("primary"),
+        secondary = json.getString("secondary"),
+        tertiary = json.getString("tertiary"),
+        text = json.getString("text"),
+        outline = json.getString("outline"),
+    )
+
 }

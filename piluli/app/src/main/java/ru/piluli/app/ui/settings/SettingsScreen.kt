@@ -170,11 +170,14 @@ fun SettingsScreen(
                         icon = Icons.Rounded.Palette,
                         title = stringResource(R.string.appearance_theme_section),
                         subtitle = stringResource(R.string.settings_appearance_desc),
-                        value = when (state.settings.theme) {
-                            ru.piluli.app.domain.AppTheme.SAGE -> stringResource(R.string.theme_sage)
-                            ru.piluli.app.domain.AppTheme.BURGUNDY -> stringResource(R.string.theme_burgundy)
-                            ru.piluli.app.domain.AppTheme.LAVENDER -> stringResource(R.string.theme_lavender)
-                        },
+                        value = state.settings.customThemes
+                            .firstOrNull { it.id == state.settings.activeThemeId }
+                            ?.name
+                            ?: when (state.settings.activeThemeId) {
+                                ru.piluli.app.domain.AppTheme.BURGUNDY.name -> stringResource(R.string.theme_burgundy)
+                                ru.piluli.app.domain.AppTheme.LAVENDER.name -> stringResource(R.string.theme_lavender)
+                                else -> stringResource(R.string.theme_sage)
+                            },
                         onClick = onOpenAppearance,
                     )
                 }

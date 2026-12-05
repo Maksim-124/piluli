@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import ru.piluli.app.data.SettingsRepository
-import ru.piluli.app.domain.AppTheme
 import ru.piluli.app.domain.CalendarAnimation
 import ru.piluli.app.domain.ThemeMode
 import ru.piluli.app.domain.UserSettings
@@ -22,9 +21,15 @@ class AppearanceViewModel(
         initialValue = UserSettings(),
     )
 
-    fun setTheme(theme: AppTheme) {
+    fun setTheme(themeId: String) {
         viewModelScope.launch {
-            settingsRepository.setTheme(theme)
+            settingsRepository.setActiveTheme(themeId)
+        }
+    }
+
+    fun deleteCustomTheme(themeId: String) {
+        viewModelScope.launch {
+            settingsRepository.deleteCustomTheme(themeId)
         }
     }
 

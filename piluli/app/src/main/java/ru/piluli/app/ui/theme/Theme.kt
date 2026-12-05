@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import ru.piluli.app.domain.AppTheme
+import ru.piluli.app.domain.CustomTheme
 
 val SageLightColors = lightColorScheme(
     primary = Sage,
@@ -194,11 +195,12 @@ val LavenderDarkColors = darkColorScheme(
     scrim = Color.Black,
 )
 
-val LocalAppTheme = staticCompositionLocalOf { AppTheme.SAGE }
+val LocalPhotoBackground = staticCompositionLocalOf { false }
+val LocalThemedActions = staticCompositionLocalOf { false }
 
 @Composable
 fun appCardColor(): Color =
-    if (LocalAppTheme.current == AppTheme.LAVENDER) {
+    if (LocalPhotoBackground.current) {
         MaterialTheme.colorScheme.surface.copy(alpha = 0.84f)
     } else {
         MaterialTheme.colorScheme.surface
@@ -214,14 +216,21 @@ fun AppTheme.previewColors(): List<Color> = when (this) {
 @Composable
 fun PiluliTheme(
     theme: AppTheme = AppTheme.SAGE,
+    customTheme: CustomTheme? = null,
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    val colors = when (theme) {
-        AppTheme.SAGE -> if (darkTheme) SageDarkColors else SageLightColors
-        AppTheme.BURGUNDY -> if (darkTheme) BurgundyDarkColors else BurgundyLightColors
-        AppTheme.LAVENDER -> if (darkTheme) LavenderDarkColors else LavenderLightColors
+    val colors = if (customTheme != null) {
+        customTheme.colorsFor(darkTheme).toColorScheme(darkTheme)
+    } else {
+        when (theme) {
+            AppTheme.SAGE -> if (darkTheme) SageDarkColors else SageLightColors
+            AppTheme.BURGUNDY -> if (darkTheme) BurgundyDarkColors else BurgundyLightColors
+            AppTheme.LAVENDER -> if (darkTheme) LavenderDarkColors else LavenderLightColors
+        }
     }
+    val photoBackground = customTheme?.photoBackground ?: (theme == AppTheme.LAVENDER)
+    val themedActions = customTheme != null || theme == AppTheme.LAVENDER
     val view = LocalView.current
     val activity = LocalActivity.current
 
@@ -233,7 +242,10 @@ fun PiluliTheme(
         }
     }
 
-    CompositionLocalProvider(LocalAppTheme provides theme) {
+    CompositionLocalProvider(
+        LocalPhotoBackground provides photoBackground,
+        LocalThemedActions provides themedActions,
+    ) {
         MaterialTheme(
             colorScheme = colors,
             typography = PiluliTypography,

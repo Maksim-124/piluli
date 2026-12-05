@@ -29,6 +29,7 @@ import androidx.navigation.navArgument
 import kotlinx.coroutines.flow.Flow
 import ru.piluli.app.R
 import ru.piluli.app.ui.appearance.AppearanceScreen
+import ru.piluli.app.ui.appearance.ThemeEditorScreen
 import ru.piluli.app.ui.archive.ArchiveScreen
 import ru.piluli.app.ui.calendar2.CalendarV2Screen
 import ru.piluli.app.ui.courses.CourseEditScreen
@@ -47,6 +48,7 @@ private const val ROUTE_APPEARANCE = "appearance"
 private const val ROUTE_DIAGNOSTICS = "diagnostics"
 private const val ROUTE_UPDATES = "updates"
 private const val ROUTE_ARCHIVE = "archive"
+private const val ROUTE_THEME_EDITOR = "theme_editor/{themeId}"
 private const val ROUTE_COURSE_EDIT = "course_edit/{courseId}"
 private const val ROUTE_TASK_EDIT = "task_edit/{taskId}"
 
@@ -143,7 +145,29 @@ fun PiluliApp(
                 )
             }
             composable(ROUTE_APPEARANCE) {
-                AppearanceScreen(onBack = { navController.popBackStack() })
+                AppearanceScreen(
+                    onBack = { navController.popBackStack() },
+                    onCreateTheme = {
+                        navController.navigate("theme_editor/new") { launchSingleTop = true }
+                    },
+                    onEditPreset = { theme ->
+                        navController.navigate("theme_editor/preset_${theme.name}") {
+                            launchSingleTop = true
+                        }
+                    },
+                    onEditCustomTheme = { id ->
+                        navController.navigate("theme_editor/$id") { launchSingleTop = true }
+                    },
+                )
+            }
+            composable(
+                route = ROUTE_THEME_EDITOR,
+                arguments = listOf(navArgument("themeId") { type = NavType.StringType }),
+            ) { entry ->
+                ThemeEditorScreen(
+                    themeId = entry.arguments?.getString("themeId") ?: "new",
+                    onBack = { navController.popBackStack() },
+                )
             }
             composable(ROUTE_DIAGNOSTICS) {
                 DiagnosticsScreen(onBack = { navController.popBackStack() })

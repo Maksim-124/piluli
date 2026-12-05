@@ -14,6 +14,7 @@
     <string name="common_allowed">Разрешено</string>
     <string name="common_today">Сегодня</string>
     <string name="common_open_settings">Открыть настройки</string>
+    <string name="common_delete">Удалить</string>
 
     <string name="onboarding_tag_28">28 дней</string>
     <string name="onboarding_tag_offline">Офлайн</string>
@@ -171,6 +172,11 @@
     <string name="theme_burgundy_desc">Тёплое вино и роза</string>
     <string name="theme_lavender">Лаванда</string>
     <string name="theme_lavender_desc">Поле, туман и мягкий фиолетовый</string>
+    <string name="appearance_my_themes">Мои темы</string>
+    <string name="appearance_create_theme">Создать тему</string>
+    <string name="appearance_custom_theme">Своя тема</string>
+    <string name="appearance_delete_theme_title">Удалить тему?</string>
+    <string name="appearance_delete_theme_body">Тема «%1$s» будет удалена. Предустановленные темы останутся.</string>
     <string name="appearance_mode_section">Режим</string>
     <string name="theme_mode_system">Системная</string>
     <string name="theme_mode_light">Светлая</string>

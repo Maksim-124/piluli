@@ -38,8 +38,15 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.DARK -> true
             }
 
+            val activeCustomTheme = current?.customThemes
+                ?.firstOrNull { it.id == current.activeThemeId }
+            val activePreset = AppTheme.entries.firstOrNull {
+                it.name == current?.activeThemeId ||
+                    "preset_${it.name}" == current?.activeThemeId
+            } ?: AppTheme.SAGE
             PiluliTheme(
-                theme = current?.theme ?: AppTheme.SAGE,
+                theme = activePreset,
+                customTheme = activeCustomTheme,
                 darkTheme = darkTheme,
             ) {
                 when {

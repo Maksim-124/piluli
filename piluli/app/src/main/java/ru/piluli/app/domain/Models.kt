@@ -20,7 +20,8 @@ data class UserSettings(
     val reminderHour: Int = 21,
     val reminderMinute: Int = 0,
     val repeatsEnabled: Boolean = true,
-    val theme: AppTheme = AppTheme.SAGE,
+    val activeThemeId: String = AppTheme.SAGE.name,
+    val customThemes: List<CustomTheme> = emptyList(),
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val calendarAnimation: CalendarAnimation = CalendarAnimation.AUTO,
 ) {
