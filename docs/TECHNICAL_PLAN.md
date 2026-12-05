@@ -433,8 +433,13 @@ Room schema **v4**:
   `CustomTheme`, затем предустановленную.
 - Изменённый пресет — это `CustomTheme` с `id = preset_<NAME>`; сброс удаляет
   запись.
-- `LocalPhotoBackground` включает фото-фон, `LocalThemedActions` — третичный
-  акцент для кнопок и заголовков «Лаванды» и своих тем.
+- `LocalPhotoBackground` включает встроенный фото-фон, `LocalThemedActions` —
+  третичный акцент для кнопок и заголовков «Лаванды» и своих тем.
+- `LocalCustomBackground` передаёт имя пользовательского фона,
+  `LocalCardAlpha` — прозрачность карточек.
+- `ThemeBackgroundStore` импортирует изображение через `GetContent`, уменьшает
+  до 1920 px, поворачивает по EXIF, сохраняет JPEG в
+  `files/theme_backgrounds/` и кэширует bitmap в `LruCache`.
 
 ### 12.5 UI
 
