@@ -1,5 +1,10 @@
 package ru.piluli.app.ui.appearance
 
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,6 +32,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -37,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -44,12 +51,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import ru.piluli.app.PiluliApplication
+import ru.piluli.app.data.ThemeBackgroundStore
 import ru.piluli.app.domain.AppTheme
 import ru.piluli.app.domain.CustomTheme
 import ru.piluli.app.domain.ThemeColors
@@ -78,6 +91,17 @@ fun ThemeEditorScreen(
     var pickerRole by remember { mutableStateOf<ThemeRole?>(null) }
     var showDelete by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
+    var pendingBackgroundUri by remember { mutableStateOf<Uri?>(null) }
+    var importingBackground by remember { mutableStateOf(false) }
+    var backgroundError by remember { mutableStateOf<String?>(null) }
+    val pickBackground = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent(),
+    ) { uri ->
+        if (uri != null) {
+            pendingBackgroundUri = uri
+            backgroundError = null
+        }
+    }
     val preset = if (themeId.startsWith("preset_")) {
         runCatching { AppTheme.valueOf(themeId.removePrefix("preset_")) }
             .getOrDefault(AppTheme.SAGE)
@@ -101,9 +125,11 @@ fun ThemeEditorScreen(
                 light = activePreset.presetThemeColors(false),
                 dark = activePreset.presetThemeColors(true),
                 photoBackground = activePreset == AppTheme.LAVENDER,
+                cardAlpha = if (activePreset == AppTheme.LAVENDER) 0.84f else 1f,
             )).copy(
                 id = "custom_${System.currentTimeMillis()}",
                 name = themeName,
+                backgroundImage = null,
             )
         val created = when {
             existing != null -> {
@@ -120,6 +146,7 @@ fun ThemeEditorScreen(
                     light = preset.presetThemeColors(false),
                     dark = preset.presetThemeColors(true),
                     photoBackground = preset == AppTheme.LAVENDER,
+                    cardAlpha = if (preset == AppTheme.LAVENDER) 0.84f else 1f,
                 )
             }
             themeId == "new" -> {
@@ -207,7 +234,7 @@ fun ThemeEditorScreen(
 
             item {
                 SectionHeader(text = "Предпросмотр", modifier = Modifier.padding(horizontal = 4.dp))
-                ThemePreview(colors)
+                ThemePreview(colors, current.cardAlpha)
             }
 
             item {
@@ -240,6 +267,10 @@ fun ThemeEditorScreen(
             }
 
             item {
+                SectionHeader(
+                    text = "Прозрачность",
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
                 SectionCard {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -247,18 +278,93 @@ fun ThemeEditorScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Лавандовый фото-фон", style = MaterialTheme.typography.titleSmall)
+                            Text("Карточки", style = MaterialTheme.typography.titleSmall)
                             Text(
-                                text = "Использовать размытое фото с чашкой",
+                                text = "Насколько фон просвечивает через карточки",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Text(
+                            text = "${(current.cardAlpha * 100).roundToInt()}%",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    Slider(
+                        value = current.cardAlpha,
+                        onValueChange = { value ->
+                            draft = current.copy(cardAlpha = value)
+                        },
+                        valueRange = 0.4f..1f,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        text = "Меньше — прозрачнее. На фото-фоне 75–90% обычно читается лучше.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            item {
+                SectionHeader(
+                    text = "Фон",
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+                SectionCard {
+                    val hasCustomBackground =
+                        pendingBackgroundUri != null || current.backgroundImage != null
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Фото-фон «Лаванда»", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                text = if (hasCustomBackground) {
+                                    "Своё изображение используется вместо встроенного фона"
+                                } else {
+                                    "Использовать размытое фото с чашкой"
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         Switch(
                             checked = current.photoBackground,
+                            enabled = !hasCustomBackground,
                             onCheckedChange = { enabled ->
                                 draft = current.copy(photoBackground = enabled)
                             },
+                        )
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Text("Своё изображение", style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = "JPG или PNG. Приложение уменьшит изображение и сохранит копию внутри приложения.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    BackgroundPreview(
+                        uri = pendingBackgroundUri,
+                        fileName = current.backgroundImage,
+                        onPick = { pickBackground.launch("image/*") },
+                        onRemove = {
+                            pendingBackgroundUri = null
+                            draft = current.copy(backgroundImage = null)
+                            backgroundError = null
+                        },
+                    )
+                    backgroundError?.let { error ->
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = error,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
                         )
                     }
                 }
@@ -266,13 +372,34 @@ fun ThemeEditorScreen(
 
             item {
                 PillButton(
-                    text = if (preset != null) "Сохранить изменения" else "Сохранить тему",
+                    text = when {
+                        importingBackground -> "Сохраняем изображение…"
+                        preset != null -> "Сохранить изменения"
+                        else -> "Сохранить тему"
+                    },
+                    enabled = !importingBackground,
                     onClick = {
                         scope.launch {
+                            var imageName = current.backgroundImage
+                            val picked = pendingBackgroundUri
+                            if (picked != null) {
+                                importingBackground = true
+                                val imported = runCatching {
+                                    repository.importThemeBackground(current.id, picked)
+                                }.getOrNull()
+                                importingBackground = false
+                                if (imported == null) {
+                                    backgroundError =
+                                        "Не удалось загрузить изображение. Попробуй другое."
+                                    return@launch
+                                }
+                                imageName = imported
+                            }
                             repository.saveCustomTheme(
                                 current.copy(
                                     name = preset?.title()
                                         ?: name.trim().ifBlank { "Моя тема" },
+                                    backgroundImage = imageName,
                                 ),
                             )
                             onBack()
@@ -390,7 +517,70 @@ private fun ThemeColors.withRole(role: ThemeRole, value: String): ThemeColors = 
 }
 
 @Composable
-private fun ThemePreview(colors: ThemeColors) {
+private fun BackgroundPreview(
+    uri: Uri?,
+    fileName: String?,
+    onPick: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    val context = LocalContext.current
+    val bitmap by produceState<Bitmap?>(
+        initialValue = null,
+        key1 = uri,
+        key2 = fileName,
+    ) {
+        value = withContext(Dispatchers.IO) {
+            when {
+                uri != null -> ThemeBackgroundStore.loadBitmap(context, uri, 480)
+                fileName != null -> ThemeBackgroundStore.loadBitmap(context, fileName, 480)
+                else -> null
+            }
+        }
+    }
+    val hasImage = uri != null || fileName != null
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(150.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center,
+    ) {
+        val image = bitmap
+        if (image != null) {
+            Image(
+                bitmap = image.asImageBitmap(),
+                contentDescription = "Фон темы",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Text(
+                text = if (hasImage) "Загрузка…" else "Изображение не выбрано",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OutlinedButton(onClick = onPick) {
+            Text(if (hasImage) "Заменить" else "Выбрать изображение")
+        }
+        if (hasImage) {
+            TextButton(onClick = onRemove) {
+                Text("Убрать")
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemePreview(colors: ThemeColors, cardAlpha: Float) {
     val bg = colors.background.toThemeColor()
     val surface = colors.surface.toThemeColor()
     val primary = colors.primary.toThemeColor()
@@ -418,7 +608,7 @@ private fun ThemePreview(colors: ThemeColors) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
-                color = surface,
+                color = surface.copy(alpha = cardAlpha.coerceIn(0.4f, 1f)),
             ) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Таблетка ждёт", style = MaterialTheme.typography.titleSmall, color = text)

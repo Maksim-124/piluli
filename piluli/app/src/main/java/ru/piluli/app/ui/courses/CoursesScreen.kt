@@ -93,6 +93,7 @@ import ru.piluli.app.ui.components.OutlinedPillButton
 import ru.piluli.app.ui.components.PillButton
 import ru.piluli.app.ui.components.SectionCard
 import ru.piluli.app.ui.components.Wordmark
+import ru.piluli.app.ui.theme.LocalCardAlpha
 import ru.piluli.app.ui.theme.Lora
 import ru.piluli.app.ui.theme.appCardColor
 import ru.piluli.app.ui.theme.color
@@ -430,10 +431,13 @@ private fun MainDoseCard(
             progress = item.ringProgress(),
         )
     }
+    val cardAlpha = LocalCardAlpha.current.coerceIn(0.4f, 1f)
     val brush = Brush.linearGradient(
         listOf(
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.88f),
-            MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
+            MaterialTheme.colorScheme.primaryContainer.copy(
+                alpha = (cardAlpha * 1.05f).coerceAtMost(1f),
+            ),
+            MaterialTheme.colorScheme.surface.copy(alpha = cardAlpha * 0.65f),
         ),
     )
 

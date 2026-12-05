@@ -1,6 +1,7 @@
 package ru.piluli.app.data
 
 import android.content.Context
+import android.net.Uri
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -27,7 +28,8 @@ private val Context.settingsDataStore by preferencesDataStore(name = "settings")
 
 class SettingsRepository(context: Context) {
 
-    private val dataStore = context.applicationContext.settingsDataStore
+    private val appContext = context.applicationContext
+    private val dataStore = appContext.settingsDataStore
 
     private object Keys {
         val onboardingCompleted = booleanPreferencesKey("onboarding_completed")
@@ -120,6 +122,9 @@ class SettingsRepository(context: Context) {
     }
 
     suspend fun saveCustomTheme(theme: CustomTheme) {
+        val previous = dataStore.data.first()[Keys.customThemes]
+            .let(::decodeCustomThemes)
+            .firstOrNull { it.id == theme.id }
         dataStore.edit { preferences ->
             val themes = decodeCustomThemes(preferences[Keys.customThemes]).toMutableList()
             val index = themes.indexOfFirst { it.id == theme.id }
@@ -127,10 +132,21 @@ class SettingsRepository(context: Context) {
             preferences[Keys.customThemes] = encodeCustomThemes(themes)
             preferences[Keys.activeThemeId] = theme.id
         }
+        val oldImage = previous?.backgroundImage
+        if (oldImage != null && oldImage != theme.backgroundImage) {
+            ThemeBackgroundStore.delete(appContext, oldImage)
+        }
     }
+
+    suspend fun importThemeBackground(themeId: String, uri: Uri): String =
+        ThemeBackgroundStore.import(appContext, themeId, uri)
 
     suspend fun resetPreset(theme: AppTheme) {
         val presetId = "preset_${theme.name}"
+        val previousImage = dataStore.data.first()[Keys.customThemes]
+            .let(::decodeCustomThemes)
+            .firstOrNull { it.id == presetId }
+            ?.backgroundImage
         dataStore.edit { preferences ->
             val themes = decodeCustomThemes(preferences[Keys.customThemes])
                 .filterNot { it.id == presetId }
@@ -139,9 +155,14 @@ class SettingsRepository(context: Context) {
                 preferences[Keys.activeThemeId] = theme.name
             }
         }
+        ThemeBackgroundStore.delete(appContext, previousImage)
     }
 
     suspend fun deleteCustomTheme(themeId: String) {
+        val previousImage = dataStore.data.first()[Keys.customThemes]
+            .let(::decodeCustomThemes)
+            .firstOrNull { it.id == themeId }
+            ?.backgroundImage
         dataStore.edit { preferences ->
             val themes = decodeCustomThemes(preferences[Keys.customThemes])
                 .filterNot { it.id == themeId }
@@ -150,6 +171,7 @@ class SettingsRepository(context: Context) {
                 preferences[Keys.activeThemeId] = AppTheme.SAGE.name
             }
         }
+        ThemeBackgroundStore.delete(appContext, previousImage)
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {
@@ -181,8 +203,12 @@ class SettingsRepository(context: Context) {
                     .put("id", theme.id)
                     .put("name", theme.name)
                     .put("photoBackground", theme.photoBackground)
+                    .put("cardAlpha", theme.cardAlpha.toDouble())
                     .put("light", encodeColors(theme.light))
-                    .put("dark", encodeColors(theme.dark)),
+                    .put("dark", encodeColors(theme.dark))
+                    .apply {
+                        theme.backgroundImage?.let { put("backgroundImage", it) }
+                    },
             )
         }
         return array.toString()
@@ -195,11 +221,18 @@ class SettingsRepository(context: Context) {
             buildList {
                 for (index in 0 until array.length()) {
                     val item = array.getJSONObject(index)
+                    val photoBackground = item.optBoolean("photoBackground", false)
                     add(
                         CustomTheme(
                             id = item.getString("id"),
                             name = item.getString("name"),
-                            photoBackground = item.optBoolean("photoBackground", false),
+                            photoBackground = photoBackground,
+                            backgroundImage = item.optString("backgroundImage")
+                                .takeIf { it.isNotBlank() },
+                            cardAlpha = item.optDouble(
+                                "cardAlpha",
+                                if (photoBackground) 0.84 else 1.0,
+                            ).toFloat().coerceIn(0.4f, 1f),
                             light = decodeColors(item.getJSONObject("light")),
                             dark = decodeColors(item.getJSONObject("dark")),
                         ),

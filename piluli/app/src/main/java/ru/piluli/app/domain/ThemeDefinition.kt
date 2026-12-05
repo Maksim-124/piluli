@@ -20,4 +20,8 @@ data class CustomTheme(
     val light: ThemeColors,
     val dark: ThemeColors,
     val photoBackground: Boolean = false,
+    /** Имя файла во внутреннем хранилище; null — используется встроенный фон. */
+    val backgroundImage: String? = null,
+    /** Прозрачность карточек: 0.4f — почти прозрачные, 1f — непрозрачные. */
+    val cardAlpha: Float = 1f,
 )

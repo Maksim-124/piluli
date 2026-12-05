@@ -1,5 +1,6 @@
 package ru.piluli.app.ui.components
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -8,19 +9,27 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import ru.piluli.app.R
+import ru.piluli.app.data.ThemeBackgroundStore
+import ru.piluli.app.ui.theme.LocalCustomBackground
 import ru.piluli.app.ui.theme.LocalPhotoBackground
 
 /**
@@ -32,17 +41,47 @@ fun BotanicalBackground(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val context = LocalContext.current
     val background = MaterialTheme.colorScheme.background
     val primary = MaterialTheme.colorScheme.primary
     val tertiary = MaterialTheme.colorScheme.tertiary
     val photoBackground = LocalPhotoBackground.current
+    val customBackground = LocalCustomBackground.current
+    val customBitmap by produceState<Bitmap?>(
+        initialValue = null,
+        key1 = customBackground,
+    ) {
+        val name = customBackground
+        value = if (name == null) {
+            null
+        } else {
+            withContext(Dispatchers.IO) {
+                ThemeBackgroundStore.loadBitmap(context, name)
+            }
+        }
+    }
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(background),
     ) {
-        if (photoBackground) {
+        val bitmap = customBitmap
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alpha = 0.94f,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = 1.02f
+                        scaleY = 1.02f
+                    },
+            )
+            BackgroundScrim(background)
+        } else if (photoBackground) {
             Image(
                 painter = painterResource(R.drawable.lavender_background),
                 contentDescription = null,
@@ -55,19 +94,7 @@ fun BotanicalBackground(
                         scaleY = 1.06f
                     },
             )
-            val dark = background.luminance() < 0.4f
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                background.copy(alpha = if (dark) 0.58f else 0.28f),
-                                background.copy(alpha = if (dark) 0.78f else 0.52f),
-                            ),
-                        ),
-                    ),
-            )
+            BackgroundScrim(background)
         } else {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawCircle(
@@ -117,6 +144,23 @@ fun BotanicalBackground(
         }
         content()
     }
+}
+
+@Composable
+private fun BackgroundScrim(background: Color) {
+    val dark = background.luminance() < 0.4f
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        background.copy(alpha = if (dark) 0.58f else 0.28f),
+                        background.copy(alpha = if (dark) 0.78f else 0.52f),
+                    ),
+                ),
+            ),
+    )
 }
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.leaf(

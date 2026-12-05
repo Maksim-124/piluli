@@ -56,6 +56,7 @@ import ru.piluli.app.ui.components.BotanicalBackground
 import ru.piluli.app.ui.components.OutlinedPillButton
 import ru.piluli.app.ui.components.SectionCard
 import ru.piluli.app.ui.components.SectionHeader
+import ru.piluli.app.ui.theme.appCardColor
 import ru.piluli.app.ui.theme.colorsFor
 import ru.piluli.app.ui.theme.previewColors
 import ru.piluli.app.ui.theme.toThemeColor
@@ -329,7 +330,7 @@ private fun ThemeOption(
         color = if (selected) {
             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
         } else {
-            MaterialTheme.colorScheme.surface
+            appCardColor()
         },
         border = BorderStroke(
             width = if (selected) 1.5.dp else 1.dp,
@@ -410,7 +411,7 @@ private fun CustomThemeOption(
         color = if (selected) {
             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
         } else {
-            MaterialTheme.colorScheme.surface
+            appCardColor()
         },
         border = BorderStroke(
             width = if (selected) 1.5.dp else 1.dp,
