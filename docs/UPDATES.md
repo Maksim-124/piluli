@@ -28,23 +28,23 @@ Maksim-124/piluli-updates   публичный: update.json + APK в Releases
 `https://github.com/Maksim-124/piluli-updates/releases/latest`.
 
 1. Открыть ссылку на телефоне **в Chrome** (не в приложении GitHub).
-2. Скачать `piluli-1.2.0.apk` из Assets.
+2. Скачать `piluli-1.3.0.apk` из Assets.
 3. Разрешить браузеру установку неизвестных приложений и нажать «Установить».
 4. Дальше обновления доступны в **Настройках → Обновления**.
 
-Аккаунт GitHub не нужен. Первой ставится именно 1.2.0: в 1.1.0 встроенного
-апдейтера ещё нет.
+Аккаунт GitHub не нужен. Для первой установки ставится 1.3.0; в 1.1.0
+встроенного апдейтера ещё нет.
 
 ## Формат update.json
 
 ```json
 {
-  "versionCode": 4,
-  "versionName": "1.2.0",
-  "apkUrl": "https://github.com/Maksim-124/piluli-updates/releases/download/v1.2.0/piluli-1.2.0.apk",
-  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-  "sizeBytes": 12582912,
-  "notes": "Лёгкая анимация календаря и ручная проверка обновлений."
+  "versionCode": 6,
+  "versionName": "1.3.0",
+  "apkUrl": "https://github.com/Maksim-124/piluli-updates/releases/download/v1.3.0/piluli-1.3.0.apk",
+  "sha256": "90a8184cc7f5a41bea92e93920c2c71a01bc855648f25da722000c0ed415526f",
+  "sizeBytes": 12778294,
+  "notes": "Несколько курсов, задачи-напоминания, новый календарь и тема Лаванда."
 }
 ```
 
