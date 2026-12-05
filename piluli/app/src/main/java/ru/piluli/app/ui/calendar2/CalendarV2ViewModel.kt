@@ -99,9 +99,12 @@ class CalendarV2ViewModel(
 
     fun toggleDose(course: Course, date: LocalDate, doseIndex: Int, taken: Boolean) {
         viewModelScope.launch {
-            if (taken) courseRepository.unmarkDose(course, date, doseIndex)
-            else courseRepository.markDose(course, date, doseIndex)
-            scheduleEngine.rescheduleAll()
+            if (taken) {
+                courseRepository.unmarkDose(course, date, doseIndex)
+                scheduleEngine.rescheduleAll()
+            } else {
+                scheduleEngine.markDoseFromApp(course, date, doseIndex)
+            }
             refresh()
         }
     }

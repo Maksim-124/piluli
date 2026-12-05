@@ -80,8 +80,7 @@ class CoursesViewModel(
 
     fun markDose(course: Course, date: LocalDate, doseIndex: Int) {
         viewModelScope.launch {
-            courseRepository.markDose(course, date, doseIndex)
-            scheduleEngine.rescheduleAll()
+            scheduleEngine.markDoseFromApp(course, date, doseIndex)
             refresh()
         }
     }

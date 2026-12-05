@@ -80,25 +80,21 @@ class SettingsViewModel(
     fun setReminderTime(hour: Int, minute: Int) {
         viewModelScope.launch {
             settingsRepository.setReminderTime(hour, minute)
-            reminderScheduler.scheduleNext()
+            scheduleEngine.rescheduleAll()
         }
     }
 
     fun setRepeatsEnabled(enabled: Boolean) {
         viewModelScope.launch {
             settingsRepository.setRepeatsEnabled(enabled)
-            if (enabled) {
-                reminderScheduler.scheduleNext()
-            } else {
-                reminderScheduler.cancelRepeat()
-            }
+            scheduleEngine.rescheduleAll()
         }
     }
 
     fun setStartDate(date: LocalDate) {
         viewModelScope.launch {
             settingsRepository.setStartDate(date.toEpochDay())
-            reminderScheduler.scheduleNext()
+            scheduleEngine.rescheduleAll()
             refresh()
         }
     }
@@ -116,7 +112,6 @@ class SettingsViewModel(
         viewModelScope.launch {
             courseRepository.clearAllHistory()
             notificationHelper.cancelReminder()
-            reminderScheduler.cancelRepeat()
             scheduleEngine.rescheduleAll()
             _events.tryEmit(R.string.settings_reset_done)
             refresh()

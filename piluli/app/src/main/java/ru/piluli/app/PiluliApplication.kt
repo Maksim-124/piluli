@@ -70,12 +70,18 @@ class AppContainer(context: Context) {
         courseRepository = courseRepository,
         taskRepository = taskRepository,
         notificationHelper = notificationHelper,
+        diagnosticLogger = diagnosticLogger,
     )
 
     fun start() {
+        // Чистим будильники и уведомления старого однокурсового планировщика
+        // (1.2.0), которые могли пережить обновление приложения.
+        reminderScheduler.cancelAll()
+        notificationHelper.cancelReminder()
+        notificationHelper.cancelTest()
         diagnosticLogger.log(
             DiagnosticEventType.APP_START,
-            "Приложение запущено",
+            "Приложение запущено; старые будильники 1.2.0 очищены",
         )
         appScope.launch {
             scheduleEngine.rescheduleAll()

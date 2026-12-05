@@ -115,6 +115,13 @@ class ReminderScheduler(
 
     fun cancelTest() = cancel(REQUEST_TEST)
 
+    fun cancelAll() {
+        cancelDaily()
+        cancelCatchUp()
+        cancelRepeat()
+        cancelTest()
+    }
+
     private fun scheduleAlarm(
         triggerAtMillis: Long,
         targetEpochDay: Long,
