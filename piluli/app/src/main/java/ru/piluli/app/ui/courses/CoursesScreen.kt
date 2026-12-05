@@ -29,7 +29,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronLeft
@@ -88,7 +87,8 @@ import ru.piluli.app.domain.CourseScheduleType
 import ru.piluli.app.domain.EventColor
 import ru.piluli.app.ui.AppViewModelProvider
 import ru.piluli.app.ui.components.BotanicalBackground
-import ru.piluli.app.ui.components.CourseRing
+import ru.piluli.app.ui.components.MultiCourseRing
+import ru.piluli.app.ui.components.RingSegment
 import ru.piluli.app.ui.components.OutlinedPillButton
 import ru.piluli.app.ui.components.PillButton
 import ru.piluli.app.ui.components.SectionCard
@@ -116,7 +116,19 @@ fun CoursesScreen(
     var selectedDay by remember { mutableStateOf<SelectedCourseDay?>(null) }
     var fullGridCourse by remember { mutableStateOf<CourseUi?>(null) }
     var compactMonth by remember { mutableStateOf(YearMonth.now()) }
+    var showDosePicker by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val doseSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val pendingDoses = state.courses.flatMap { course ->
+        if (course.todayScheduled) {
+            course.todayDoses.filter { !it.taken }.map { PendingDose(course, it) }
+        } else {
+            emptyList()
+        }
+    }
+    fun markPending(pending: PendingDose) {
+        viewModel.markDose(pending.course.course, state.today, pending.dose.index)
+    }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refresh()
@@ -160,6 +172,23 @@ fun CoursesScreen(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                }
+            }
+
+            if (!state.isLoading && state.courses.isNotEmpty()) {
+                item {
+                    MainDoseCard(
+                        courses = state.courses,
+                        pendingDoses = pendingDoses,
+                        allDone = pendingDoses.isEmpty() &&
+                            state.courses.any { it.todayScheduled },
+                        hasScheduledToday = state.courses.any { it.todayScheduled },
+                        onMark = {
+                            if (pendingDoses.size == 1) markPending(pendingDoses.first())
+                            else showDosePicker = true
+                        },
+                        onChoose = { showDosePicker = true },
+                    )
                 }
             }
 
@@ -246,6 +275,20 @@ fun CoursesScreen(
         )
     }
 
+    if (showDosePicker) {
+        ModalBottomSheet(
+            onDismissRequest = { showDosePicker = false },
+            sheetState = doseSheetState,
+        ) {
+            DosePickerSheet(
+                pendingDoses = pendingDoses,
+                onPick = { pending ->
+                    markPending(pending)
+                    showDosePicker = false
+                },
+            )
+        }
+    }
 }
 
 private data class SelectedCourseDay(val courseId: Long, val date: LocalDate)
@@ -334,11 +377,8 @@ private fun CourseCard(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     CourseSummary(item = item)
-                    if (item.todayScheduled && !finished) {
-                        CourseHeroCard(item = item, onToggleDose = onDoseToggle)
-                        if (item.course.dosesPerDay > 1) {
-                            TodayDoses(item = item, onToggle = onDoseToggle)
-                        }
+                    if (item.todayScheduled && !finished && item.course.dosesPerDay > 1) {
+                        TodayDoses(item = item, onToggle = onDoseToggle)
                     }
                     CourseDayGrid(
                         item = item,
@@ -352,64 +392,83 @@ private fun CourseCard(
     }
 }
 
+
+private data class PendingDose(
+    val course: CourseUi,
+    val dose: DoseUi,
+)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CourseHeroCard(
-    item: CourseUi,
-    onToggleDose: (Int, Boolean) -> Unit,
+private fun MainDoseCard(
+    courses: List<CourseUi>,
+    pendingDoses: List<PendingDose>,
+    allDone: Boolean,
+    hasScheduledToday: Boolean,
+    onMark: (PendingDose) -> Unit,
+    onChoose: () -> Unit,
 ) {
-    val doses = item.todayDoses
-    if (doses.isEmpty()) return
-    val takenCount = doses.count { it.taken }
-    val allTaken = takenCount == doses.size
-    val nextDose = doses.firstOrNull { !it.taken }
-    val progress = takenCount.toFloat() / doses.size.toFloat()
-    val colors = MaterialTheme.colorScheme
-    val brush = Brush.linearGradient(
-        colors = listOf(
-            colors.primaryContainer.copy(alpha = 0.88f),
-            colors.surface.copy(alpha = 0.55f),
-        ),
-    )
+    val scheduled = courses.filter { it.todayScheduled }
     val title = when {
-        allTaken -> "Готово на сегодня"
-        takenCount > 0 -> "Продолжаем приём"
+        pendingDoses.isNotEmpty() -> "Таблетка ждёт"
+        allDone -> "Готово на сегодня"
+        !hasScheduledToday -> "Сегодня без приёма"
         else -> "Таблетка ждёт"
     }
     val body = when {
-        allTaken -> "Все дозы на сегодня отмечены."
-        nextDose != null && doses.size > 1 -> {
-            "Следующая доза в ${nextDose.time.formatTime()} · ${item.course.doseLabel}"
+        pendingDoses.size == 1 -> {
+            val pending = pendingDoses.first()
+            "${pending.course.course.name} · доза ${pending.dose.index + 1} в ${pending.dose.time.formatTime()}"
         }
-        nextDose != null -> "Напоминание в ${nextDose.time.formatTime()} · ${item.course.doseLabel}"
-        else -> ""
+        pendingDoses.size > 1 -> "Осталось отметить: ${pendingDoses.size} · курсов: ${scheduled.count { it.todayDoses.any { dose -> !dose.taken } }}"
+        allDone -> "Все дозы на сегодня отмечены."
+        else -> "На сегодня приёмов нет."
     }
+    val rings = courses.take(6).map { item ->
+        RingSegment(
+            color = item.course.color.color(),
+            progress = item.ringProgress(),
+        )
+    }
+    val brush = Brush.linearGradient(
+        listOf(
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.88f),
+            MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
+        ),
+    )
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(brush),
+            .clip(RoundedCornerShape(26.dp))
+            .background(brush)
+            .border(
+                1.dp,
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                RoundedCornerShape(26.dp),
+            )
+            .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
-            CourseRing(
-                progress = progress,
+            MultiCourseRing(
+                rings = rings,
+                diameter = 190.dp,
                 content = {
-                    if (allTaken) {
+                    if (allDone) {
                         Surface(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .size(34.dp),
                             shape = CircleShape,
-                            color = colors.tertiary,
+                            color = MaterialTheme.colorScheme.tertiary,
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Check,
                                 contentDescription = "Все дозы приняты",
-                                tint = colors.onTertiary,
+                                tint = MaterialTheme.colorScheme.onTertiary,
                                 modifier = Modifier.padding(7.dp),
                             )
                         }
@@ -419,39 +478,126 @@ private fun CourseHeroCard(
             Text(
                 text = title,
                 style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Lora),
-                color = colors.onPrimaryContainer,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
                 textAlign = TextAlign.Center,
             )
-            if (body.isNotEmpty()) {
-                Text(
-                    text = body,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onPrimaryContainer.copy(alpha = 0.72f),
-                    textAlign = TextAlign.Center,
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f),
+                textAlign = TextAlign.Center,
+            )
+            if (pendingDoses.isNotEmpty()) {
+                Spacer(Modifier.height(3.dp))
+                PillButton(
+                    text = "Я выпила таблетку",
+                    onClick = {
+                        if (pendingDoses.size == 1) onMark(pendingDoses.first())
+                        else onChoose()
+                    },
                 )
             }
-            Spacer(Modifier.height(4.dp))
-            if (!allTaken && nextDose != null) {
-                PillButton(
-                    text = if (doses.size == 1) {
-                        "Я выпила таблетку"
-                    } else {
-                        "Отметить дозу ${nextDose.index + 1} · ${nextDose.time.formatTime()}"
-                    },
-                    onClick = { onToggleDose(nextDose.index, nextDose.taken) },
-                )
-            } else if (allTaken && doses.size == 1) {
-                TextButton(onClick = { onToggleDose(0, true) }) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.Undo,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(Modifier.size(6.dp))
-                    Text("Отменить отметку")
+            if (courses.isNotEmpty()) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    courses.forEach { item ->
+                        CourseRingLegend(item)
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CourseRingLegend(item: CourseUi) {
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f))
+            .padding(horizontal = 8.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Surface(
+            modifier = Modifier.size(8.dp),
+            shape = CircleShape,
+            color = item.course.color.color(),
+        ) {}
+        Text(
+            text = item.course.name,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+        Text(
+            text = "${item.stats.takenDays}/${item.stats.totalDays ?: 28}",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+        )
+    }
+}
+
+private fun CourseUi.ringProgress(): Float {
+    val total = stats.totalDays?.toFloat() ?: 28f
+    return (stats.takenDays / total).coerceIn(0f, 1f)
+}
+
+@Composable
+private fun DosePickerSheet(
+    pendingDoses: List<PendingDose>,
+    onPick: (PendingDose) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text = "Что отметить?",
+            style = MaterialTheme.typography.titleLarge.copy(fontFamily = Lora),
+        )
+        pendingDoses.forEach { pending ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
+                    .clickable { onPick(pending) }
+                    .padding(horizontal = 12.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Surface(
+                    modifier = Modifier.size(11.dp),
+                    shape = CircleShape,
+                    color = pending.course.course.color.color(),
+                ) {}
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = pending.course.course.name,
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Text(
+                        text = "Доза ${pending.dose.index + 1} · ${pending.dose.time.formatTime()} · ${pending.course.course.doseLabel}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    text = "Отметить",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
     }
 }
 

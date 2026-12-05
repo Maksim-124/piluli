@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -89,4 +90,70 @@ fun CourseProgressBar(
         trackColor = MaterialTheme.colorScheme.surfaceVariant,
         strokeCap = StrokeCap.Round,
     )
+}
+
+
+data class RingSegment(
+    val color: androidx.compose.ui.graphics.Color,
+    val progress: Float,
+)
+
+/**
+ * Несколько концентрических прогресс-колец: по одному на курс.
+ * Цвет и заполнение каждого кольца берутся из курса.
+ */
+@Composable
+fun MultiCourseRing(
+    rings: List<RingSegment>,
+    modifier: Modifier = Modifier,
+    diameter: Dp = 190.dp,
+    content: @Composable BoxScope.() -> Unit = {},
+) {
+    Box(
+        modifier = modifier.size(diameter),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(modifier = Modifier.size(diameter)) {
+            if (rings.isEmpty()) return@Canvas
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val maxRadius = size.minDimension / 2f - 8.dp.toPx()
+            val minRadius = 62.dp.toPx()
+            val count = rings.size.coerceAtMost(6)
+            val spacing = if (count > 1) (maxRadius - minRadius) / (count - 1) else 0f
+            val strokeWidth = if (count > 4) 3.dp.toPx() else 5.dp.toPx()
+            rings.take(count).forEachIndexed { index, ring ->
+                val radius = maxRadius - index * spacing
+                val topLeft = Offset(center.x - radius, center.y - radius)
+                val arcSize = Size(radius * 2f, radius * 2f)
+                drawArc(
+                    color = ring.color.copy(alpha = 0.16f),
+                    startAngle = -90f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+                )
+                drawArc(
+                    color = ring.color,
+                    startAngle = -90f,
+                    sweepAngle = 360f * ring.progress.coerceIn(0f, 1f),
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+                )
+            }
+        }
+        Surface(
+            modifier = Modifier.size(112.dp),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                PillMark(modifier = Modifier.size(74.dp))
+            }
+        }
+        content()
+    }
 }
