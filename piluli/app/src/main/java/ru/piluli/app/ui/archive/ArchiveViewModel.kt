@@ -59,7 +59,7 @@ class ArchiveViewModel(
 
     fun deleteTask(task: Task) {
         viewModelScope.launch {
-            scheduleEngine.cancelTask(task.id)
+            scheduleEngine.cancelTask(task)
             taskRepository.delete(task.id)
         }
     }

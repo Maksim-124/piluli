@@ -22,6 +22,7 @@ data class UserSettings(
     val repeatsEnabled: Boolean = true,
     val activeThemeId: String = AppTheme.SAGE.name,
     val customThemes: List<CustomTheme> = emptyList(),
+    val customPalette: List<String> = emptyList(),
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val calendarAnimation: CalendarAnimation = CalendarAnimation.AUTO,
 ) {

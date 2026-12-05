@@ -289,11 +289,11 @@ private fun TaskCard(
 }
 
 private fun reminderDescription(task: Task): String {
-    if (task.timeMinutes == null) return "Без времени · напоминаний нет"
-    val parts = buildList {
-        task.reminderDaysBefore?.let { add("за $it дн.") }
-        task.reminderHoursBefore?.let { add("за $it ч.") }
-        if (task.reminderAtTime) add("в момент времени")
+    if (task.reminders.isEmpty()) return "Без напоминаний"
+    val sorted = task.reminders.sortedBy { it.dateTime }
+    val preview = sorted.take(2).joinToString(" · ") {
+        "${it.date.formatDayMonth()}, ${it.time.formatTime()}"
     }
-    return if (parts.isEmpty()) "Без напоминаний" else "Напомнить: " + parts.joinToString(", ")
+    val more = if (sorted.size > 2) " +${sorted.size - 2}" else ""
+    return "Напоминания: $preview$more"
 }

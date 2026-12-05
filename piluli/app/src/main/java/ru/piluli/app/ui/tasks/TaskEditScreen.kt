@@ -16,10 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -39,6 +39,7 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -46,7 +47,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.LocalTime
@@ -54,7 +54,9 @@ import kotlinx.coroutines.launch
 import ru.piluli.app.PiluliApplication
 import ru.piluli.app.domain.EventColor
 import ru.piluli.app.domain.Task
+import ru.piluli.app.domain.TaskReminder
 import ru.piluli.app.ui.components.BotanicalBackground
+import ru.piluli.app.ui.components.OutlinedPillButton
 import ru.piluli.app.ui.components.PillButton
 import ru.piluli.app.ui.components.SectionCard
 import ru.piluli.app.ui.components.SectionHeader
@@ -79,6 +81,8 @@ fun TaskEditScreen(
     var loading by remember { mutableStateOf(true) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
+    var reminderDateIndex by remember { mutableStateOf<Int?>(null) }
+    var reminderTimeIndex by remember { mutableStateOf<Int?>(null) }
     var showDeleteDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(taskId) {
@@ -101,6 +105,16 @@ fun TaskEditScreen(
 
     fun update(transform: (Task) -> Task) {
         task = transform(current)
+    }
+
+    fun updateReminder(index: Int, transform: (TaskReminder) -> TaskReminder) {
+        update { value ->
+            value.copy(
+                reminders = value.reminders.mapIndexed { reminderIndex, reminder ->
+                    if (reminderIndex == index) transform(reminder) else reminder
+                },
+            )
+        }
     }
 
     BotanicalBackground(modifier = Modifier.fillMaxSize()) {
@@ -181,12 +195,7 @@ fun TaskEditScreen(
                                         if (enabled) {
                                             it.copy(timeMinutes = 9 * 60)
                                         } else {
-                                            it.copy(
-                                                timeMinutes = null,
-                                                reminderDaysBefore = null,
-                                                reminderHoursBefore = null,
-                                                reminderAtTime = false,
-                                            )
+                                            it.copy(timeMinutes = null)
                                         }
                                     }
                                 },
@@ -202,61 +211,92 @@ fun TaskEditScreen(
             item {
                 SectionHeader(text = "Напоминания", modifier = Modifier.padding(horizontal = 4.dp))
                 SectionCard {
-                    if (current.timeMinutes == null) {
+                    if (current.reminders.isEmpty()) {
                         Text(
-                            text = "Без времени напоминания не отправляются. Задача просто ждёт в списке.",
+                            text = "Пока нет напоминаний. Добавь столько, сколько удобно.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     } else {
-                        ReminderSwitch(
-                            title = "За несколько дней",
-                            checked = current.reminderDaysBefore != null,
-                            onCheckedChange = { enabled ->
-                                update { it.copy(reminderDaysBefore = if (enabled) 1 else null) }
-                            },
-                        )
-                        current.reminderDaysBefore?.let { value ->
-                            OutlinedTextField(
-                                value = value.toString(),
-                                onValueChange = { text ->
-                                    text.toIntOrNull()?.let { n ->
-                                        if (n in 1..30) update { it.copy(reminderDaysBefore = n) }
-                                    }
-                                },
-                                label = { Text("За сколько дней") },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                singleLine = true,
+                        current.reminders.forEachIndexed { index, reminder ->
+                            Row(
                                 modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                        ReminderSwitch(
-                            title = "За несколько часов",
-                            checked = current.reminderHoursBefore != null,
-                            onCheckedChange = { enabled ->
-                                update { it.copy(reminderHoursBefore = if (enabled) 2 else null) }
-                            },
-                        )
-                        current.reminderHoursBefore?.let { value ->
-                            OutlinedTextField(
-                                value = value.toString(),
-                                onValueChange = { text ->
-                                    text.toIntOrNull()?.let { n ->
-                                        if (n in 1..72) update { it.copy(reminderHoursBefore = n) }
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = reminder.date.formatDayMonth(),
+                                        style = MaterialTheme.typography.titleSmall,
+                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Text(
+                                            text = reminder.time.formatTime(),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        if (reminder.dateTime.isBefore(java.time.LocalDateTime.now())) {
+                                            Text(
+                                                text = "прошло",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.error,
+                                            )
+                                        }
                                     }
-                                },
-                                label = { Text("За сколько часов") },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
+                                }
+                                TextButton(onClick = { reminderDateIndex = index }) {
+                                    Text("Дата")
+                                }
+                                TextButton(onClick = { reminderTimeIndex = index }) {
+                                    Text("Время")
+                                }
+                                IconButton(onClick = {
+                                    update {
+                                        it.copy(
+                                            reminders = it.reminders.filterIndexed { i, _ ->
+                                                i != index
+                                            },
+                                        )
+                                    }
+                                }) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Delete,
+                                        contentDescription = "Удалить напоминание",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                            if (index != current.reminders.lastIndex) {
+                                HorizontalDivider(
+                                    Modifier.padding(vertical = 4.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                                )
+                            }
                         }
-                        ReminderSwitch(
-                            title = "В момент времени",
-                            checked = current.reminderAtTime,
-                            onCheckedChange = { enabled -> update { it.copy(reminderAtTime = enabled) } },
-                        )
                     }
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedPillButton(
+                        text = "Добавить напоминание",
+                        onClick = {
+                            update {
+                                it.copy(
+                                    reminders = it.reminders + TaskReminder(
+                                        dateEpochDay = it.dateEpochDay,
+                                        timeMinutes = it.timeMinutes ?: 9 * 60,
+                                    ),
+                                )
+                            }
+                        },
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "Каждое напоминание — отдельные дата и время. Количество не ограничено.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
 
@@ -298,8 +338,13 @@ fun TaskEditScreen(
                             title = current.title.trim(),
                             description = current.description.trim(),
                         )
-                        if (toSave.id > 0) {
-                            app.container.scheduleEngine.cancelTask(toSave.id)
+                        // Отменяем и те напоминания, которые пользователь удалил
+                        // из списка: иначе их старые alarm-clock останутся.
+                        val oldTask = if (toSave.id > 0) repository.get(toSave.id) else null
+                        if (oldTask != null) {
+                            app.container.scheduleEngine.cancelTask(oldTask)
+                        } else if (toSave.id > 0) {
+                            app.container.scheduleEngine.cancelTask(toSave)
                         }
                         repository.save(toSave)
                         app.container.scheduleEngine.rescheduleAll()
@@ -353,6 +398,38 @@ fun TaskEditScreen(
         )
     }
 
+    reminderDateIndex?.let { index ->
+        current.reminders.getOrNull(index)?.let { reminder ->
+            key(reminder.id, index) {
+                ReminderDatePickerDialog(
+                    initialDate = reminder.date,
+                    onDismiss = { reminderDateIndex = null },
+                    onConfirm = { date ->
+                        updateReminder(index) { it.copy(dateEpochDay = date.toEpochDay()) }
+                        reminderDateIndex = null
+                    },
+                )
+            }
+        }
+    }
+
+    reminderTimeIndex?.let { index ->
+        current.reminders.getOrNull(index)?.let { reminder ->
+            key(reminder.id, index) {
+                ReminderTimePickerDialog(
+                    initialTime = reminder.time,
+                    onDismiss = { reminderTimeIndex = null },
+                    onConfirm = { time ->
+                        updateReminder(index) {
+                            it.copy(timeMinutes = time.hour * 60 + time.minute)
+                        }
+                        reminderTimeIndex = null
+                    },
+                )
+            }
+        }
+    }
+
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
@@ -361,7 +438,7 @@ fun TaskEditScreen(
             confirmButton = {
                 TextButton(onClick = {
                     scope.launch {
-                        app.container.scheduleEngine.cancelTask(current.id)
+                        app.container.scheduleEngine.cancelTask(current)
                         repository.delete(current.id)
                         showDeleteDialog = false
                         onBack()
@@ -373,14 +450,53 @@ fun TaskEditScreen(
     }
 }
 
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ReminderSwitch(title: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(title, style = MaterialTheme.typography.bodyMedium)
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
-    }
+private fun ReminderDatePickerDialog(
+    initialDate: LocalDate,
+    onDismiss: () -> Unit,
+    onConfirm: (LocalDate) -> Unit,
+) {
+    val state = rememberDatePickerState(initialSelectedDateMillis = initialDate.toUtcMillis())
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = {
+                state.selectedDateMillis?.let { millis ->
+                    onConfirm(millis.utcMillisToLocalDate())
+                }
+            }) { Text("Сохранить") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Отмена") }
+        },
+    ) { DatePicker(state = state) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReminderTimePickerDialog(
+    initialTime: LocalTime,
+    onDismiss: () -> Unit,
+    onConfirm: (LocalTime) -> Unit,
+) {
+    val state = rememberTimePickerState(
+        initialHour = initialTime.hour,
+        initialMinute = initialTime.minute,
+        is24Hour = true,
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Время напоминания") },
+        text = { TimePicker(state = state) },
+        confirmButton = {
+            TextButton(onClick = {
+                onConfirm(LocalTime.of(state.hour, state.minute))
+            }) { Text("Сохранить") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Отмена") }
+        },
+    )
 }

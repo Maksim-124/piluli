@@ -13,7 +13,7 @@ class TaskActionReceiver : BroadcastReceiver() {
         val pending = goAsync()
         val app = context.applicationContext as PiluliApplication
         val taskId = intent.getLongExtra(NotificationHelper.EXTRA_TASK_ID, -1L)
-        val slot = intent.getIntExtra(NotificationHelper.EXTRA_TASK_SLOT, 0)
+        val reminderId = intent.getLongExtra(NotificationHelper.EXTRA_TASK_REMINDER_ID, -1L)
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 if (taskId <= 0) return@launch
@@ -21,13 +21,14 @@ class TaskActionReceiver : BroadcastReceiver() {
                     NotificationHelper.ACTION_TASK_DONE -> {
                         val task = app.container.taskRepository.get(taskId) ?: return@launch
                         app.container.taskRepository.complete(task)
-                        app.container.scheduleEngine.cancelTask(taskId)
+                        app.container.scheduleEngine.cancelTask(task)
                     }
                     NotificationHelper.ACTION_TASK_SNOOZE -> {
+                        if (reminderId <= 0) return@launch
                         app.container.notificationHelper.cancelNotification(
-                            app.container.notificationHelper.taskNotificationId(taskId, slot),
+                            app.container.notificationHelper.taskNotificationId(reminderId),
                         )
-                        app.container.scheduleEngine.snoozeTask(taskId, slot)
+                        app.container.scheduleEngine.snoozeTask(taskId, reminderId)
                     }
                 }
             } finally {

@@ -97,10 +97,30 @@ class CourseDayCalculatorTest {
     }
 
     @Test
-    fun `task without time has no reminders`() {
+    fun `task reminders are independent of task time`() {
         val task = Task(title = "Test", dateEpochDay = start.toEpochDay())
         assertFalse(task.hasReminders())
-        assertTrue(task.copy(timeMinutes = 540, reminderAtTime = true).hasReminders())
+        assertTrue(
+            task.copy(
+                reminders = listOf(
+                    TaskReminder(
+                        dateEpochDay = start.toEpochDay(),
+                        timeMinutes = 540,
+                    ),
+                ),
+            ).hasReminders(),
+        )
+    }
+
+    @Test
+    fun `task reminder exposes date and time`() {
+        val reminder = TaskReminder(
+            dateEpochDay = start.toEpochDay(),
+            timeMinutes = 8 * 60 + 5,
+        )
+        assertEquals(start, reminder.date)
+        assertEquals(LocalTime.of(8, 5), reminder.time)
+        assertEquals(start.atTime(8, 5), reminder.dateTime)
     }
 
     @Test

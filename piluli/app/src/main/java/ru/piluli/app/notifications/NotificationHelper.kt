@@ -15,6 +15,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import ru.piluli.app.MainActivity
+import ru.piluli.app.domain.TaskReminder
+import ru.piluli.app.util.formatDayMonth
 import ru.piluli.app.util.formatTime
 import ru.piluli.app.R
 
@@ -41,7 +43,7 @@ class NotificationHelper(private val context: Context) {
         const val EXTRA_COURSE_ID = "course_id"
         const val EXTRA_DOSE_INDEX = "dose_index"
         const val EXTRA_TASK_ID = "task_id"
-        const val EXTRA_TASK_SLOT = "task_slot"
+        const val EXTRA_TASK_REMINDER_ID = "task_reminder_id"
 
         private const val REQUEST_OPEN = 100
         private const val REQUEST_TAKEN = 101
@@ -249,14 +251,14 @@ class NotificationHelper(private val context: Context) {
 
     fun showTaskReminder(
         task: ru.piluli.app.domain.Task,
-        slot: Int,
+        reminder: TaskReminder,
     ): Boolean {
         if (!canPostNotifications()) return false
-        val notificationId = taskNotificationId(task.id, slot)
+        val notificationId = taskNotificationId(reminder.id)
         val doneIntent = Intent(context, TaskActionReceiver::class.java).apply {
             action = ACTION_TASK_DONE
             putExtra(EXTRA_TASK_ID, task.id)
-            putExtra(EXTRA_TASK_SLOT, slot)
+            putExtra(EXTRA_TASK_REMINDER_ID, reminder.id)
         }
         val donePendingIntent = PendingIntent.getBroadcast(
             context,
@@ -267,7 +269,7 @@ class NotificationHelper(private val context: Context) {
         val snoozeIntent = Intent(context, TaskActionReceiver::class.java).apply {
             action = ACTION_TASK_SNOOZE
             putExtra(EXTRA_TASK_ID, task.id)
-            putExtra(EXTRA_TASK_SLOT, slot)
+            putExtra(EXTRA_TASK_REMINDER_ID, reminder.id)
         }
         val snoozePendingIntent = PendingIntent.getBroadcast(
             context,
@@ -276,7 +278,11 @@ class NotificationHelper(private val context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val text = buildString {
-            append(task.time?.formatTime() ?: "весь день")
+            append(task.date.formatDayMonth())
+            task.time?.let {
+                append(", ")
+                append(it.formatTime())
+            } ?: append(" · весь день")
             if (task.description.isNotBlank()) {
                 append(" · ")
                 append(task.description)
@@ -291,7 +297,7 @@ class NotificationHelper(private val context: Context) {
             )
             .addAction(
                 R.drawable.ic_action_snooze,
-                taskSnoozeLabel(slot),
+                taskSnoozeLabel(),
                 snoozePendingIntent,
             )
         return notify(notificationId, builder.build())
@@ -304,16 +310,11 @@ class NotificationHelper(private val context: Context) {
     fun courseNotificationId(courseId: Long, doseIndex: Int): Int =
         100_000 + courseId.toInt() * 10 + doseIndex
 
-    fun taskNotificationId(taskId: Long, slot: Int): Int =
-        200_000 + taskId.toInt() * 10 + slot
+    fun taskNotificationId(reminderId: Long): Int =
+        300_000 + (reminderId % 100_000L).toInt()
 
-    private fun taskSnoozeLabel(slot: Int): String = context.getString(
-        when (slot) {
-            0 -> R.string.notif_task_action_tomorrow
-            1 -> R.string.notif_task_action_hour
-            else -> R.string.notif_task_action_15
-        },
-    )
+    private fun taskSnoozeLabel(): String =
+        context.getString(R.string.notif_task_action_15)
 
     fun cancelReminder() {
         notificationManager.cancel(REMINDER_NOTIFICATION_ID)

@@ -1096,11 +1096,19 @@ private fun CourseMonthGrid(
 private data class CourseMarker(val color: EventColor, val status: CourseDayStatus)
 
 private fun markersFor(date: LocalDate, courses: List<Course>, history: CourseHistory): List<CourseMarker> =
-    courses.filter { it.isScheduled(date) }.map { course ->
-        CourseMarker(
-            color = course.color,
-            status = CourseDayCalculator.dayState(course, date, LocalDate.now(), history).status,
-        )
+    courses.mapNotNull { course ->
+        if (!course.isScheduled(date)) return@mapNotNull null
+        val status = CourseDayCalculator.dayState(course, date, LocalDate.now(), history).status
+        // В компактном календаре показываем только прошлое и сегодня.
+        // Будущие запланированные дни не должны выглядеть как уже отмеченные.
+        if (status == CourseDayStatus.UPCOMING ||
+            status == CourseDayStatus.BEFORE_START ||
+            status == CourseDayStatus.REST
+        ) {
+            null
+        } else {
+            CourseMarker(color = course.color, status = status)
+        }
     }
 
 @Composable
@@ -1110,10 +1118,14 @@ private fun MarkerDots(markers: List<CourseMarker>) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         markers.take(3).forEach { marker ->
-            val color = marker.color.color()
-            val filled = marker.status != CourseDayStatus.MISSED &&
-                marker.status != CourseDayStatus.REST &&
-                marker.status != CourseDayStatus.BEFORE_START
+            val baseColor = marker.color.color()
+            val filled = marker.status == CourseDayStatus.TAKEN ||
+                marker.status == CourseDayStatus.TODAY_TAKEN ||
+                marker.status == CourseDayStatus.PARTIAL ||
+                marker.status == CourseDayStatus.TODAY_PARTIAL
+            val partial = marker.status == CourseDayStatus.PARTIAL ||
+                marker.status == CourseDayStatus.TODAY_PARTIAL
+            val color = if (partial) baseColor.copy(alpha = 0.62f) else baseColor
             Surface(
                 modifier = Modifier.size(5.dp),
                 shape = CircleShape,

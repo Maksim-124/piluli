@@ -15,9 +15,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CourseIntakeEntity::class,
         CourseSkipEntity::class,
         TaskEntity::class,
+        TaskReminderEntity::class,
         DiagnosticEventEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -33,6 +34,48 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         @Volatile
         private var instance: AppDatabase? = null
+
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `task_reminder` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`taskId` INTEGER NOT NULL, " +
+                        "`dateEpochDay` INTEGER NOT NULL, " +
+                        "`timeMinutes` INTEGER NOT NULL, " +
+                        "FOREIGN KEY(`taskId`) REFERENCES `task`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE)",
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_task_reminder_taskId` " +
+                        "ON `task_reminder` (`taskId`)",
+                )
+                database.execSQL(
+                    "INSERT INTO `task_reminder` (`taskId`, `dateEpochDay`, `timeMinutes`) " +
+                        "SELECT `id`, `dateEpochDay`, `timeMinutes` FROM `task` " +
+                        "WHERE `timeMinutes` IS NOT NULL AND `reminderAtTime` = 1",
+                )
+                database.execSQL(
+                    "INSERT INTO `task_reminder` (`taskId`, `dateEpochDay`, `timeMinutes`) " +
+                        "SELECT `id`, " +
+                        "(`dateEpochDay` * 1440 + `timeMinutes` - `reminderHoursBefore` * 60) / 1440, " +
+                        "(`dateEpochDay` * 1440 + `timeMinutes` - `reminderHoursBefore` * 60) % 1440 " +
+                        "FROM `task` " +
+                        "WHERE `timeMinutes` IS NOT NULL AND `reminderHoursBefore` IS NOT NULL",
+                )
+                database.execSQL(
+                    "INSERT INTO `task_reminder` (`taskId`, `dateEpochDay`, `timeMinutes`) " +
+                        "SELECT `id`, `dateEpochDay` - `reminderDaysBefore`, `timeMinutes` " +
+                        "FROM `task` " +
+                        "WHERE `timeMinutes` IS NOT NULL AND `reminderDaysBefore` IS NOT NULL",
+                )
+                database.execSQL(
+                    "DELETE FROM `task_reminder` WHERE `id` NOT IN (" +
+                        "SELECT MIN(`id`) FROM `task_reminder` " +
+                        "GROUP BY `taskId`, `dateEpochDay`, `timeMinutes`)",
+                )
+            }
+        }
 
         private val MIGRATION_3_4 = object : Migration(3, 4) {
             override fun migrate(database: SupportSQLiteDatabase) {
@@ -123,7 +166,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "piluli.db",
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                     .also { instance = it }
             }

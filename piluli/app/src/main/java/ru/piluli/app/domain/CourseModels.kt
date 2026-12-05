@@ -159,6 +159,21 @@ data class CourseStats(
     val totalDoses: Int?,
 )
 
+data class TaskReminder(
+    val id: Long = 0,
+    val dateEpochDay: Long,
+    val timeMinutes: Int,
+) {
+    val date: LocalDate
+        get() = LocalDate.ofEpochDay(dateEpochDay)
+
+    val time: LocalTime
+        get() = LocalTime.of(timeMinutes / 60, timeMinutes % 60)
+
+    val dateTime: java.time.LocalDateTime
+        get() = date.atTime(time)
+}
+
 data class Task(
     val id: Long = 0,
     val title: String,
@@ -166,9 +181,7 @@ data class Task(
     val dateEpochDay: Long,
     val timeMinutes: Int? = null,
     val color: EventColor = EventColor.BURGUNDY,
-    val reminderDaysBefore: Int? = null,
-    val reminderHoursBefore: Int? = null,
-    val reminderAtTime: Boolean = false,
+    val reminders: List<TaskReminder> = emptyList(),
     val completed: Boolean = false,
     val archived: Boolean = false,
     val createdAtMillis: Long = System.currentTimeMillis(),
@@ -183,6 +196,5 @@ data class Task(
     val isAllDay: Boolean
         get() = timeMinutes == null
 
-    fun hasReminders(): Boolean =
-        timeMinutes != null && (reminderDaysBefore != null || reminderHoursBefore != null || reminderAtTime)
+    fun hasReminders(): Boolean = reminders.isNotEmpty()
 }

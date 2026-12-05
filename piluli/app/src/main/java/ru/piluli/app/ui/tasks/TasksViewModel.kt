@@ -45,7 +45,7 @@ class TasksViewModel(
     fun complete(task: Task) {
         viewModelScope.launch {
             taskRepository.complete(task)
-            scheduleEngine.cancelTask(task.id)
+            scheduleEngine.cancelTask(task)
             refresh()
         }
     }

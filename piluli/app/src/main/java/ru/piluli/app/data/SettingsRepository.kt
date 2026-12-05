@@ -40,6 +40,7 @@ class SettingsRepository(context: Context) {
         val theme = stringPreferencesKey("theme")
         val activeThemeId = stringPreferencesKey("active_theme_id")
         val customThemes = stringPreferencesKey("custom_themes")
+        val customPalette = stringPreferencesKey("custom_palette")
         val themeMode = stringPreferencesKey("theme_mode")
         val calendarAnimation = stringPreferencesKey("calendar_animation")
         val coursesMigrated = booleanPreferencesKey("courses_migrated_v1")
@@ -62,6 +63,7 @@ class SettingsRepository(context: Context) {
                     ?: preferences[Keys.theme]
                     ?: AppTheme.SAGE.name,
                 customThemes = decodeCustomThemes(preferences[Keys.customThemes]),
+                customPalette = decodeColorPalette(preferences[Keys.customPalette]),
                 themeMode = preferences[Keys.themeMode]
                     ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
                     ?: ThemeMode.SYSTEM,
@@ -118,6 +120,18 @@ class SettingsRepository(context: Context) {
             if (AppTheme.entries.any { it.name == themeId }) {
                 preferences[Keys.theme] = themeId
             }
+        }
+    }
+
+    suspend fun addPaletteColor(color: String) {
+        val normalized = color.uppercase()
+        if (!normalized.matches(Regex("#[0-9A-F]{6}"))) return
+        dataStore.edit { preferences ->
+            val current = decodeColorPalette(preferences[Keys.customPalette])
+            val updated = (listOf(normalized) + current.filterNot {
+                it.equals(normalized, ignoreCase = true)
+            }).take(16)
+            preferences[Keys.customPalette] = JSONArray(updated).toString()
         }
     }
 
@@ -193,6 +207,21 @@ class SettingsRepository(context: Context) {
         dataStore.edit { preferences ->
             preferences[Keys.coursesMigrated] = true
         }
+    }
+
+    private fun decodeColorPalette(raw: String?): List<String> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return runCatching {
+            val array = JSONArray(raw)
+            buildList {
+                for (index in 0 until array.length()) {
+                    val value = array.optString(index)
+                    if (value.matches(Regex("#[0-9a-fA-F]{6}"))) {
+                        add(value.uppercase())
+                    }
+                }
+            }
+        }.getOrDefault(emptyList())
     }
 
     private fun encodeCustomThemes(themes: List<CustomTheme>): String {

@@ -13,10 +13,12 @@ class TaskReminderReceiver : BroadcastReceiver() {
         val pending = goAsync()
         val app = context.applicationContext as PiluliApplication
         val taskId = intent.getLongExtra(NotificationHelper.EXTRA_TASK_ID, -1L)
-        val slot = intent.getIntExtra(NotificationHelper.EXTRA_TASK_SLOT, 0)
+        val reminderId = intent.getLongExtra(NotificationHelper.EXTRA_TASK_REMINDER_ID, -1L)
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                if (taskId > 0) app.container.scheduleEngine.onTaskAlarm(taskId, slot)
+                if (taskId > 0 && reminderId > 0) {
+                    app.container.scheduleEngine.onTaskAlarm(taskId, reminderId)
+                }
             } finally {
                 pending.finish()
             }

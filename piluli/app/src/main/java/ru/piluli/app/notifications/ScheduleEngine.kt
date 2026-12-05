@@ -14,6 +14,7 @@ import ru.piluli.app.data.TaskRepository
 import ru.piluli.app.domain.Course
 import ru.piluli.app.domain.CourseDayCalculator
 import ru.piluli.app.domain.Task
+import ru.piluli.app.domain.TaskReminder
 
 /**
  * Планировщик курсов и задач. Для каждого курса/дозы и каждой задачи
@@ -39,6 +40,7 @@ class ScheduleEngine(
             }
         }
         taskRepository.activeTasksForScheduling().forEach { task ->
+            cancelLegacyTaskAlarms(task.id)
             scheduleTask(task, now)
         }
     }
@@ -52,11 +54,14 @@ class ScheduleEngine(
         }
     }
 
-    fun cancelTask(taskId: Long) {
-        for (slot in 0 until 3) {
-            cancel(taskRequest(taskId, slot), TaskReminderReceiver::class.java)
-            notificationHelper.cancelNotification(notificationHelper.taskNotificationId(taskId, slot))
+    fun cancelTask(task: Task) {
+        task.reminders.forEach { reminder ->
+            cancel(taskRequest(reminder.id), TaskReminderReceiver::class.java)
+            notificationHelper.cancelNotification(
+                notificationHelper.taskNotificationId(reminder.id),
+            )
         }
+        cancelLegacyTaskAlarms(task.id)
     }
 
     suspend fun onCourseAlarm(
@@ -102,31 +107,21 @@ class ScheduleEngine(
         }
     }
 
-    suspend fun onTaskAlarm(taskId: Long, slot: Int) {
-        val task = taskRepository.get(taskId) ?: return
-        if (task.completed || task.archived || task.timeMinutes == null) return
-        val enabled = when (slot) {
-            0 -> task.reminderDaysBefore != null
-            1 -> task.reminderHoursBefore != null
-            2 -> task.reminderAtTime
-            else -> false
-        }
-        if (!enabled) return
-        notificationHelper.showTaskReminder(task, slot)
-    }
-
-    suspend fun snoozeTask(taskId: Long, slot: Int) {
+    suspend fun onTaskAlarm(taskId: Long, reminderId: Long) {
         val task = taskRepository.get(taskId) ?: return
         if (task.completed || task.archived) return
-        val delayMinutes = when (slot) {
-            0 -> 24 * 60L
-            1 -> 60L
-            else -> 15L
-        }
+        val reminder = task.reminders.firstOrNull { it.id == reminderId } ?: return
+        notificationHelper.showTaskReminder(task, reminder)
+    }
+
+    suspend fun snoozeTask(taskId: Long, reminderId: Long) {
+        val task = taskRepository.get(taskId) ?: return
+        if (task.completed || task.archived) return
+        val reminder = task.reminders.firstOrNull { it.id == reminderId } ?: return
         scheduleTaskAlarm(
             task = task,
-            slot = slot,
-            triggerAt = ZonedDateTime.now().plusMinutes(delayMinutes),
+            reminder = reminder,
+            triggerAt = ZonedDateTime.now().plusMinutes(15),
         )
     }
 
@@ -218,27 +213,26 @@ class ScheduleEngine(
     }
 
     private fun scheduleTask(task: Task, now: ZonedDateTime) {
-        if (task.completed || task.archived || task.timeMinutes == null) return
-        val dateTime = task.date.atTime(task.time).atZone(now.zone)
-        val slots = listOf(
-            0 to task.reminderDaysBefore?.let { dateTime.minusDays(it.toLong()) },
-            1 to task.reminderHoursBefore?.let { dateTime.minusHours(it.toLong()) },
-            2 to if (task.reminderAtTime) dateTime else null,
-        )
-        slots.forEach { (slot, trigger) ->
-            if (trigger != null && trigger.isAfter(now)) {
-                scheduleTaskAlarm(task, slot, trigger)
+        if (task.completed || task.archived) return
+        task.reminders.forEach { reminder ->
+            val trigger = reminder.dateTime.atZone(now.zone)
+            if (trigger.isAfter(now)) {
+                scheduleTaskAlarm(task, reminder, trigger)
             }
         }
     }
 
-    private fun scheduleTaskAlarm(task: Task, slot: Int, triggerAt: ZonedDateTime) {
+    private fun scheduleTaskAlarm(
+        task: Task,
+        reminder: TaskReminder,
+        triggerAt: ZonedDateTime,
+    ) {
         val intent = Intent(appContext, TaskReminderReceiver::class.java).apply {
             putExtra(NotificationHelper.EXTRA_TASK_ID, task.id)
-            putExtra(NotificationHelper.EXTRA_TASK_SLOT, slot)
+            putExtra(NotificationHelper.EXTRA_TASK_REMINDER_ID, reminder.id)
         }
         scheduleAlarm(
-            requestCode = taskRequest(task.id, slot),
+            requestCode = taskRequest(reminder.id),
             triggerAtMillis = triggerAt.toInstant().toEpochMilli(),
             intent = intent,
         )
@@ -288,6 +282,14 @@ class ScheduleEngine(
     private fun courseRequest(courseId: Long, doseIndex: Int, repeatIndex: Int): Int =
         100_000 + courseId.toInt() * 100 + doseIndex * 10 + repeatIndex
 
-    private fun taskRequest(taskId: Long, slot: Int): Int =
-        200_000 + taskId.toInt() * 10 + slot
+    private fun taskRequest(reminderId: Long): Int =
+        300_000 + (reminderId % 100_000L).toInt()
+
+    private fun cancelLegacyTaskAlarms(taskId: Long) {
+        for (slot in 0 until 3) {
+            val requestCode = 200_000 + taskId.toInt() * 10 + slot
+            cancel(requestCode, TaskReminderReceiver::class.java)
+            notificationHelper.cancelNotification(200_000 + taskId.toInt() * 10 + slot)
+        }
+    }
 }
