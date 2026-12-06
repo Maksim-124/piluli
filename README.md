@@ -70,9 +70,7 @@ courses, reminder tasks, a calendar and customizable themes.
 
 ## Статус
 
-- Опубликованная версия: **1.4.1**, сборка 8 (5 декабря 2026).
-- Тестовый патч **1.4.2**, `versionCode 9`: отдельный непрозрачный фон
-  календаря и контрастные цифры. Публичного релиза патча пока нет.
+- Опубликованная версия: **1.4.2**, сборка 9 (6 декабря 2026).
 - `minSdk 26` (Android 8.0+), `targetSdk 35`, 42 unit-теста,
   `lintDebug` — 0 ошибок, 68 предупреждений.
 - Проверено на реальном Android 11 (POCO C40): онбординг, отметки, несколько
@@ -94,7 +92,7 @@ courses, reminder tasks, a calendar and customizable themes.
 - Honor / MagicOS 10 — проверка запланирована; диагностический экран и
   инструкции по автозапуску уже готовы.
 - APK и обновления: [piluli-updates](https://github.com/Maksim-124/piluli-updates/releases/latest) ·
-  [v1.4.1](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.1).
+  [v1.4.2](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.2).
 - Исходники остаются в приватном [Maksim-124/piluli](https://github.com/Maksim-124/piluli).
 
 ## Технологии
