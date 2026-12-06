@@ -1,14 +1,7 @@
 package ru.piluli.app.ui.theme
 
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -16,8 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
@@ -255,9 +246,12 @@ fun PiluliTheme(
             controller.isAppearanceLightStatusBars = lightSystemBarIcons
             controller.isAppearanceLightNavigationBars = lightSystemBarIcons
             @Suppress("DEPRECATION")
-            activity.window.statusBarColor = colors.background.toArgb()
+            activity.window.statusBarColor = Color.Transparent.toArgb()
             @Suppress("DEPRECATION")
-            activity.window.navigationBarColor = colors.background.toArgb()
+            activity.window.navigationBarColor = Color.Transparent.toArgb()
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                activity.window.isNavigationBarContrastEnforced = false
+            }
         }
     }
 
@@ -271,19 +265,7 @@ fun PiluliTheme(
             colorScheme = colors,
             typography = PiluliTypography,
             shapes = PiluliShapes,
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                content()
-                // Фото-фон не должен просвечивать через статус-бар. Для всех
-                // тем верхняя системная полоса окрашена в цвет фона темы.
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .windowInsetsTopHeight(WindowInsets.statusBars)
-                        .background(colors.background),
-                )
-            }
-        }
+            content = content,
+        )
     }
 }
