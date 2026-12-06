@@ -6,11 +6,18 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -141,6 +148,27 @@ fun BotanicalBackground(
                     color = primary.copy(alpha = 0.06f),
                 )
             }
+        }
+        val hasPhoto = photoBackground || customBitmap != null
+        if (hasPhoto) {
+            val statusBarTop = WindowInsets.statusBars
+                .asPaddingValues()
+                .calculateTopPadding()
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .offset(y = statusBarTop)
+                    .height(164.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                background.copy(alpha = 0.96f),
+                                background.copy(alpha = 0f),
+                            ),
+                        ),
+                    ),
+            )
         }
         content()
     }
