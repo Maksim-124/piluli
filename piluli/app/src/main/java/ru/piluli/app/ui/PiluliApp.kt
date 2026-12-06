@@ -1,6 +1,7 @@
 package ru.piluli.app.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
@@ -18,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavType
@@ -28,6 +30,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import kotlinx.coroutines.flow.Flow
 import ru.piluli.app.R
+import ru.piluli.app.ui.components.BotanicalBackground
 import ru.piluli.app.ui.appearance.AppearanceScreen
 import ru.piluli.app.ui.appearance.ThemeEditorScreen
 import ru.piluli.app.ui.archive.ArchiveScreen
@@ -73,9 +76,10 @@ fun PiluliApp(
         }
     }
 
-    Scaffold(
-        modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.background,
+    BotanicalBackground(modifier = modifier) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = Color.Transparent,
         bottomBar = {
             if (showBottomBar) {
                 PiluliBottomBar(
@@ -178,6 +182,7 @@ fun PiluliApp(
             composable(ROUTE_ARCHIVE) {
                 ArchiveScreen(onBack = { navController.popBackStack() })
             }
+        }
         }
     }
 }
