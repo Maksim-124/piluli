@@ -1,7 +1,14 @@
 package ru.piluli.app.ui.theme
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -9,7 +16,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import ru.piluli.app.domain.AppTheme
@@ -237,11 +248,16 @@ fun PiluliTheme(
     val view = LocalView.current
     val activity = LocalActivity.current
 
+    val lightSystemBarIcons = colors.background.luminance() > 0.5f
     if (!view.isInEditMode && activity != null) {
         SideEffect {
             val controller = WindowCompat.getInsetsController(activity.window, view)
-            controller.isAppearanceLightStatusBars = !darkTheme
-            controller.isAppearanceLightNavigationBars = !darkTheme
+            controller.isAppearanceLightStatusBars = lightSystemBarIcons
+            controller.isAppearanceLightNavigationBars = lightSystemBarIcons
+            @Suppress("DEPRECATION")
+            activity.window.statusBarColor = colors.background.toArgb()
+            @Suppress("DEPRECATION")
+            activity.window.navigationBarColor = colors.background.toArgb()
         }
     }
 
@@ -255,7 +271,19 @@ fun PiluliTheme(
             colorScheme = colors,
             typography = PiluliTypography,
             shapes = PiluliShapes,
-            content = content,
-        )
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                content()
+                // Фото-фон не должен просвечивать через статус-бар. Для всех
+                // тем верхняя системная полоса окрашена в цвет фона темы.
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .windowInsetsTopHeight(WindowInsets.statusBars)
+                        .background(colors.background),
+                )
+            }
+        }
     }
 }
