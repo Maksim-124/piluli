@@ -40,6 +40,7 @@
     <string name="onboarding_exact_alarms">Точное время</string>
     <string name="onboarding_exact_alarms_desc">Чтобы напоминание не задерживалось</string>
     <string name="onboarding_finish">Начать курс</string>
+    <string name="onboarding_skip">Пропустить, добавлю курс позже</string>
 
     <string name="today_title">Сегодня</string>
     <string name="today_course">Курс %1$d</string>

@@ -67,7 +67,7 @@ import ru.piluli.app.domain.CourseDayStatus
 import ru.piluli.app.domain.CourseHistory
 import ru.piluli.app.domain.Task
 import ru.piluli.app.ui.AppViewModelProvider
-import ru.piluli.app.ui.components.CalendarBackground
+import ru.piluli.app.ui.components.BotanicalBackground
 import ru.piluli.app.ui.components.Wordmark
 import ru.piluli.app.ui.theme.Lora
 import ru.piluli.app.ui.theme.color
@@ -102,7 +102,7 @@ fun CalendarV2Screen(
         }
     }
 
-    CalendarBackground(modifier = modifier) {
+    BotanicalBackground(modifier = modifier) {
         Column(
             modifier = Modifier
                 .fillMaxSize()

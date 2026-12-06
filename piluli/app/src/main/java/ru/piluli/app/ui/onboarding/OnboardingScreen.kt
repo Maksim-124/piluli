@@ -170,6 +170,16 @@ fun OnboardingScreen(
                 enabled = !state.isSaving,
                 icon = if (state.step == OnboardingUiState.STEP_COUNT - 1) Icons.Rounded.Check else null,
             )
+            TextButton(
+                onClick = viewModel::skip,
+                enabled = !state.isSaving,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = stringResource(R.string.onboarding_skip),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
         }
     }
 

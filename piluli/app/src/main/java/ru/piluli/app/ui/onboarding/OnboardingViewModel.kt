@@ -88,4 +88,26 @@ class OnboardingViewModel(
             }
         }
     }
+
+    /**
+     * Завершает онбординг без создания курса. Пользователь сможет добавить
+     * курс позже с экрана «Курсы».
+     */
+    fun skip() {
+        val state = _uiState.value
+        if (state.isSaving) return
+        _uiState.update { it.copy(isSaving = true) }
+        viewModelScope.launch {
+            withContext(NonCancellable) {
+                settingsRepository.completeOnboarding(
+                    startEpochDay = LocalDate.now().toEpochDay(),
+                    reminderHour = state.reminderHour,
+                    reminderMinute = state.reminderMinute,
+                )
+                // Не даём мигратору создать «Мой курс» после пропуска.
+                settingsRepository.markCoursesMigrated()
+                scheduleEngine.rescheduleAll()
+            }
+        }
+    }
 }
