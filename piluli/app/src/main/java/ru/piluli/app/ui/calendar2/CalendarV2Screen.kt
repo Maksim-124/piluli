@@ -67,7 +67,7 @@ import ru.piluli.app.domain.CourseDayStatus
 import ru.piluli.app.domain.CourseHistory
 import ru.piluli.app.domain.Task
 import ru.piluli.app.ui.AppViewModelProvider
-import ru.piluli.app.ui.components.BotanicalBackground
+import ru.piluli.app.ui.components.CalendarBackground
 import ru.piluli.app.ui.components.Wordmark
 import ru.piluli.app.ui.theme.Lora
 import ru.piluli.app.ui.theme.color
@@ -102,7 +102,7 @@ fun CalendarV2Screen(
         }
     }
 
-    BotanicalBackground(modifier = modifier) {
+    CalendarBackground(modifier = modifier) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -146,23 +146,37 @@ fun CalendarV2Screen(
                 }
             }
 
-            WeekHeader()
-
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(62.dp * 6 + 10.dp),
-                beyondViewportPageCount = 1,
-            ) { page ->
-                CalendarMonthPage(
-                    month = monthForPage(page),
-                    courses = state.courses,
-                    tasks = state.tasks,
-                    history = state.history,
-                    today = state.today,
-                    onDateClick = viewModel::selectDate,
-                )
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+                ),
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    WeekHeader()
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(62.dp * 6 + 4.dp),
+                        beyondViewportPageCount = 1,
+                    ) { page ->
+                        CalendarMonthPage(
+                            month = monthForPage(page),
+                            courses = state.courses,
+                            tasks = state.tasks,
+                            history = state.history,
+                            today = state.today,
+                            onDateClick = viewModel::selectDate,
+                        )
+                    }
+                }
             }
 
             Text(
@@ -267,29 +281,37 @@ private fun DayCell(
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            val isToday = date == today
             Box(
                 modifier = Modifier
                     .size(30.dp)
                     .clip(CircleShape)
                     .then(
-                        if (date == today) {
-                            Modifier.border(
-                                1.dp,
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
-                                CircleShape,
-                            )
-                        } else Modifier,
+                        if (isToday) {
+                            Modifier
+                                .background(MaterialTheme.colorScheme.primaryContainer)
+                                .border(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.primary,
+                                    CircleShape,
+                                )
+                        } else {
+                            Modifier
+                        },
                     ),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = date.dayOfMonth.toString(),
                     style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
+                        fontSize = 16.sp,
+                        fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Medium,
                     ),
-                    color = if (date == today) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (isToday) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
                 )
             }
             MarkerDots(markers)
@@ -311,8 +333,8 @@ private fun MarkerDots(markers: List<CalendarMarker>) {
                 else -> true
             }
             val alpha = when (marker.courseStatus) {
-                CourseDayStatus.UPCOMING, CourseDayStatus.TODAY_PENDING -> 0.32f
-                CourseDayStatus.PARTIAL, CourseDayStatus.TODAY_PARTIAL -> 0.58f
+                CourseDayStatus.UPCOMING, CourseDayStatus.TODAY_PENDING -> 0.55f
+                CourseDayStatus.PARTIAL, CourseDayStatus.TODAY_PARTIAL -> 0.72f
                 else -> 1f
             }
             Surface(
@@ -499,7 +521,7 @@ private fun WeekHeader() {
                 text = label,
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
         }
