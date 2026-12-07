@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -68,6 +70,7 @@ import ru.piluli.app.domain.CourseHistory
 import ru.piluli.app.domain.Task
 import ru.piluli.app.ui.AppViewModelProvider
 import ru.piluli.app.ui.components.BotanicalBackground
+import ru.piluli.app.ui.components.SectionCard
 import ru.piluli.app.ui.components.Wordmark
 import ru.piluli.app.ui.theme.Lora
 import ru.piluli.app.ui.theme.color
@@ -146,19 +149,10 @@ fun CalendarV2Screen(
                 }
             }
 
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
-                ),
+            SectionCard(
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
             ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     WeekHeader()
                     HorizontalPager(
                         state = pagerState,
@@ -284,7 +278,7 @@ private fun DayCell(
             val isToday = date == today
             Box(
                 modifier = Modifier
-                    .size(30.dp)
+                    .size(32.dp)
                     .clip(CircleShape)
                     .then(
                         if (isToday) {
@@ -304,8 +298,19 @@ private fun DayCell(
                 Text(
                     text = date.dayOfMonth.toString(),
                     style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 16.sp,
-                        fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Medium,
+                        fontSize = 17.sp,
+                        lineHeight = 20.sp,
+                        fontWeight = if (isToday) FontWeight.Bold else FontWeight.SemiBold,
+                        // Ореол цвета карточки держит цифры читаемыми на фото-фоне,
+                        // когда карточка полупрозрачная.
+                        shadow = if (isToday) {
+                            null
+                        } else {
+                            Shadow(
+                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                                blurRadius = 2.5f,
+                            )
+                        },
                     ),
                     color = if (isToday) {
                         MaterialTheme.colorScheme.onPrimaryContainer
