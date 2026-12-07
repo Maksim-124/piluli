@@ -1,8 +1,40 @@
 # Статус сборки и проверки
 
-Дата: 6 декабря 2026.
+Дата: 7 декабря 2026.
 
-## Текущий релиз 1.4.3
+## Текущий релиз 1.4.4
+
+- Ветка: `main`, теги `v1.4.4-build.11` и `v1.4.4`.
+- Package: `ru.piluli.app`, versionCode **11**, versionName **1.4.4**.
+- Release 1.4.4 опубликован 7 декабря 2026:
+  [piluli-updates v1.4.4](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.4).
+- Публичный манифест:
+  [update.json](https://raw.githubusercontent.com/Maksim-124/piluli-updates/main/update.json).
+- Debug: `ru.piluli.app.debug`, versionName `1.4.4-debug`.
+- `:app:testDebugUnitTest` — **42 теста**, 0 падений.
+- `:app:lintDebug` — **0 ошибок**, 68 предупреждений.
+- `:app:assembleRelease` — успешно, установлено на POCO.
+- SHA-256 release APK:
+  `dc65b20de4de417c230ff77a8fd8d89c4e7882db419e5ae955702e28af00d2ac`.
+- Размер: **12 811 510 байт**.
+
+## v1.4.4: что исправлено
+
+- Карточка календаря снова наследует общую прозрачность карточек из темы
+  (40–100%), а не остаётся непрозрачной поверх фото-фона.
+- Карточка приведена к общему стилю `SectionCard`: радиус 28dp и обводка как
+  у остальных секционных карточек.
+- Номера дней увеличены, получили более плотное начертание и мягкий ореол
+  цвета карточки для читаемости на фото-фоне.
+
+## Проверено на POCO C40 (Android 11)
+
+- Календарь в светлой и тёмной теме при прозрачности 41%, 84% и 100%.
+- Цифры дней читаются на фото-фоне; нижний лист дня, свайп месяцев и
+  «Сегодня» работают.
+- Данные и темы при обновлении сохраняются.
+
+## Предыдущий релиз 1.4.3
 
 - Ветка: `main`, теги `v1.4.3-build.10` и `v1.4.3`.
 - Package: `ru.piluli.app`, versionCode **10**, versionName **1.4.3**.
@@ -298,14 +330,19 @@
 
 ## Артефакты
 
-- `piluli/app/build/outputs/apk/release/app-release.apk` — текущая
-  тестовая release-сборка **1.4.3** (build 10); не публиковалась.
-- `dist/piluli-1.4.3.apk` — тестовый APK патча.
+- `piluli/app/build/outputs/apk/release/app-release.apk` — release-сборка
+  **1.4.4** (build 11), опубликована в
+  [piluli-updates v1.4.4](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.4).
+- `dist/piluli-1.4.4.apk` — APK сборки 11, опубликован.
+- `update.json` — публичный манифест обновлений (versionCode 11, 1.4.4).
+- `piluli/app/build/outputs/apk/release/app-release.apk` версии 1.4.3
+  (build 10) опубликована в
+  [piluli-updates v1.4.3](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.3).
+- `dist/piluli-1.4.3.apk` — предыдущий APK сборки 10.
 - `piluli/app/build/outputs/apk/release/app-release.apk` версии 1.4.2
   (build 9) опубликована в
   [piluli-updates v1.4.2](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.2).
 - `dist/piluli-1.4.2.apk` — APK сборки 9, опубликован.
-- `update.json` — публичный манифест обновлений (versionCode 9, 1.4.2).
 - `piluli/app/build/outputs/apk/release/app-release.apk` версии 1.4.1
   (build 8) опубликована в
   [piluli-updates v1.4.1](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.1).
@@ -320,6 +357,7 @@
 - `dist/piluli-1.0.0.apk` — предыдущий release.
 - `dist/piluli-1.1.0-debug.apk` — debug.
 - `dist/SHA256SUMS.txt` — контрольные суммы.
+- GitHub Release v1.4.4: `https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.4`.
 - GitHub Release v1.4.3: `https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.3`.
 - GitHub Release v1.4.2: `https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.2`.
 - GitHub Release v1.4.1: `https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.1`.
