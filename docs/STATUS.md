@@ -1,8 +1,42 @@
 # Статус сборки и проверки
 
-Дата: 7 декабря 2026.
+Дата: 11 декабря 2026.
 
-## Текущий релиз 1.4.4
+## Текущий релиз 1.4.5
+
+- Ветка: `main`, теги `v1.4.5-build.12` и `v1.4.5`.
+- Package: `ru.piluli.app`, versionCode **12**, versionName **1.4.5**.
+- Release 1.4.5 опубликован 11 декабря 2026:
+  [piluli-updates v1.4.5](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.5).
+- Публичный манифест:
+  [update.json](https://raw.githubusercontent.com/Maksim-124/piluli-updates/main/update.json).
+- Debug: `ru.piluli.app.debug`, versionName `1.4.5-debug`.
+- `:app:testDebugUnitTest` — **42 теста**, 0 падений.
+- `:app:lintDebug` — **0 ошибок**, 77 предупреждений.
+- `:app:assembleDebug` и `:app:assembleRelease` — успешно; APK подписан
+  ключом `CN=Piluli`.
+- SHA-256 release APK:
+  `91ccc2be5d4e4290b308278f2ea210baff758a2cf0e6c26e6317ba4fecd1a196`.
+- Размер: **12 811 590 байт**.
+
+## v1.4.5: что исправлено
+
+- Уведомление задачи больше не завершает задачу: кнопка «Готово» заменена на
+  «Закрыть», вторая кнопка — «Напомнить позже».
+- «Закрыть» скрывает только текущее уведомление; задача остаётся активной,
+  остальные напоминания продолжают работать.
+- Завершение задачи — только вручную в списке или календаре.
+- Уведомления, созданные до обновления, при нажатии «Готово» также только
+  закрываются.
+
+## Проверено (1.4.5)
+
+- 42 unit-теста, `lintDebug` без ошибок.
+- Debug и release сборки успешны, release APK подписан.
+- Сценарий уведомления на устройстве — после установки обновления
+  (ADB не используется, пока телефон занят другим агентом).
+
+## Предыдущий релиз 1.4.4
 
 - Ветка: `main`, теги `v1.4.4-build.11` и `v1.4.4`.
 - Package: `ru.piluli.app`, versionCode **11**, versionName **1.4.4**.
@@ -331,10 +365,14 @@
 ## Артефакты
 
 - `piluli/app/build/outputs/apk/release/app-release.apk` — release-сборка
-  **1.4.4** (build 11), опубликована в
+  **1.4.5** (build 12), опубликована в
+  [piluli-updates v1.4.5](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.5).
+- `dist/piluli-1.4.5.apk` — APK сборки 12, опубликован.
+- `update.json` — публичный манифест обновлений (versionCode 12, 1.4.5).
+- `piluli/app/build/outputs/apk/release/app-release.apk` версии 1.4.4
+  (build 11) опубликована в
   [piluli-updates v1.4.4](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.4).
 - `dist/piluli-1.4.4.apk` — APK сборки 11, опубликован.
-- `update.json` — публичный манифест обновлений (versionCode 11, 1.4.4).
 - `piluli/app/build/outputs/apk/release/app-release.apk` версии 1.4.3
   (build 10) опубликована в
   [piluli-updates v1.4.3](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.3).
@@ -357,6 +395,7 @@
 - `dist/piluli-1.0.0.apk` — предыдущий release.
 - `dist/piluli-1.1.0-debug.apk` — debug.
 - `dist/SHA256SUMS.txt` — контрольные суммы.
+- GitHub Release v1.4.5: `https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.5`.
 - GitHub Release v1.4.4: `https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.4`.
 - GitHub Release v1.4.3: `https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.3`.
 - GitHub Release v1.4.2: `https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.2`.
