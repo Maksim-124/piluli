@@ -18,10 +18,17 @@ class TaskActionReceiver : BroadcastReceiver() {
             try {
                 if (taskId <= 0) return@launch
                 when (intent.action) {
-                    NotificationHelper.ACTION_TASK_DONE -> {
-                        val task = app.container.taskRepository.get(taskId) ?: return@launch
-                        app.container.taskRepository.complete(task)
-                        app.container.scheduleEngine.cancelTask(task)
+                    // «Закрыть» только скрывает текущее уведомление. Задача
+                    // завершается исключительно вручную в приложении, а
+                    // остальные напоминания продолжают работать.
+                    NotificationHelper.ACTION_TASK_DISMISS,
+                    NotificationHelper.ACTION_TASK_DONE,
+                    -> {
+                        if (reminderId > 0) {
+                            app.container.notificationHelper.cancelNotification(
+                                app.container.notificationHelper.taskNotificationId(reminderId),
+                            )
+                        }
                     }
                     NotificationHelper.ACTION_TASK_SNOOZE -> {
                         if (reminderId <= 0) return@launch

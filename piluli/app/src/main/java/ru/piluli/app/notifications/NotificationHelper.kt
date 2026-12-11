@@ -34,7 +34,9 @@ class NotificationHelper(private val context: Context) {
         const val ACTION_DISMISS = "ru.piluli.app.DISMISS"
         const val ACTION_COURSE_TAKEN = "ru.piluli.app.COURSE_TAKEN"
         const val ACTION_COURSE_SNOOZE = "ru.piluli.app.COURSE_SNOOZE"
+        // Оставлено для уведомлений, созданных до обновления приложения.
         const val ACTION_TASK_DONE = "ru.piluli.app.TASK_DONE"
+        const val ACTION_TASK_DISMISS = "ru.piluli.app.TASK_DISMISS"
         const val ACTION_TASK_SNOOZE = "ru.piluli.app.TASK_SNOOZE"
 
         const val EXTRA_TARGET_EPOCH_DAY = "target_epoch_day"
@@ -255,15 +257,15 @@ class NotificationHelper(private val context: Context) {
     ): Boolean {
         if (!canPostNotifications()) return false
         val notificationId = taskNotificationId(reminder.id)
-        val doneIntent = Intent(context, TaskActionReceiver::class.java).apply {
-            action = ACTION_TASK_DONE
+        val closeIntent = Intent(context, TaskActionReceiver::class.java).apply {
+            action = ACTION_TASK_DISMISS
             putExtra(EXTRA_TASK_ID, task.id)
             putExtra(EXTRA_TASK_REMINDER_ID, reminder.id)
         }
-        val donePendingIntent = PendingIntent.getBroadcast(
+        val closePendingIntent = PendingIntent.getBroadcast(
             context,
             500_000 + notificationId,
-            doneIntent,
+            closeIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val snoozeIntent = Intent(context, TaskActionReceiver::class.java).apply {
@@ -291,9 +293,9 @@ class NotificationHelper(private val context: Context) {
         val builder = baseBuilder(task.title, text, TASK_CHANNEL_ID)
             .setSubText("Задача")
             .addAction(
-                R.drawable.ic_action_check,
-                context.getString(R.string.notif_task_action_done),
-                donePendingIntent,
+                R.drawable.ic_action_close,
+                context.getString(R.string.notif_task_action_close),
+                closePendingIntent,
             )
             .addAction(
                 R.drawable.ic_action_snooze,
@@ -314,7 +316,7 @@ class NotificationHelper(private val context: Context) {
         300_000 + (reminderId % 100_000L).toInt()
 
     private fun taskSnoozeLabel(): String =
-        context.getString(R.string.notif_task_action_15)
+        context.getString(R.string.notif_task_action_later)
 
     fun cancelReminder() {
         notificationManager.cancel(REMINDER_NOTIFICATION_ID)
