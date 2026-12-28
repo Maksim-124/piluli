@@ -14,6 +14,7 @@ import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
+import android.os.Bundle
 import android.os.Process
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
@@ -87,7 +88,7 @@ class NotificationHelper(private val context: Context) {
             description = context.getString(R.string.notif_task_channel_description)
             enableVibration(true)
             setShowBadge(true)
-            lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             setSound(alarmSoundUri(), alarmAudioAttributes())
         }
         androidNotificationManager.createNotificationChannel(channel)
@@ -104,7 +105,7 @@ class NotificationHelper(private val context: Context) {
             enableVibration(true)
             vibrationPattern = longArrayOf(0, 250, 150, 250)
             setShowBadge(true)
-            lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             setSound(alarmSoundUri(), alarmAudioAttributes())
         }
         androidNotificationManager.createNotificationChannel(channel)
@@ -125,7 +126,7 @@ class NotificationHelper(private val context: Context) {
             )
             enableVibration(true)
             setShowBadge(true)
-            lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             setSound(alarmSoundUri(), alarmAudioAttributes())
         }
         androidNotificationManager.createNotificationChannel(channel)
@@ -137,7 +138,7 @@ class NotificationHelper(private val context: Context) {
 
     private val privacy = context.getSharedPreferences("notification_privacy", Context.MODE_PRIVATE)
     var hideDetails: Boolean
-        get() = privacy.getBoolean("hideDetails", true)
+        get() = privacy.getBoolean("hideDetails", false)
         set(value) { privacy.edit { putBoolean("hideDetails", value) } }
 
     fun blocked(channel: String) = context.getSystemService(NotificationManager::class.java)
@@ -264,6 +265,7 @@ class NotificationHelper(private val context: Context) {
             dismissPendingIntent,
         )
 
+        cancelTest()
         return notify(TEST_NOTIFICATION_ID, builder.build())
     }
 
@@ -327,6 +329,16 @@ class NotificationHelper(private val context: Context) {
             category = NotificationCompat.CATEGORY_ALARM,
             fullScreen = true,
             requestCode = notificationId,
+            fullScreenExtras = if (redacted) {
+                null
+            } else {
+                Bundle().apply {
+                    putLong(EXTRA_COURSE_ID, course.id)
+                    putInt(EXTRA_DOSE_INDEX, doseIndex)
+                    putLong(EXTRA_TARGET_EPOCH_DAY, targetEpochDay)
+                    putInt(EXTRA_REPEAT_INDEX, repeatIndex)
+                }
+            },
         )
         if (!redacted) {
             builder.addAction(
@@ -429,6 +441,7 @@ class NotificationHelper(private val context: Context) {
         category: String = NotificationCompat.CATEGORY_REMINDER,
         fullScreen: Boolean = false,
         requestCode: Int = 0,
+        fullScreenExtras: Bundle? = null,
     ): NotificationCompat.Builder {
         val openIntent = Intent(context, MainActivity::class.java).apply {
             action = ACTION_OPEN_TODAY
@@ -479,6 +492,9 @@ class NotificationHelper(private val context: Context) {
                     EXTRA_ALARM_TEXT,
                     if (locked) context.getString(R.string.reminder_alarm_default_text) else text,
                 )
+                if (!locked && fullScreenExtras != null) {
+                    putExtras(fullScreenExtras)
+                }
             }
             val fullScreenPendingIntent = PendingIntent.getActivity(
                 context,

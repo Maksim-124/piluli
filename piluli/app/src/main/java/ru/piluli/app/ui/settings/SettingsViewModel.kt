@@ -29,7 +29,7 @@ data class SettingsUiState(
     val fullScreenAllowed: Boolean = true,
     val batteryOptimizationIgnored: Boolean = true,
     val testChannelBlocked: Boolean = false,
-    val hideDetails: Boolean = true,
+    val hideDetails: Boolean = false,
     val blockedCourses: List<Pair<String, String>> = emptyList(),
     val backgroundRestricted: Boolean = false,
 )

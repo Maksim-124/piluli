@@ -38,6 +38,8 @@ class ReminderDeliveryTest {
             doseTimes = listOf(delivery.toLocalTime()), doseLabel = "Private label",
         ))
         val notificationId = helper.courseNotificationId(id, 0)
+        val previousHideDetails = helper.hideDetails
+        helper.hideDetails = false
         try {
             engine.rescheduleAll()
             engine.rescheduleAll()
@@ -45,7 +47,7 @@ class ReminderDeliveryTest {
                 while (manager.activeNotifications.none { it.id == notificationId }) delay(300)
             }
             val alarm = manager.activeNotifications.single { it.id == notificationId }.notification
-            assertEquals(Notification.VISIBILITY_PRIVATE, alarm.visibility)
+            assertEquals(Notification.VISIBILITY_PUBLIC, alarm.visibility)
             assertFalse(alarm.publicVersion.extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains("Private label"))
             assertTrue(alarm.extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains("Private label"))
             assertEquals(2, alarm.actions.size)
@@ -57,6 +59,7 @@ class ReminderDeliveryTest {
             assertEquals(day, repo.historyFor(id).intakes.single().epochDay)
             assertFalse(manager.activeNotifications.any { it.id == notificationId })
         } finally {
+            helper.hideDetails = previousHideDetails
             engine.cancelCourse(id)
             helper.deleteCourseChannel(id)
             repo.delete(id)
