@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.map
 import ru.piluli.app.domain.AppTheme
 import ru.piluli.app.domain.CalendarAnimation
 import ru.piluli.app.domain.CustomTheme
+import ru.piluli.app.domain.IntakeIcon
 import ru.piluli.app.domain.ThemeColors
 import org.json.JSONArray
 import org.json.JSONObject
@@ -47,6 +48,8 @@ class SettingsRepository(context: Context) {
         val themeMode = stringPreferencesKey("theme_mode")
         val calendarAnimation = stringPreferencesKey("calendar_animation")
         val coursesMigrated = booleanPreferencesKey("courses_migrated_v1")
+        val intakeIcon = stringPreferencesKey("intakeIcon")
+        val intakeIconImage = stringPreferencesKey("intakeIconImage")
     }
 
     private val safeData: Flow<Preferences> = dataStore.data
@@ -72,6 +75,11 @@ class SettingsRepository(context: Context) {
                 calendarAnimation = preferences[Keys.calendarAnimation]
                     ?.let { runCatching { CalendarAnimation.valueOf(it) }.getOrNull() }
                     ?: CalendarAnimation.AUTO,
+                intakeIcon = preferences[Keys.intakeIcon]
+                    ?.let { runCatching { IntakeIcon.valueOf(it) }.getOrNull() }
+                    ?: IntakeIcon.PILL,
+                intakeIconImage = preferences[Keys.intakeIconImage]
+                    ?.takeIf { it.isNotBlank() },
             )
         }
         .distinctUntilChanged()
@@ -153,6 +161,30 @@ class SettingsRepository(context: Context) {
     suspend fun importThemeBackground(themeId: String, uri: Uri): String =
         ThemeBackgroundStore.import(appContext, themeId, uri)
 
+    suspend fun setIntakeIcon(icon: IntakeIcon) {
+        dataStore.edit { preferences ->
+            preferences[Keys.intakeIcon] = icon.name
+        }
+    }
+
+    suspend fun importIntakeIcon(uri: Uri): String {
+        val previous = dataStore.data.first()[Keys.intakeIconImage]
+        val name = IntakeIconStore.import(appContext, uri)
+        try {
+            dataStore.edit { preferences ->
+                preferences[Keys.intakeIconImage] = name
+                preferences[Keys.intakeIcon] = IntakeIcon.CUSTOM.name
+            }
+        } catch (error: Throwable) {
+            IntakeIconStore.delete(appContext, name)
+            throw error
+        }
+        if (previous != null && previous != name) {
+            IntakeIconStore.delete(appContext, previous)
+        }
+        return name
+    }
+
     suspend fun resetPreset(theme: AppTheme) {
         val presetId = "preset_${theme.name}"
         val previousImage = dataStore.data.first()[Keys.customThemes]
@@ -231,6 +263,7 @@ class SettingsRepository(context: Context) {
                     .put("name", theme.name)
                     .put("cardAlpha", theme.cardAlpha.toDouble())
                     .put("backgroundBlur", theme.backgroundBlur.toDouble())
+                    .put("backgroundDim", theme.backgroundDim.toDouble())
                     .put("light", encodeColors(theme.light))
                     .put("dark", encodeColors(theme.dark))
                     .apply {
@@ -260,6 +293,9 @@ class SettingsRepository(context: Context) {
                                 if (id == "preset_LAVENDER") 0.84 else 1.0,
                             ).toFloat().coerceIn(0.4f, 1f),
                             backgroundBlur = item.optDouble("backgroundBlur", 0.0)
+                                .toFloat()
+                                .coerceIn(0f, 1f),
+                            backgroundDim = item.optDouble("backgroundDim", 0.0)
                                 .toFloat()
                                 .coerceIn(0f, 1f),
                             light = decodeColors(item.getJSONObject("light")),

@@ -10,4 +10,7 @@ data class UserSettings(
     val customPalette: List<String> = emptyList(),
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val calendarAnimation: CalendarAnimation = CalendarAnimation.AUTO,
+    val intakeIcon: IntakeIcon = IntakeIcon.PILL,
+    /** Имя файла своего изображения для иконки приёма; null — не выбрано. */
+    val intakeIconImage: String? = null,
 )

@@ -3,6 +3,7 @@ package ru.piluli.app.ui.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.size
@@ -18,13 +19,21 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import ru.piluli.app.R
+import ru.piluli.app.domain.IntakeIcon
 
 @Composable
 fun CourseRing(
     progress: Float,
     modifier: Modifier = Modifier,
+    intakeIcon: IntakeIcon = IntakeIcon.PILL,
+    customIconName: String? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val animatedProgress by animateFloatAsState(
@@ -71,7 +80,11 @@ fun CourseRing(
             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
         ) {
             Box(contentAlignment = Alignment.Center) {
-                PillMark(modifier = Modifier.size(74.dp))
+                IntakeIconMark(
+                    icon = intakeIcon,
+                    customImage = customIconName,
+                    modifier = Modifier.size(74.dp),
+                )
             }
         }
         content()
@@ -107,8 +120,26 @@ fun MultiCourseRing(
     rings: List<RingSegment>,
     modifier: Modifier = Modifier,
     diameter: Dp = 190.dp,
+    intakeIcon: IntakeIcon = IntakeIcon.PILL,
+    customIconName: String? = null,
+    onIconLongPress: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
+    val iconHint = stringResource(R.string.courses2_cd_intake_icon)
+    val longPressModifier = if (onIconLongPress != null) {
+        Modifier
+            .pointerInput(onIconLongPress) {
+                detectTapGestures(onLongPress = { onIconLongPress() })
+            }
+            .semantics {
+                onLongClick(label = iconHint) {
+                    onIconLongPress()
+                    true
+                }
+            }
+    } else {
+        Modifier
+    }
     Box(
         modifier = modifier.size(diameter),
         contentAlignment = Alignment.Center,
@@ -150,12 +181,19 @@ fun MultiCourseRing(
             }
         }
         Surface(
-            modifier = Modifier.size(112.dp),
+            modifier = Modifier
+                .size(112.dp)
+                .then(longPressModifier),
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
         ) {
             Box(contentAlignment = Alignment.Center) {
-                PillMark(modifier = Modifier.size(74.dp))
+                IntakeIconMark(
+                    icon = intakeIcon,
+                    customImage = customIconName,
+                    modifier = Modifier.size(74.dp),
+                    contentDescription = if (onIconLongPress != null) iconHint else null,
+                )
             }
         }
         content()

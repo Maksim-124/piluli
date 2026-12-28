@@ -22,6 +22,7 @@ object AppViewModelProvider {
             CoursesViewModel(
                 courseRepository = app.container.courseRepository,
                 scheduleEngine = app.container.scheduleEngine,
+                settingsRepository = app.container.settingsRepository,
             )
         }
         initializer {

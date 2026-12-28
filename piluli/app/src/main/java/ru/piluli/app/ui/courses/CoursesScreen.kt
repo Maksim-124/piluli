@@ -90,9 +90,11 @@ import ru.piluli.app.domain.CourseDayStatus
 import ru.piluli.app.domain.CourseHistory
 import ru.piluli.app.domain.CourseScheduleType
 import ru.piluli.app.domain.EventColor
+import ru.piluli.app.domain.IntakeIcon
 import ru.piluli.app.ui.AppViewModelProvider
 import ru.piluli.app.ui.components.BotanicalBackground
 import ru.piluli.app.ui.components.CalendarDayMarksRow
+import ru.piluli.app.ui.components.IntakeIconPickerDialog
 import ru.piluli.app.ui.components.MultiCourseRing
 import ru.piluli.app.ui.components.RingSegment
 import ru.piluli.app.ui.components.OutlinedPillButton
@@ -118,6 +120,9 @@ fun CoursesScreen(
     viewModel: CoursesViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val iconImporting by viewModel.iconImporting.collectAsStateWithLifecycle()
+    val iconError by viewModel.iconError.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
     val notifications = (context.applicationContext as ru.piluli.app.PiluliApplication).container.notificationHelper
     var accessCheck by remember { mutableStateOf(0) }
@@ -141,6 +146,7 @@ fun CoursesScreen(
     var fullGridCourse by remember { mutableStateOf<CourseUi?>(null) }
     var compactMonth by remember { mutableStateOf(YearMonth.now()) }
     var showDosePicker by remember { mutableStateOf(false) }
+    var showIconPicker by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val doseSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val pendingDoses = state.courses.flatMap { course ->
@@ -158,6 +164,10 @@ fun CoursesScreen(
         accessCheck++
         viewModel.refresh()
         viewModel.archiveFinishedCourses()
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.iconImported.collect { showIconPicker = false }
     }
 
     LaunchedEffect(state.courses) {
@@ -224,6 +234,9 @@ fun CoursesScreen(
                             else showDosePicker = true
                         },
                         onChoose = { showDosePicker = true },
+                        intakeIcon = settings.intakeIcon,
+                        customIconName = settings.intakeIconImage,
+                        onIconLongPress = { showIconPicker = true },
                     )
                 }
             }
@@ -310,6 +323,21 @@ fun CoursesScreen(
                 fullGridCourse = null
                 selectedDay = SelectedCourseDay(item.course.id, date)
             },
+        )
+    }
+
+    if (showIconPicker) {
+        IntakeIconPickerDialog(
+            current = settings.intakeIcon,
+            customImage = settings.intakeIconImage,
+            importing = iconImporting,
+            hasError = iconError,
+            onDismiss = { showIconPicker = false },
+            onSelect = { icon ->
+                viewModel.setIntakeIcon(icon)
+                showIconPicker = false
+            },
+            onPickImage = viewModel::importIntakeIcon,
         )
     }
 
@@ -454,6 +482,9 @@ private fun MainDoseCard(
     hasScheduledToday: Boolean,
     onMark: (PendingDose) -> Unit,
     onChoose: () -> Unit,
+    intakeIcon: IntakeIcon,
+    customIconName: String?,
+    onIconLongPress: () -> Unit,
 ) {
     val scheduled = courses.filter { it.todayScheduled }
     val title = when {
@@ -515,6 +546,9 @@ private fun MainDoseCard(
             MultiCourseRing(
                 rings = rings,
                 diameter = 190.dp,
+                intakeIcon = intakeIcon,
+                customIconName = customIconName,
+                onIconLongPress = onIconLongPress,
                 content = {
                     if (allDone) {
                         Surface(

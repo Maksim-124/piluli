@@ -34,6 +34,7 @@ import ru.piluli.app.R
 import ru.piluli.app.data.ThemeBackgroundStore
 import ru.piluli.app.ui.theme.LocalCustomBackground
 import ru.piluli.app.ui.theme.LocalCustomBackgroundBlur
+import ru.piluli.app.ui.theme.LocalCustomBackgroundDim
 import ru.piluli.app.ui.theme.LocalPhotoBackground
 import ru.piluli.app.util.BackgroundBlur
 
@@ -59,6 +60,7 @@ fun BotanicalBackground(
     val photoBackground = LocalPhotoBackground.current
     val customBackground = LocalCustomBackground.current
     val customBackgroundBlur = LocalCustomBackgroundBlur.current
+    val customBackgroundDim = LocalCustomBackgroundDim.current.coerceIn(0f, 1f)
     val blurStep = BackgroundBlur.quantize(customBackgroundBlur)
     val customBitmap by produceState<Bitmap?>(
         initialValue = null,
@@ -86,15 +88,11 @@ fun BotanicalBackground(
                 bitmap = bitmap.asImageBitmap(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                alpha = 0.94f,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        scaleX = 1.02f
-                        scaleY = 1.02f
-                    },
+                modifier = Modifier.fillMaxSize(),
             )
-            BackgroundScrim(background)
+            if (customBackgroundDim > 0f) {
+                BackgroundScrim(background, intensity = customBackgroundDim)
+            }
         } else if (photoBackground) {
             Image(
                 painter = painterResource(R.drawable.lavender_background),
@@ -163,16 +161,17 @@ fun BotanicalBackground(
 }
 
 @Composable
-private fun BackgroundScrim(background: Color) {
+private fun BackgroundScrim(background: Color, intensity: Float = 1f) {
     val dark = background.luminance() < 0.4f
+    val factor = intensity.coerceIn(0f, 1f)
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        background.copy(alpha = if (dark) 0.58f else 0.28f),
-                        background.copy(alpha = if (dark) 0.78f else 0.52f),
+                        background.copy(alpha = (if (dark) 0.58f else 0.28f) * factor),
+                        background.copy(alpha = (if (dark) 0.78f else 0.52f) * factor),
                     ),
                 ),
             ),

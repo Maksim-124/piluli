@@ -25,4 +25,6 @@ data class CustomTheme(
     val cardAlpha: Float = 1f,
     /** Размытие своего фонового изображения: 0f — без размытия, 1f — максимальное. */
     val backgroundBlur: Float = 0f,
+    /** Затемнение своего фонового изображения: 0f — оригинал, 1f — максимальное. */
+    val backgroundDim: Float = 0f,
 )

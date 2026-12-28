@@ -76,4 +76,27 @@
     <string name="theme2_add_to_set">Добавить в набор</string>
     <string name="theme2_saved_colors_empty">Здесь появятся цвета, которые ты сохранишь.</string>
     <string name="theme2_done">Готово</string>
+
+    <!-- Intake icon picker -->
+    <string name="appearance_intake_icon_section">Иконка приёма</string>
+    <string name="appearance_intake_icon_desc">Значок в центре карточки ближайшего приёма</string>
+    <string name="courses2_cd_intake_icon">Иконка приёма. Нажми и удерживай, чтобы изменить</string>
+    <string name="intake_icon_picker_title">Иконка приёма</string>
+    <string name="intake_icon_app">Иконка приложения</string>
+    <string name="intake_icon_app_desc">Как значок на рабочем столе</string>
+    <string name="intake_icon_legacy">Старая иконка</string>
+    <string name="intake_icon_legacy_desc">Капсула в цветах темы, как было раньше</string>
+    <string name="intake_icon_pill">Красная пилюлька</string>
+    <string name="intake_icon_pill_desc">Текущая иконка приёма</string>
+    <string name="intake_icon_custom">Своё изображение</string>
+    <string name="intake_icon_custom_replace">Заменить изображение</string>
+    <string name="intake_icon_custom_choose">Выбрать изображение</string>
+    <string name="intake_icon_importing">Сохраняем изображение…</string>
+    <string name="intake_icon_error">Не удалось загрузить изображение. Попробуй другое.</string>
+    <string name="intake_icon_selected">Выбрано</string>
+
+    <!-- Theme editor: background dim -->
+    <string name="theme2_dim">Затемнение фона</string>
+    <string name="theme2_dim_desc">Для своего изображения</string>
+    <string name="theme2_dim_note" formatted="false">0% — оригинал без затемнения, 100% — максимальное. Сохранение закрепит результат.</string>
 </resources>

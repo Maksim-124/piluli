@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.AlertDialog
@@ -34,6 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,9 +52,12 @@ import ru.piluli.app.R
 import ru.piluli.app.domain.AppTheme
 import ru.piluli.app.domain.CalendarAnimation
 import ru.piluli.app.domain.CustomTheme
+import ru.piluli.app.domain.IntakeIcon
 import ru.piluli.app.domain.ThemeMode
 import ru.piluli.app.ui.AppViewModelProvider
 import ru.piluli.app.ui.components.BotanicalBackground
+import ru.piluli.app.ui.components.IntakeIconMark
+import ru.piluli.app.ui.components.IntakeIconPickerDialog
 import ru.piluli.app.ui.components.OutlinedPillButton
 import ru.piluli.app.ui.components.SectionCard
 import ru.piluli.app.ui.components.SectionHeader
@@ -72,7 +77,13 @@ fun AppearanceScreen(
     viewModel: AppearanceViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val iconImporting by viewModel.iconImporting.collectAsStateWithLifecycle()
+    val iconError by viewModel.iconError.collectAsStateWithLifecycle()
     var deleteTheme by remember { mutableStateOf<CustomTheme?>(null) }
+    var showIconPicker by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        viewModel.iconImported.collect { showIconPicker = false }
+    }
     val customThemes = settings.customThemes.filterNot { it.id.startsWith("preset_") }
     val presetOverrides = settings.customThemes
         .filter { it.id.startsWith("preset_") }
@@ -103,6 +114,59 @@ fun AppearanceScreen(
                     style = MaterialTheme.typography.headlineLarge,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SectionHeader(
+                    text = stringResource(R.string.appearance_intake_icon_section),
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+                SectionCard(contentPadding = PaddingValues(8.dp)) {
+                    Surface(
+                        onClick = { showIconPicker = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                        color = appCardColor(),
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                        ),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                                IntakeIconMark(
+                                    icon = settings.intakeIcon,
+                                    customImage = settings.intakeIconImage,
+                                    modifier = Modifier.size(44.dp),
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = intakeIconLabel(settings.intakeIcon),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    text = stringResource(R.string.appearance_intake_icon_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Rounded.ChevronRight,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -283,6 +347,21 @@ fun AppearanceScreen(
             )
             Spacer(Modifier.size(8.dp))
         }
+    }
+
+    if (showIconPicker) {
+        IntakeIconPickerDialog(
+            current = settings.intakeIcon,
+            customImage = settings.intakeIconImage,
+            importing = iconImporting,
+            hasError = iconError,
+            onDismiss = { showIconPicker = false },
+            onSelect = { icon ->
+                viewModel.setIntakeIcon(icon)
+                showIconPicker = false
+            },
+            onPickImage = viewModel::importIntakeIcon,
+        )
     }
 
     deleteTheme?.let { theme ->
@@ -522,6 +601,16 @@ private fun modeLabel(mode: ThemeMode): String = stringResource(
         ThemeMode.SYSTEM -> R.string.theme_mode_system
         ThemeMode.LIGHT -> R.string.theme_mode_light
         ThemeMode.DARK -> R.string.theme_mode_dark
+    },
+)
+
+@Composable
+private fun intakeIconLabel(icon: IntakeIcon): String = stringResource(
+    when (icon) {
+        IntakeIcon.APP_ICON -> R.string.intake_icon_app
+        IntakeIcon.LEGACY -> R.string.intake_icon_legacy
+        IntakeIcon.PILL -> R.string.intake_icon_pill
+        IntakeIcon.CUSTOM -> R.string.intake_icon_custom
     },
 )
 

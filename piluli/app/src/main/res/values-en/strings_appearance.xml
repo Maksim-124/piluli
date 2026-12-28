@@ -76,4 +76,27 @@
     <string name="theme2_add_to_set">Add to set</string>
     <string name="theme2_saved_colors_empty">Colors you save will appear here.</string>
     <string name="theme2_done">Done</string>
+
+    <!-- Intake icon picker -->
+    <string name="appearance_intake_icon_section">Intake icon</string>
+    <string name="appearance_intake_icon_desc">Icon in the centre of the next intake card</string>
+    <string name="courses2_cd_intake_icon">Intake icon. Touch and hold to change</string>
+    <string name="intake_icon_picker_title">Intake icon</string>
+    <string name="intake_icon_app">App icon</string>
+    <string name="intake_icon_app_desc">Like the launcher icon</string>
+    <string name="intake_icon_legacy">Old icon</string>
+    <string name="intake_icon_legacy_desc">Capsule in theme colors, as before</string>
+    <string name="intake_icon_pill">Red pill</string>
+    <string name="intake_icon_pill_desc">Current intake icon</string>
+    <string name="intake_icon_custom">Custom image</string>
+    <string name="intake_icon_custom_replace">Replace image</string>
+    <string name="intake_icon_custom_choose">Choose image</string>
+    <string name="intake_icon_importing">Saving image…</string>
+    <string name="intake_icon_error">Couldn’t load the image. Try another one.</string>
+    <string name="intake_icon_selected">Selected</string>
+
+    <!-- Theme editor: background dim -->
+    <string name="theme2_dim">Background dim</string>
+    <string name="theme2_dim_desc">For your own image</string>
+    <string name="theme2_dim_note" formatted="false">0% — original without dimming, 100% — maximum. Saving keeps the result.</string>
 </resources>

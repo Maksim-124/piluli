@@ -160,6 +160,7 @@ fun ThemeEditorScreen(
                 name = themeName,
                 backgroundImage = null,
                 backgroundBlur = 0f,
+                backgroundDim = 0f,
             )
         val created = when {
             existing != null -> {
@@ -369,6 +370,8 @@ fun ThemeEditorScreen(
                         pendingBackgroundUri != null || current.backgroundImage != null
                         val blurValue =
                             BackgroundBlur.quantize(current.backgroundBlur.coerceIn(0f, 1f))
+                        val dimValue =
+                            BackgroundBlur.quantize(current.backgroundDim.coerceIn(0f, 1f))
                         Text(
                             text = stringResource(R.string.theme2_custom_image),
                             style = MaterialTheme.typography.titleSmall,
@@ -389,10 +392,12 @@ fun ThemeEditorScreen(
                                 draft = current.copy(
                                     backgroundImage = null,
                                     backgroundBlur = 0f,
+                                    backgroundDim = 0f,
                                 )
                                 backgroundError = null
                             },
                             blur = blurValue,
+                            dim = BackgroundBlur.quantize(current.backgroundDim.coerceIn(0f, 1f)),
                         )
                         backgroundError?.let { error ->
                             Spacer(Modifier.height(8.dp))
@@ -444,6 +449,47 @@ fun ThemeEditorScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            Spacer(Modifier.height(14.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.theme2_dim),
+                                        style = MaterialTheme.typography.titleSmall,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.theme2_dim_desc),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Text(
+                                    text = "${(dimValue * 100).roundToInt()}%",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            Slider(
+                                value = dimValue,
+                                onValueChange = { value ->
+                                    draft = current.copy(
+                                        backgroundDim = BackgroundBlur.quantize(
+                                            value.coerceIn(0f, 1f),
+                                        ),
+                                    )
+                                },
+                                valueRange = 0f..1f,
+                                steps = 19,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Text(
+                                text = stringResource(R.string.theme2_dim_note),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }
@@ -485,6 +531,13 @@ fun ThemeEditorScreen(
                                         } else {
                                             BackgroundBlur.quantize(
                                                 current.backgroundBlur.coerceIn(0f, 1f),
+                                            )
+                                        },
+                                        backgroundDim = if (imageName == null) {
+                                            0f
+                                        } else {
+                                            BackgroundBlur.quantize(
+                                                current.backgroundDim.coerceIn(0f, 1f),
                                             )
                                         },
                                     ),
@@ -640,6 +693,7 @@ private fun BackgroundPreview(
     uri: Uri?,
     fileName: String?,
     blur: Float,
+    dim: Float,
     onPick: () -> Unit,
     onRemove: () -> Unit,
 ) {
@@ -693,6 +747,13 @@ private fun BackgroundPreview(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
+            if (dim > 0f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = dim * 0.55f)),
+                )
+            }
         } else {
             Text(
                 text = if (hasImage) {
