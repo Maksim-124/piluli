@@ -15,19 +15,19 @@ val keystoreProperties = Properties().apply {
     }
 }
 
-val appVersionCode = providers.gradleProperty("appVersionCode").orNull?.toInt() ?: 12
-val appVersionName = providers.gradleProperty("appVersionName").orNull ?: "1.4.5"
+val appVersionCode = providers.gradleProperty("appVersionCode").orNull?.toInt() ?: 13
+val appVersionName = providers.gradleProperty("appVersionName").orNull ?: "1.4.6"
 val updateManifestUrl = providers.gradleProperty("updateManifestUrl").orNull
     ?: "https://raw.githubusercontent.com/Maksim-124/piluli-updates/main/update.json"
 
 android {
     namespace = "ru.piluli.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "ru.piluli.app"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -81,6 +81,13 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+
+    lint {
+        // Версии зависимостей обновляются отдельной задачей; PluralsCandidate — осознанные формы.
+        disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "PluralsCandidate")
+        // AAPT требует -v26 для adaptive icons, поэтому папку не переименовываем.
+        disable += "ObsoleteSdkInt"
+    }
 }
 
 kotlin {
@@ -121,7 +128,11 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
 
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.rules)
     androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(libs.kotlinx.coroutines.android)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
 

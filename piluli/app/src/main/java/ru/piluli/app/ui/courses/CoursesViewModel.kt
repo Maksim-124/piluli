@@ -118,7 +118,6 @@ class CoursesViewModel(
                                 course = course,
                                 date = today,
                                 doseIndex = index,
-                                today = today,
                                 history = history,
                             ),
                         )

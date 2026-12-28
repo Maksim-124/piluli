@@ -41,12 +41,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import ru.piluli.app.R
 import ru.piluli.app.domain.Task
 import ru.piluli.app.ui.AppViewModelProvider
 import ru.piluli.app.ui.components.BotanicalBackground
@@ -89,14 +91,14 @@ fun TasksScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Wordmark()
                         Text(
-                            text = "Задачи",
+                            text = stringResource(R.string.nav2_tasks),
                             style = MaterialTheme.typography.headlineLarge.copy(fontFamily = Lora),
                         )
                     }
                     IconButton(onClick = onOpenArchive) {
                         Icon(
                             imageVector = Icons.Rounded.Archive,
-                            contentDescription = "Архив",
+                            contentDescription = stringResource(R.string.archive2_title),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -104,17 +106,17 @@ fun TasksScreen(
             }
 
             if (state.isLoading) {
-                item { Text("Загружаем задачи…", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                item { Text(stringResource(R.string.tasks2_loading), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             } else if (state.tasks.isEmpty()) {
                 item {
                     SectionCard {
                         Text(
-                            text = "Задач пока нет",
+                            text = stringResource(R.string.tasks2_empty_title),
                             style = MaterialTheme.typography.titleMedium,
                         )
                         Spacer(Modifier.height(5.dp))
                         Text(
-                            text = "Добавь напоминание о чём-то важном на конкретный день.",
+                            text = stringResource(R.string.tasks2_empty_body),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -137,7 +139,7 @@ fun TasksScreen(
 
             item {
                 PillButton(
-                    text = "Добавить задачу",
+                    text = stringResource(R.string.tasks2_add),
                     onClick = onAddTask,
                     icon = Icons.Rounded.Add,
                 )
@@ -149,7 +151,7 @@ fun TasksScreen(
     pendingCompleteTask?.let { task ->
         AlertDialog(
             onDismissRequest = { pendingCompleteTask = null },
-            title = { Text("Выполнить задачу?") },
+            title = { Text(stringResource(R.string.tasks2_complete_title)) },
             text = { Text(task.title) },
             confirmButton = {
                 TextButton(
@@ -157,10 +159,12 @@ fun TasksScreen(
                         viewModel.complete(task)
                         pendingCompleteTask = null
                     },
-                ) { Text("Выполнить") }
+                ) { Text(stringResource(R.string.tasks2_complete)) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingCompleteTask = null }) { Text("Отмена") }
+                TextButton(onClick = { pendingCompleteTask = null }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
             },
         )
     }
@@ -202,7 +206,7 @@ private fun TaskCard(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Rounded.Check,
-                            contentDescription = "Выполнено",
+                            contentDescription = stringResource(R.string.tasks2_cd_complete),
                             tint = accent,
                             modifier = Modifier.size(18.dp),
                         )
@@ -225,7 +229,7 @@ private fun TaskCard(
                         Text(
                             text = task.title,
                             style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
@@ -239,14 +243,18 @@ private fun TaskCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            text = if (task.isAllDay) "весь день" else task.time?.formatTime().orEmpty(),
+                            text = if (task.isAllDay) {
+                                stringResource(R.string.tasks2_all_day)
+                            } else {
+                                task.time?.formatTime().orEmpty()
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = accent,
                         )
                         if (task.hasReminders()) {
                             Icon(
                                 imageVector = Icons.Rounded.Notifications,
-                                contentDescription = "С напоминанием",
+                                contentDescription = stringResource(R.string.tasks2_cd_has_reminder),
                                 tint = accent,
                                 modifier = Modifier.size(14.dp),
                             )
@@ -256,7 +264,7 @@ private fun TaskCard(
                 IconButton(onClick = onEdit) {
                     Icon(
                         imageVector = Icons.Rounded.Edit,
-                        contentDescription = "Изменить задачу",
+                        contentDescription = stringResource(R.string.tasks2_cd_edit),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(19.dp),
                     )
@@ -273,7 +281,7 @@ private fun TaskCard(
                     verticalArrangement = Arrangement.spacedBy(7.dp),
                 ) {
                     Text(
-                        text = task.description.ifBlank { "Без описания" },
+                        text = task.description.ifBlank { stringResource(R.string.tasks2_no_description) },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -288,12 +296,13 @@ private fun TaskCard(
     }
 }
 
+@Composable
 private fun reminderDescription(task: Task): String {
-    if (task.reminders.isEmpty()) return "Без напоминаний"
+    if (task.reminders.isEmpty()) return stringResource(R.string.tasks2_no_reminders)
     val sorted = task.reminders.sortedBy { it.dateTime }
     val preview = sorted.take(2).joinToString(" · ") {
         "${it.date.formatDayMonth()}, ${it.time.formatTime()}"
     }
     val more = if (sorted.size > 2) " +${sorted.size - 2}" else ""
-    return "Напоминания: $preview$more"
+    return stringResource(R.string.tasks2_reminders_summary, "$preview$more")
 }

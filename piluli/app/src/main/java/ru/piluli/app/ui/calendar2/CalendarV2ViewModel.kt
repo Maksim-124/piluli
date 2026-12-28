@@ -15,17 +15,8 @@ import ru.piluli.app.data.CourseRepository
 import ru.piluli.app.data.TaskRepository
 import ru.piluli.app.notifications.ScheduleEngine
 import ru.piluli.app.domain.Course
-import ru.piluli.app.domain.CourseDayCalculator
-import ru.piluli.app.domain.CourseDayStatus
 import ru.piluli.app.domain.CourseHistory
 import ru.piluli.app.domain.Task
-
-data class CalendarMarker(
-    val color: ru.piluli.app.domain.EventColor,
-    val courseStatus: CourseDayStatus? = null,
-    val isTask: Boolean = false,
-    val title: String,
-)
 
 data class CalendarV2UiState(
     val isLoading: Boolean = true,
@@ -35,7 +26,6 @@ data class CalendarV2UiState(
     val courses: List<Course> = emptyList(),
     val tasks: List<Task> = emptyList(),
     val history: CourseHistory = CourseHistory(),
-    val markers: Map<Long, List<CalendarMarker>> = emptyMap(),
 )
 
 class CalendarV2ViewModel(
@@ -55,7 +45,7 @@ class CalendarV2ViewModel(
     )
 
     private val source = combine(
-        courseRepository.courses,
+        courseRepository.allCourses,
         taskRepository.tasks,
         courseRepository.history,
     ) { courses, tasks, history ->
@@ -125,24 +115,6 @@ class CalendarV2ViewModel(
         selected: LocalDate?,
     ): CalendarV2UiState {
         val today = LocalDate.now()
-        val markers = mutableMapOf<Long, MutableList<CalendarMarker>>()
-        val start = displayedMonth.atDay(1)
-        val end = displayedMonth.atEndOfMonth()
-        var date = start
-        while (!date.isAfter(end)) {
-            courses.forEach { course ->
-                if (course.isScheduled(date)) {
-                    val status = CourseDayCalculator.dayState(course, date, today, history).status
-                    markers.getOrPut(date.toEpochDay()) { mutableListOf() }
-                        .add(CalendarMarker(course.color, status, false, course.name))
-                }
-            }
-            tasks.filter { it.dateEpochDay == date.toEpochDay() }.forEach { task ->
-                markers.getOrPut(date.toEpochDay()) { mutableListOf() }
-                    .add(CalendarMarker(task.color, null, true, task.title))
-            }
-            date = date.plusDays(1)
-        }
         return CalendarV2UiState(
             isLoading = false,
             today = today,
@@ -151,7 +123,6 @@ class CalendarV2ViewModel(
             courses = courses,
             tasks = tasks,
             history = history,
-            markers = markers,
         )
     }
 }

@@ -37,6 +37,7 @@ data class Course(
     val id: Long = 0,
     val name: String,
     val startEpochDay: Long,
+    val createdEpochDay: Long = startEpochDay,
     val durationDays: Int,
     val indefinite: Boolean = false,
     val scheduleType: CourseScheduleType = CourseScheduleType.DAILY,
@@ -70,6 +71,12 @@ data class Course(
 
     fun isUpcoming(today: LocalDate): Boolean =
         !archived && !isFinished(today) && today.isBefore(startDate)
+
+    fun isShownInMiniCalendar(today: LocalDate): Boolean =
+        !archived && !isFinished(today)
+
+    val shouldScheduleReminders: Boolean
+        get() = !archived && remindersEnabled
 
     fun dayNumber(date: LocalDate): Int =
         ChronoUnit.DAYS.between(startDate, date).toInt() + 1

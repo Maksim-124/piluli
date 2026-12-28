@@ -24,7 +24,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -63,6 +62,8 @@ import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.flow.collectLatest
 import ru.piluli.app.R
+import ru.piluli.app.domain.CalendarDayMarks
+import ru.piluli.app.domain.CalendarMarks
 import ru.piluli.app.domain.Course
 import ru.piluli.app.domain.CourseDayCalculator
 import ru.piluli.app.domain.CourseDayStatus
@@ -70,6 +71,7 @@ import ru.piluli.app.domain.CourseHistory
 import ru.piluli.app.domain.Task
 import ru.piluli.app.ui.AppViewModelProvider
 import ru.piluli.app.ui.components.BotanicalBackground
+import ru.piluli.app.ui.components.CalendarDayMarksRow
 import ru.piluli.app.ui.components.SectionCard
 import ru.piluli.app.ui.components.Wordmark
 import ru.piluli.app.ui.theme.Lora
@@ -120,13 +122,13 @@ fun CalendarV2Screen(
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Wordmark()
                     Text(
-                        text = "Календарь",
+                        text = stringResource(R.string.calendar_title),
                         style = MaterialTheme.typography.headlineLarge.copy(fontFamily = Lora),
                     )
                 }
                 if (state.month != YearMonth.now()) {
                     TextButton(onClick = viewModel::goToToday) {
-                        Text("Сегодня")
+                        Text(stringResource(R.string.common_today))
                     }
                 }
             }
@@ -136,7 +138,10 @@ fun CalendarV2Screen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = { viewModel.setMonth(state.month.minusMonths(1)) }) {
-                    Icon(Icons.Rounded.ChevronLeft, contentDescription = "Предыдущий месяц")
+                    Icon(
+                        Icons.Rounded.ChevronLeft,
+                        contentDescription = stringResource(R.string.calendar_prev_month),
+                    )
                 }
                 Text(
                     text = state.month.formatMonthYear(),
@@ -145,7 +150,10 @@ fun CalendarV2Screen(
                     style = MaterialTheme.typography.titleLarge.copy(fontFamily = Lora),
                 )
                 IconButton(onClick = { viewModel.setMonth(state.month.plusMonths(1)) }) {
-                    Icon(Icons.Rounded.ChevronRight, contentDescription = "Следующий месяц")
+                    Icon(
+                        Icons.Rounded.ChevronRight,
+                        contentDescription = stringResource(R.string.calendar_next_month),
+                    )
                 }
             }
 
@@ -174,7 +182,7 @@ fun CalendarV2Screen(
             }
 
             Text(
-                text = "Точки — курсы и задачи. Заливка — принято, контур — пропуск.",
+                text = stringResource(R.string.calendar2_ui_legend_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -201,7 +209,7 @@ fun CalendarV2Screen(
     pendingCompleteTask?.let { task ->
         AlertDialog(
             onDismissRequest = { pendingCompleteTask = null },
-            title = { Text("Выполнить задачу?") },
+            title = { Text(stringResource(R.string.tasks2_complete_title)) },
             text = { Text(task.title) },
             confirmButton = {
                 TextButton(
@@ -209,10 +217,12 @@ fun CalendarV2Screen(
                         viewModel.completeTask(task)
                         pendingCompleteTask = null
                     },
-                ) { Text("Выполнить") }
+                ) { Text(stringResource(R.string.tasks2_complete)) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingCompleteTask = null }) { Text("Отмена") }
+                TextButton(onClick = { pendingCompleteTask = null }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
             },
         )
     }
@@ -244,7 +254,13 @@ private fun CalendarMonthPage(
                         val date = month.atDay(day)
                         DayCell(
                             date = date,
-                            markers = markersFor(date, courses, tasks, history, today),
+                            marks = CalendarMarks.forDay(
+                                date = date,
+                                courses = courses,
+                                tasks = tasks,
+                                today = today,
+                                history = history,
+                            ),
                             today = today,
                             onClick = { onDateClick(date) },
                             modifier = Modifier.weight(1f),
@@ -261,7 +277,7 @@ private fun CalendarMonthPage(
 @Composable
 private fun DayCell(
     date: LocalDate,
-    markers: List<CalendarMarker>,
+    marks: CalendarDayMarks,
     today: LocalDate,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -319,77 +335,9 @@ private fun DayCell(
                     },
                 )
             }
-            MarkerDots(markers)
+            CalendarDayMarksRow(marks = marks)
         }
     }
-}
-
-@Composable
-private fun MarkerDots(markers: List<CalendarMarker>) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        markers.take(3).forEach { marker ->
-            val color = marker.color.color()
-            val filled = when (marker.courseStatus) {
-                CourseDayStatus.MISSED -> false
-                CourseDayStatus.UPCOMING -> true
-                else -> true
-            }
-            val alpha = when (marker.courseStatus) {
-                CourseDayStatus.UPCOMING, CourseDayStatus.TODAY_PENDING -> 0.55f
-                CourseDayStatus.PARTIAL, CourseDayStatus.TODAY_PARTIAL -> 0.72f
-                else -> 1f
-            }
-            Surface(
-                modifier = Modifier.size(5.dp),
-                shape = CircleShape,
-                color = if (filled) color.copy(alpha = alpha) else Color.Transparent,
-                border = if (!filled) BorderStroke(1.dp, color) else null,
-            ) {}
-        }
-        if (markers.size > 3) {
-            Surface(
-                shape = RoundedCornerShape(4.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-            ) {
-                Text(
-                    text = "+${markers.size - 3}",
-                    modifier = Modifier.padding(horizontal = 2.dp, vertical = 1.dp),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
-
-private fun markersFor(
-    date: LocalDate,
-    courses: List<Course>,
-    tasks: List<Task>,
-    history: CourseHistory,
-    today: LocalDate,
-): List<CalendarMarker> {
-    val result = mutableListOf<CalendarMarker>()
-    courses.forEach { course ->
-        if (course.isScheduled(date)) {
-            result += CalendarMarker(
-                color = course.color,
-                courseStatus = CourseDayCalculator.dayState(course, date, today, history).status,
-                title = course.name,
-            )
-        }
-    }
-    tasks.filter { it.dateEpochDay == date.toEpochDay() }.forEach { task ->
-        result += CalendarMarker(
-            color = task.color,
-            isTask = true,
-            title = task.title,
-        )
-    }
-    return result
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -416,7 +364,7 @@ private fun DayEventsSheet(
         )
         if (courses.isEmpty() && tasks.isEmpty()) {
             Text(
-                text = "На этот день ничего не запланировано.",
+                text = stringResource(R.string.calendar2_ui_empty_day),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -462,7 +410,12 @@ private fun DayEventsSheet(
                             }
                         }
                         Text(
-                            text = "Доза ${index + 1} · ${time.formatTime()} · ${course.doseLabel}",
+                            text = stringResource(
+                                R.string.calendar2_ui_dose_line,
+                                index + 1,
+                                time.formatTime(),
+                                course.doseLabel,
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
@@ -481,13 +434,21 @@ private fun DayEventsSheet(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(task.title, style = MaterialTheme.typography.titleSmall)
                         Text(
-                            text = if (task.isAllDay) "весь день" else task.time?.formatTime().orEmpty(),
+                            text = if (task.isAllDay) {
+                                stringResource(R.string.tasks2_all_day)
+                            } else {
+                                task.time?.formatTime().orEmpty()
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    TextButton(onClick = { onOpenTask(task.id) }) { Text("Открыть") }
-                    TextButton(onClick = { onCompleteTask(task) }) { Text("Готово") }
+                    TextButton(onClick = { onOpenTask(task.id) }) {
+                        Text(stringResource(R.string.calendar2_ui_open))
+                    }
+                    TextButton(onClick = { onCompleteTask(task) }) {
+                        Text(stringResource(R.string.calendar2_ui_done))
+                    }
                 }
             }
         }
@@ -495,14 +456,17 @@ private fun DayEventsSheet(
     }
 }
 
+@Composable
 private fun statusLabel(status: CourseDayStatus): String = when (status) {
-    CourseDayStatus.TAKEN, CourseDayStatus.TODAY_TAKEN -> "принято"
-    CourseDayStatus.PARTIAL, CourseDayStatus.TODAY_PARTIAL -> "частично"
-    CourseDayStatus.MISSED -> "пропуск"
-    CourseDayStatus.TODAY_PENDING -> "сегодня"
-    CourseDayStatus.UPCOMING -> "впереди"
-    CourseDayStatus.REST -> "отдых"
-    CourseDayStatus.BEFORE_START -> "до начала"
+    CourseDayStatus.TAKEN, CourseDayStatus.TODAY_TAKEN ->
+        stringResource(R.string.calendar2_ui_status_taken)
+    CourseDayStatus.PARTIAL, CourseDayStatus.TODAY_PARTIAL ->
+        stringResource(R.string.calendar2_ui_status_partial)
+    CourseDayStatus.MISSED -> stringResource(R.string.calendar2_ui_status_missed)
+    CourseDayStatus.TODAY_PENDING -> stringResource(R.string.calendar2_ui_status_today)
+    CourseDayStatus.UPCOMING -> stringResource(R.string.calendar2_ui_status_upcoming)
+    CourseDayStatus.REST -> stringResource(R.string.calendar2_ui_status_rest)
+    CourseDayStatus.BEFORE_START -> stringResource(R.string.calendar2_ui_status_before)
 }
 
 private const val PAGER_MONTH_COUNT = 1200
@@ -521,9 +485,9 @@ private fun WeekHeader() {
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс").forEach { label ->
+        weekdayShortResIds.forEach { labelRes ->
             Text(
-                text = label,
+                text = stringResource(labelRes),
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -532,3 +496,13 @@ private fun WeekHeader() {
         }
     }
 }
+
+private val weekdayShortResIds = listOf(
+    R.string.calendar2_ui_weekday_mon,
+    R.string.calendar2_ui_weekday_tue,
+    R.string.calendar2_ui_weekday_wed,
+    R.string.calendar2_ui_weekday_thu,
+    R.string.calendar2_ui_weekday_fri,
+    R.string.calendar2_ui_weekday_sat,
+    R.string.calendar2_ui_weekday_sun,
+)

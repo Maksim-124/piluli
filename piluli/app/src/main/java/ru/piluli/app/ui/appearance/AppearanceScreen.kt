@@ -138,12 +138,12 @@ fun AppearanceScreen(
                 if (customThemes.isEmpty()) {
                     SectionCard {
                         Text(
-                            text = "Своих тем пока нет",
+                            text = stringResource(R.string.appearance2_no_themes_title),
                             style = MaterialTheme.typography.titleSmall,
                         )
                         Spacer(Modifier.size(4.dp))
                         Text(
-                            text = "Создай свою палитру или сохрани копию готовой темы.",
+                            text = stringResource(R.string.appearance2_no_themes_body),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -365,7 +365,11 @@ private fun ThemeOption(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = themeDescription(theme) + if (customized != null) " · изменена" else "",
+                    text = if (customized != null) {
+                        stringResource(R.string.appearance2_desc_modified, themeDescription(theme))
+                    } else {
+                        themeDescription(theme)
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -380,7 +384,7 @@ private fun ThemeOption(
             IconButton(onClick = onEdit) {
                 Icon(
                     imageVector = Icons.Rounded.Edit,
-                    contentDescription = "Изменить тему",
+                    contentDescription = stringResource(R.string.theme2_edit),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp),
                 )
@@ -449,14 +453,14 @@ private fun CustomThemeOption(
                     text = theme.name,
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
                 Text(
                     text = stringResource(R.string.appearance_custom_theme),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
             }
@@ -474,7 +478,7 @@ private fun CustomThemeOption(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Edit,
-                    contentDescription = "Изменить тему",
+                    contentDescription = stringResource(R.string.theme2_edit),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(17.dp),
                 )
@@ -485,7 +489,7 @@ private fun CustomThemeOption(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Delete,
-                    contentDescription = "Удалить тему",
+                    contentDescription = stringResource(R.string.theme2_delete),
                     tint = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.size(17.dp),
                 )

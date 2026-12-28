@@ -66,8 +66,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 import ru.piluli.app.R
-import ru.piluli.app.domain.CourseCalendar
 import ru.piluli.app.ui.AppViewModelProvider
 import ru.piluli.app.ui.components.BotanicalBackground
 import ru.piluli.app.ui.components.BrandBadge
@@ -319,7 +319,6 @@ private fun WelcomeStep() {
         )
         Spacer(Modifier.height(24.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SoftTag(text = stringResource(R.string.onboarding_tag_28))
             SoftTag(text = stringResource(R.string.onboarding_tag_offline))
             SoftTag(text = stringResource(R.string.onboarding_tag_no_account))
         }
@@ -332,7 +331,11 @@ private fun StartDateStep(
     onPickDate: () -> Unit,
 ) {
     val today = LocalDate.now()
-    val dayInCourse = CourseCalendar.dayInCourse(today, startDate)
+    val dayInCourse = if (today < startDate) {
+        0
+    } else {
+        ChronoUnit.DAYS.between(startDate, today).toInt() + 1
+    }
 
     Column(
         modifier = Modifier

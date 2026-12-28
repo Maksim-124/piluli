@@ -1,8 +1,60 @@
 # Статус сборки и проверки
 
-Дата: 11 декабря 2026.
+Дата: 28 декабря 2026.
 
-## Текущий релиз 1.4.5
+## Текущий релиз 1.4.6
+
+- Ветка: `main`, теги `v1.4.6-build.13` и `v1.4.6`.
+- Package: `ru.piluli.app`, versionCode **13**, versionName **1.4.6**.
+- Release 1.4.6 опубликован 28 декабря 2026:
+  [piluli-updates v1.4.6](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.6).
+- Публичный манифест:
+  [update.json](https://raw.githubusercontent.com/Maksim-124/piluli-updates/main/update.json).
+- Debug: `ru.piluli.app.debug`, versionName `1.4.6-debug`.
+- `:app:testDebugUnitTest` — **73 теста**, 0 падений.
+- `:app:lintDebug` — **0 ошибок**, 0 предупреждений (No issues found).
+- `:app:assembleDebug` и `:app:assembleRelease` — успешно; APK подписан
+  ключом `CN=Piluli`.
+- `:app:assembleDebugAndroidTest` — успешно.
+- SHA-256 release APK:
+  `bb197a07e3b42377ead8b92ebd457d8829f4d84c12cd32e6c71bbe7f0d9d0a63`.
+- Размер: **12 852 782 байта**.
+- Room schema v6 сгенерирован:
+  `piluli/app/schemas/ru.piluli.app.data.local.AppDatabase/6.json`.
+
+## v1.4.6: что вошло
+
+- Индикаторы ●/○ под датами полного и компактного календаря, раздельно по
+  дозам, «+N» при >8, задачи отдельными маркерами.
+- Мини-календарь — только текущие и будущие неархивированные курсы; большой
+  календарь — все курсы, включая завершённые и архивные, с историей.
+- Просмотр архива и отметки архивных курсов не реактивируют напоминания
+  (`Course.shouldScheduleReminders`).
+- Исправлена автоматическая отметка дозы после полуночи; массовая отметка
+  прошлых дней — только до даты добавления курса (`createdEpochDay`).
+- Миграция БД v5→v6 сохраняет историю существующих курсов.
+- Онбординг без плашки «28 дней» и без «из 28» в текстах.
+- Исправлена вёрстка степпера «Сколько приёмов в день» в редакторе курса:
+  кнопки «−/+» и счётчик помещаются на экране 360dp.
+
+## Проверено (1.4.6)
+
+- 73 unit-теста, `lintDebug` без ошибок и предупреждений; debug, release и
+  androidTest сборки успешны, release APK подписан ключом `CN=Piluli`.
+- На POCO C40 (Android 11) проверены:
+  - миграция БД v5→v6 с сохранением курса и истории приёмов;
+  - индикаторы ●/○ обновляются при отметке и отмене дозы;
+  - переходы месяцев, мини-календарь скрывает архивный курс, большой
+    календарь показывает архивный курс с историей;
+  - просмотр архива не реактивирует будильники (6→6); явное «Вернуть из
+    архива» возвращает курс и планирует напоминания (6→7);
+  - force-stop и перезапуск сохраняют данные;
+  - исправленная вёрстка степпера доз: создание курса с 2 дозами, частичный
+    приём ●○, кнопки и счётчик в карточке на ширине 360dp;
+  - онбординг на чистом debug-профиле: нет плашки «28 дней» и «из 28»
+    (очищался только `ru.piluli.app.debug` с разрешения владельца).
+
+## Предыдущий релиз 1.4.5
 
 - Ветка: `main`, теги `v1.4.5-build.12` и `v1.4.5`.
 - Package: `ru.piluli.app`, versionCode **12**, versionName **1.4.5**.
@@ -365,10 +417,14 @@
 ## Артефакты
 
 - `piluli/app/build/outputs/apk/release/app-release.apk` — release-сборка
-  **1.4.5** (build 12), опубликована в
+  **1.4.6** (build 13), опубликована в
+  [piluli-updates v1.4.6](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.6).
+- `dist/piluli-1.4.6.apk` — APK сборки 13, опубликован.
+- `update.json` — публичный манифест обновлений (versionCode 13, 1.4.6).
+- `piluli/app/build/outputs/apk/release/app-release.apk` версии 1.4.5
+  (build 12) опубликована в
   [piluli-updates v1.4.5](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.5).
 - `dist/piluli-1.4.5.apk` — APK сборки 12, опубликован.
-- `update.json` — публичный манифест обновлений (versionCode 12, 1.4.5).
 - `piluli/app/build/outputs/apk/release/app-release.apk` версии 1.4.4
   (build 11) опубликована в
   [piluli-updates v1.4.4](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.4).
@@ -395,6 +451,7 @@
 - `dist/piluli-1.0.0.apk` — предыдущий release.
 - `dist/piluli-1.1.0-debug.apk` — debug.
 - `dist/SHA256SUMS.txt` — контрольные суммы.
+- GitHub Release v1.4.6: `https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.6`.
 - GitHub Release v1.4.5: `https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.5`.
 - GitHub Release v1.4.4: `https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.4`.
 - GitHub Release v1.4.3: `https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.3`.

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings2_archive_title">Архив</string>
+    <string name="settings2_archive_desc">Завершённые курсы и выполненные задачи</string>
+</resources>

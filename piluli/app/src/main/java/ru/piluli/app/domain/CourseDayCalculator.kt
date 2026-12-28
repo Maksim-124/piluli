@@ -30,7 +30,6 @@ object CourseDayCalculator {
         course: Course,
         date: LocalDate,
         doseIndex: Int,
-        today: LocalDate,
         history: CourseHistory,
     ): Boolean {
         if (!course.isScheduled(date)) return false
@@ -38,7 +37,7 @@ object CourseDayCalculator {
         return when {
             history.isExplicitlyTaken(course.id, epochDay, doseIndex) -> true
             history.isSkipped(course.id, epochDay, doseIndex) -> false
-            date < today -> true
+            epochDay < course.createdEpochDay -> true
             else -> false
         }
     }
@@ -52,7 +51,7 @@ object CourseDayCalculator {
         val scheduled = course.isScheduled(date)
         val totalDoses = if (scheduled) course.dosesPerDay.coerceIn(1, 4) else 0
         val doseStates = if (scheduled) {
-            (0 until totalDoses).map { doseTaken(course, date, it, today, history) }
+            (0 until totalDoses).map { doseTaken(course, date, it, history) }
         } else {
             emptyList()
         }

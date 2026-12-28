@@ -1,5 +1,6 @@
 package ru.piluli.app.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import java.time.DayOfWeek
@@ -13,6 +14,7 @@ data class CourseEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
     val startEpochDay: Long,
+    @ColumnInfo(defaultValue = "0") val createdEpochDay: Long,
     val durationDays: Int,
     val indefinite: Boolean,
     val scheduleType: String,
@@ -34,6 +36,7 @@ fun CourseEntity.toDomain(): Course = Course(
     id = id,
     name = name,
     startEpochDay = startEpochDay,
+    createdEpochDay = createdEpochDay,
     durationDays = durationDays,
     indefinite = indefinite,
     scheduleType = runCatching { CourseScheduleType.valueOf(scheduleType) }
@@ -56,6 +59,7 @@ fun Course.toEntity(): CourseEntity = CourseEntity(
     id = id,
     name = name,
     startEpochDay = startEpochDay,
+    createdEpochDay = createdEpochDay,
     durationDays = durationDays,
     indefinite = indefinite,
     scheduleType = scheduleType.name,

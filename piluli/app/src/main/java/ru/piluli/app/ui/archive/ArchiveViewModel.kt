@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import ru.piluli.app.data.CourseRepository
 import ru.piluli.app.data.TaskRepository
+import ru.piluli.app.notifications.NotificationHelper
 import ru.piluli.app.notifications.ScheduleEngine
 import ru.piluli.app.domain.Course
 import ru.piluli.app.domain.Task
@@ -23,6 +24,7 @@ class ArchiveViewModel(
     private val courseRepository: CourseRepository,
     private val taskRepository: TaskRepository,
     private val scheduleEngine: ScheduleEngine,
+    private val notificationHelper: NotificationHelper,
 ) : ViewModel() {
 
     val uiState: StateFlow<ArchiveUiState> = combine(
@@ -54,6 +56,7 @@ class ArchiveViewModel(
         viewModelScope.launch {
             scheduleEngine.cancelCourse(course.id)
             courseRepository.delete(course.id)
+            notificationHelper.deleteCourseChannel(course.id)
         }
     }
 

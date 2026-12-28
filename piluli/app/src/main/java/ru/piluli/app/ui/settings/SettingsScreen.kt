@@ -34,23 +34,16 @@ import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -69,28 +62,19 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import java.time.LocalDate
-import java.time.LocalTime
 import ru.piluli.app.BuildConfig
 import ru.piluli.app.R
-import ru.piluli.app.notifications.NotificationHelper
 import ru.piluli.app.ui.AppViewModelProvider
 import ru.piluli.app.ui.components.BotanicalBackground
 import ru.piluli.app.ui.components.IconBadge
 import ru.piluli.app.ui.components.SectionCard
 import ru.piluli.app.ui.components.SectionHeader
 import ru.piluli.app.ui.theme.Lora
-import ru.piluli.app.util.formatDayMonth
-import ru.piluli.app.util.formatTime
 import ru.piluli.app.util.openBatteryOptimizationSettings
 import ru.piluli.app.util.openExactAlarmSettings
-import ru.piluli.app.util.openNotificationChannelSettings
 import ru.piluli.app.util.openNotificationSettings
 import ru.piluli.app.util.requestIgnoreBatteryOptimizations
-import ru.piluli.app.util.toUtcMillis
-import ru.piluli.app.util.utcMillisToLocalDate
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
@@ -105,9 +89,6 @@ fun SettingsScreen(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
 
-    var showTimePicker by remember { mutableStateOf(false) }
-    var showDatePicker by remember { mutableStateOf(false) }
-    var pendingStartDate by remember { mutableStateOf<LocalDate?>(null) }
     var showResetDialog by remember { mutableStateOf(false) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -153,7 +134,7 @@ fun SettingsScreen(
                         title = stringResource(R.string.settings_sound),
                         subtitle = stringResource(R.string.settings_sound_desc),
                         onClick = {
-                            openNotificationChannelSettings(context, NotificationHelper.CHANNEL_ID)
+                            openNotificationSettings(context)
                         },
                     )
                     Divider()
@@ -240,8 +221,8 @@ fun SettingsScreen(
                     Divider()
                     SettingsRow(
                         icon = Icons.Rounded.Archive,
-                        title = "Архив",
-                        subtitle = "Завершённые курсы и выполненные задачи",
+                        title = stringResource(R.string.settings2_archive_title),
+                        subtitle = stringResource(R.string.settings2_archive_desc),
                         onClick = onOpenArchive,
                     )
                     Divider()
@@ -294,97 +275,6 @@ fun SettingsScreen(
                     .padding(16.dp),
             )
         }
-    }
-
-    if (showTimePicker) {
-        val timePickerState = rememberTimePickerState(
-            initialHour = state.settings.reminderHour,
-            initialMinute = state.settings.reminderMinute,
-            is24Hour = true,
-        )
-        AlertDialog(
-            onDismissRequest = { showTimePicker = false },
-            title = { Text(stringResource(R.string.settings_time)) },
-            text = { TimePicker(state = timePickerState) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.setReminderTime(timePickerState.hour, timePickerState.minute)
-                        showTimePicker = false
-                    },
-                ) {
-                    Text(stringResource(R.string.common_save))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showTimePicker = false }) {
-                    Text(stringResource(R.string.common_cancel))
-                }
-            },
-        )
-    }
-
-    if (showDatePicker) {
-        val today = LocalDate.now()
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = state.settings.startDate.toUtcMillis(),
-            selectableDates = object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
-                    utcTimeMillis <= today.toUtcMillis()
-
-                override fun isSelectableYear(year: Int): Boolean = year <= today.year
-            },
-        )
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val millis = datePickerState.selectedDateMillis
-                        if (millis != null) {
-                            val picked = millis.utcMillisToLocalDate()
-                            if (picked != state.settings.startDate) {
-                                pendingStartDate = picked
-                            }
-                        }
-                        showDatePicker = false
-                    },
-                ) {
-                    Text(stringResource(R.string.common_save))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) {
-                    Text(stringResource(R.string.common_cancel))
-                }
-            },
-        ) {
-            DatePicker(state = datePickerState)
-        }
-    }
-
-    val newStartDate = pendingStartDate
-    if (newStartDate != null) {
-        AlertDialog(
-            onDismissRequest = { pendingStartDate = null },
-            title = { Text(stringResource(R.string.settings_change_start_title)) },
-            text = { Text(stringResource(R.string.settings_change_start_body)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.setStartDate(newStartDate)
-                        pendingStartDate = null
-                    },
-                ) {
-                    Text(stringResource(R.string.common_save))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingStartDate = null }) {
-                    Text(stringResource(R.string.common_cancel))
-                }
-            },
-        )
     }
 
     if (showResetDialog) {

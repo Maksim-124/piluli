@@ -7,12 +7,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.luminance
+import androidx.core.graphics.toColorInt
 import ru.piluli.app.domain.AppTheme
 import ru.piluli.app.domain.CustomTheme
 import ru.piluli.app.domain.ThemeColors
 
 fun String.toThemeColor(fallback: Color = Color.Gray): Color =
-    runCatching { Color(android.graphics.Color.parseColor(this)) }.getOrDefault(fallback)
+    runCatching { Color(this.toColorInt()) }.getOrDefault(fallback)
 
 fun Color.toHexString(): String =
     String.format("#%06X", toArgb() and 0xFFFFFF)

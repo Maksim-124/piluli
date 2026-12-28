@@ -2,14 +2,17 @@ package ru.piluli.app.data
 
 import android.content.Context
 import android.net.Uri
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import java.io.IOException
 import java.time.LocalDate
+import java.time.LocalTime
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -46,19 +49,17 @@ class SettingsRepository(context: Context) {
         val coursesMigrated = booleanPreferencesKey("courses_migrated_v1")
     }
 
-    val settings: Flow<UserSettings> = dataStore.data
+    private val safeData: Flow<Preferences> = dataStore.data
         .catch { error ->
-            if (error is IOException) emit(androidx.datastore.preferences.core.emptyPreferences())
-            else throw error
+            if (error is IOException) emit(emptyPreferences()) else throw error
         }
+
+    val settings: Flow<UserSettings> = safeData
         .map { preferences ->
             UserSettings(
                 onboardingCompleted = preferences[Keys.onboardingCompleted] ?: false,
                 startEpochDay = preferences[Keys.startEpochDay]
                     ?: LocalDate.now().toEpochDay(),
-                reminderHour = preferences[Keys.reminderHour] ?: 21,
-                reminderMinute = preferences[Keys.reminderMinute] ?: 0,
-                repeatsEnabled = preferences[Keys.repeatsEnabled] ?: true,
                 activeThemeId = preferences[Keys.activeThemeId]
                     ?: preferences[Keys.theme]
                     ?: AppTheme.SAGE.name,
@@ -76,37 +77,29 @@ class SettingsRepository(context: Context) {
 
     suspend fun current(): UserSettings = settings.first()
 
-    suspend fun completeOnboarding(
-        startEpochDay: Long,
-        reminderHour: Int,
-        reminderMinute: Int,
-    ) {
+    suspend fun completeOnboarding(startEpochDay: Long) {
         dataStore.edit { preferences ->
             preferences[Keys.startEpochDay] = startEpochDay
-            preferences[Keys.reminderHour] = reminderHour
-            preferences[Keys.reminderMinute] = reminderMinute
             preferences[Keys.onboardingCompleted] = true
         }
     }
 
-    suspend fun setReminderTime(hour: Int, minute: Int) {
-        dataStore.edit { preferences ->
-            preferences[Keys.reminderHour] = hour
-            preferences[Keys.reminderMinute] = minute
-        }
+    /**
+     * Ранее сохранённое глобальное время напоминания. Нужно только мигратору,
+     * чтобы перенести его в первый курс старых пользователей.
+     */
+    suspend fun legacyReminderTime(): LocalTime {
+        val preferences = safeData.first()
+        val hour = preferences[Keys.reminderHour] ?: 21
+        val minute = preferences[Keys.reminderMinute] ?: 0
+        return LocalTime.of(hour, minute)
     }
 
-    suspend fun setRepeatsEnabled(enabled: Boolean) {
-        dataStore.edit { preferences ->
-            preferences[Keys.repeatsEnabled] = enabled
-        }
-    }
-
-    suspend fun setStartDate(epochDay: Long) {
-        dataStore.edit { preferences ->
-            preferences[Keys.startEpochDay] = epochDay
-        }
-    }
+    /**
+     * Ранее сохранённая глобальная настройка повторов. Нужна только мигратору,
+     * чтобы перенести её в первый курс старых пользователей.
+     */
+    suspend fun legacyRepeatsEnabled(): Boolean = safeData.first()[Keys.repeatsEnabled] ?: true
 
     suspend fun setOnboardingCompleted(completed: Boolean) {
         dataStore.edit { preferences ->

@@ -55,7 +55,6 @@ import ru.piluli.app.ui.components.OutlinedPillButton
 import ru.piluli.app.ui.components.PillButton
 import ru.piluli.app.ui.components.SectionCard
 import ru.piluli.app.ui.components.SectionHeader
-import ru.piluli.app.util.formatTime
 
 @Composable
 fun DiagnosticsScreen(
@@ -155,12 +154,6 @@ fun DiagnosticsScreen(
                         )
                         Divider()
                         StatusRow(
-                            title = stringResource(R.string.diagnostics_reminder),
-                            value = state.reminderTime.formatTime(),
-                            good = true,
-                        )
-                        Divider()
-                        StatusRow(
                             title = stringResource(R.string.diagnostics_device),
                             value = state.deviceLabel,
                             good = true,
@@ -252,7 +245,10 @@ fun DiagnosticsScreen(
                         val clipboard = context.getSystemService(ClipboardManager::class.java)
                         val report = viewModel.buildReport()
                         clipboard?.setPrimaryClip(
-                            ClipData.newPlainText("Piluli diagnostics", report),
+                            ClipData.newPlainText(
+                                context.getString(R.string.diag2_clip_label),
+                                report,
+                            ),
                         )
                         scope.launch {
                             snackbarHostState.showSnackbar(

@@ -142,8 +142,8 @@ class UpdatesViewModel(
     }
 
     private fun Throwable.userMessage(): String = when (this) {
-        is UnknownHostException -> "Нет подключения к интернету"
-        is SocketTimeoutException -> "Сервер не ответил вовремя"
-        else -> message ?: "Неизвестная ошибка"
+        is UnknownHostException -> app.getString(R.string.updates2_error_no_internet)
+        is SocketTimeoutException -> app.getString(R.string.updates2_error_timeout)
+        else -> message ?: app.getString(R.string.updates2_error_unknown)
     }
 }

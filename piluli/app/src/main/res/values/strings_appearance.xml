@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Appearance screen -->
+    <string name="appearance2_no_themes_title">Своих тем пока нет</string>
+    <string name="appearance2_no_themes_body">Создай свою палитру или сохрани копию готовой темы.</string>
+    <string name="appearance2_desc_modified">%1$s · изменена</string>
+
+    <!-- Theme editor: header -->
+    <string name="theme2_loading">Загрузка…</string>
+    <string name="theme2_edit_preset_title">Настроить «%1$s»</string>
+    <string name="theme2_new_title">Новая тема</string>
+    <string name="theme2_edit">Изменить тему</string>
+    <string name="theme2_delete">Удалить тему</string>
+
+    <!-- Theme editor: name card -->
+    <string name="theme2_preset_card_title">Предустановленная тема «%1$s»</string>
+    <string name="theme2_preset_card_body">Изменённые цвета сохранятся для этой темы. Исходную палитру можно вернуть кнопкой сброса.</string>
+    <string name="theme2_name_label">Название темы</string>
+    <string name="theme2_colors_hint">Цвета сохраняются отдельно для светлой и тёмной версии.</string>
+
+    <!-- Theme editor: sections -->
+    <string name="theme2_preview">Предпросмотр</string>
+    <string name="theme2_version">Версия</string>
+    <string name="theme2_elements">Элементы</string>
+    <string name="theme2_opacity">Прозрачность</string>
+    <string name="theme2_cards">Карточки</string>
+    <string name="theme2_opacity_desc">Насколько фон просвечивает через карточки</string>
+    <string name="theme2_opacity_note">Карточки меняются сразу. Меньше — прозрачнее; на фото-фоне 75–90% обычно читается лучше. Сохранение закрепит результат.</string>
+    <string name="theme2_section_background">Фон</string>
+    <string name="theme2_photo_bg">Фото-фон «Лаванда»</string>
+    <string name="theme2_photo_bg_custom_desc">Своё изображение используется вместо встроенного фона</string>
+    <string name="theme2_photo_bg_desc">Использовать размытое фото с чашкой</string>
+    <string name="theme2_custom_image">Своё изображение</string>
+    <string name="theme2_image_hint">JPG или PNG. Приложение уменьшит изображение и сохранит копию внутри приложения.</string>
+
+    <!-- Theme editor: actions -->
+    <string name="theme2_saving_image">Сохраняем изображение…</string>
+    <string name="theme2_save_changes">Сохранить изменения</string>
+    <string name="theme2_save_theme">Сохранить тему</string>
+    <string name="theme2_image_error">Не удалось загрузить изображение. Попробуй другое.</string>
+    <string name="theme2_default_name">Моя тема</string>
+    <string name="theme2_reset_to_default">Сбросить к исходной</string>
+    <string name="theme2_reset_title">Сбросить тему?</string>
+    <string name="theme2_delete_title">Удалить тему?</string>
+    <string name="theme2_reset_body">«%1$s» вернётся к исходным цветам.</string>
+    <string name="theme2_delete_body">Тема «%1$s» будет удалена.</string>
+
+    <!-- Theme editor: background preview -->
+    <string name="theme2_bg_cd">Фон темы</string>
+    <string name="theme2_no_image">Изображение не выбрано</string>
+    <string name="theme2_replace">Заменить</string>
+    <string name="theme2_choose_image">Выбрать изображение</string>
+    <string name="theme2_remove">Убрать</string>
+
+    <!-- Theme editor: preview sample -->
+    <string name="theme2_preview_brand">Пилюли</string>
+    <string name="theme2_preview_pending">Таблетка ждёт</string>
+    <string name="theme2_preview_sample_time">20:05 · 1 таблетка</string>
+
+    <!-- Theme editor: color roles -->
+    <string name="theme2_role_background">Фон</string>
+    <string name="theme2_role_surface">Карточки</string>
+    <string name="theme2_role_primary">Основной акцент</string>
+    <string name="theme2_role_secondary">Второй акцент</string>
+    <string name="theme2_role_tertiary">Третий акцент</string>
+    <string name="theme2_role_text">Текст</string>
+    <string name="theme2_role_outline">Контуры</string>
+
+    <!-- Theme editor: color picker -->
+    <string name="theme2_close">Закрыть</string>
+    <string name="theme2_selected_color">Выбранный цвет</string>
+    <string name="theme2_saturation_value">Насыщенность и яркость</string>
+    <string name="theme2_hue">Оттенок</string>
+    <string name="theme2_basic_colors">Основные цвета</string>
+    <string name="theme2_extra_colors">Дополнительные цвета</string>
+    <string name="theme2_add_to_set">Добавить в набор</string>
+    <string name="theme2_saved_colors_empty">Здесь появятся цвета, которые ты сохранишь.</string>
+    <string name="theme2_done">Готово</string>
+</resources>

@@ -1,6 +1,6 @@
 package ru.piluli.app.data
 
-import java.time.LocalTime
+import java.time.LocalDate
 import ru.piluli.app.data.local.CourseDao
 import ru.piluli.app.data.local.CourseIntakeEntity
 import ru.piluli.app.data.local.CourseSkipEntity
@@ -20,10 +20,12 @@ class LegacyCourseMigrator(
 
         val settings = settingsRepository.current()
         if (settings.onboardingCompleted && courseDao.count() == 0) {
+            val legacyReminderTime = settingsRepository.legacyReminderTime()
             val courseId = courseDao.insert(
                 ru.piluli.app.data.local.CourseEntity(
                     name = "Мой курс",
                     startEpochDay = settings.startEpochDay,
+                    createdEpochDay = LocalDate.now().toEpochDay(),
                     durationDays = 28,
                     indefinite = false,
                     scheduleType = CourseScheduleType.DAILY.name,
@@ -32,13 +34,13 @@ class LegacyCourseMigrator(
                     restDays = 0,
                     dosesPerDay = 1,
                     doseTimes = "%02d:%02d".format(
-                        settings.reminderHour,
-                        settings.reminderMinute,
+                        legacyReminderTime.hour,
+                        legacyReminderTime.minute,
                     ),
                     doseLabel = "1 таблетка",
                     colorKey = EventColor.TERRACOTTA.name,
                     remindersEnabled = true,
-                    repeatsEnabled = settings.repeatsEnabled,
+                    repeatsEnabled = settingsRepository.legacyRepeatsEnabled(),
                     archived = false,
                     finishedEpochDay = null,
                     createdAtMillis = System.currentTimeMillis(),

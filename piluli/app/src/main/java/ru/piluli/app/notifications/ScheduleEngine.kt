@@ -14,6 +14,7 @@ import ru.piluli.app.data.DiagnosticLogger
 import ru.piluli.app.data.TaskRepository
 import ru.piluli.app.domain.Course
 import ru.piluli.app.domain.CourseDayCalculator
+import ru.piluli.app.domain.CourseSchedule
 import ru.piluli.app.domain.Task
 import ru.piluli.app.domain.DiagnosticEventType
 import ru.piluli.app.domain.TaskReminder
@@ -36,7 +37,8 @@ class ScheduleEngine(
         val now = ZonedDateTime.now()
         val today = now.toLocalDate()
         courseRepository.allCoursesForScheduling().forEach { course ->
-            if (!course.archived && course.remindersEnabled) {
+            if (course.shouldScheduleReminders) {
+                notificationHelper.createCourseChannel(course)
                 // Снимаем все старые alarm-clock, чтобы после обновления или
                 // перепланирования не осталось «хвостов» с прошлых запусков.
                 cancelCourseAlarms(course.id)
@@ -121,7 +123,7 @@ class ScheduleEngine(
         repeatIndex: Int,
     ) {
         val course = courseRepository.get(courseId) ?: return
-        if (course.archived || !course.remindersEnabled) {
+        if (!course.shouldScheduleReminders) {
             cancelCourse(courseId)
             return
         }
@@ -129,7 +131,7 @@ class ScheduleEngine(
         val date = LocalDate.ofEpochDay(targetEpochDay)
         if (!course.isScheduled(date)) return
         val history = courseRepository.historyFor(courseId)
-        if (CourseDayCalculator.doseTaken(course, date, doseIndex, LocalDate.now(), history)) {
+        if (CourseDayCalculator.doseTaken(course, date, doseIndex, history)) {
             // Защита от «хвоста»: даже если повтор уже был поставлен до
             // отметки, он не должен показывать уведомление ещё раз.
             cancelDoseReminders(courseId, doseIndex)
@@ -212,9 +214,13 @@ class ScheduleEngine(
 
     suspend fun onCourseSnooze(courseId: Long, doseIndex: Int, targetEpochDay: Long, repeatIndex: Int) {
         val course = courseRepository.get(courseId) ?: return
+        if (!course.shouldScheduleReminders) {
+            cancelCourse(courseId)
+            return
+        }
         val date = LocalDate.ofEpochDay(targetEpochDay)
         val history = courseRepository.historyFor(courseId)
-        if (CourseDayCalculator.doseTaken(course, date, doseIndex, LocalDate.now(), history)) {
+        if (CourseDayCalculator.doseTaken(course, date, doseIndex, history)) {
             cancelDoseReminders(courseId, doseIndex)
             return
         }
@@ -235,7 +241,7 @@ class ScheduleEngine(
         now: ZonedDateTime,
         repeatIndex: Int,
     ) {
-        if (course.archived || !course.remindersEnabled) return
+        if (!course.shouldScheduleReminders) return
         if (course.isFinished(now.toLocalDate())) return
         val times = course.normalizedDoseTimes()
         val time = times.getOrNull(doseIndex) ?: return
@@ -243,12 +249,11 @@ class ScheduleEngine(
         var candidate = CourseDayCalculator.nextScheduledDate(course, fromDate) ?: return
         var guard = 0
         while (guard < 3700) {
-            val trigger = candidate.atTime(time).atZone(now.zone)
+            val trigger = CourseSchedule.triggerAt(candidate, time, now.zone)
             if (trigger.isAfter(now) && !CourseDayCalculator.doseTaken(
                     course = course,
                     date = candidate,
                     doseIndex = doseIndex,
-                    today = now.toLocalDate(),
                     history = history,
                 )
             ) {

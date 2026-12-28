@@ -64,8 +64,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -78,6 +81,8 @@ import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+import ru.piluli.app.R
+import ru.piluli.app.domain.CalendarMarks
 import ru.piluli.app.domain.Course
 import ru.piluli.app.domain.CourseDayCalculator
 import ru.piluli.app.domain.CourseDayState
@@ -87,6 +92,7 @@ import ru.piluli.app.domain.CourseScheduleType
 import ru.piluli.app.domain.EventColor
 import ru.piluli.app.ui.AppViewModelProvider
 import ru.piluli.app.ui.components.BotanicalBackground
+import ru.piluli.app.ui.components.CalendarDayMarksRow
 import ru.piluli.app.ui.components.MultiCourseRing
 import ru.piluli.app.ui.components.RingSegment
 import ru.piluli.app.ui.components.OutlinedPillButton
@@ -161,7 +167,7 @@ fun CoursesScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Wordmark()
                         Text(
-                            text = "Курсы",
+                            text = stringResource(R.string.nav2_courses),
                             style = MaterialTheme.typography.headlineLarge.copy(fontFamily = Lora),
                             color = MaterialTheme.colorScheme.onBackground,
                         )
@@ -169,7 +175,7 @@ fun CoursesScreen(
                     IconButton(onClick = onOpenSettings) {
                         Icon(
                             imageVector = Icons.Rounded.Settings,
-                            contentDescription = "Настройки",
+                            contentDescription = stringResource(R.string.settings_title),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -194,7 +200,7 @@ fun CoursesScreen(
             }
 
             if (state.isLoading) {
-                item { Text("Загружаем курсы…", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                item { Text(stringResource(R.string.courses2_loading), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             } else if (state.courses.isEmpty()) {
                 item {
                     EmptyCoursesCard()
@@ -225,15 +231,17 @@ fun CoursesScreen(
             item {
                 CourseMonthCard(
                     month = compactMonth,
-                    courses = state.courses.map { it.course },
+                    courses = state.courses.map { it.course }
+                        .filter { it.isShownInMiniCalendar(state.today) },
                     history = state.history,
+                    today = state.today,
                     onMonthChange = { compactMonth = it },
                 )
             }
 
             item {
                 PillButton(
-                    text = "Добавить курс",
+                    text = stringResource(R.string.courses2_add),
                     onClick = onAddCourse,
                     icon = Icons.Rounded.Add,
                 )
@@ -298,13 +306,13 @@ private data class SelectedCourseDay(val courseId: Long, val date: LocalDate)
 private fun EmptyCoursesCard() {
     SectionCard {
         Text(
-            text = "Пока нет ни одного курса",
+            text = stringResource(R.string.courses2_empty_title),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "Добавь первый курс: название, даты и удобное расписание. Кнопка добавления — под календарём.",
+            text = stringResource(R.string.courses2_empty_body),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -348,9 +356,14 @@ private fun CourseCard(
                     )
                     Text(
                         text = when {
-                            finished -> "Завершён"
-                            item.course.indefinite -> "Бессрочный курс"
-                            else -> "День ${item.course.dayNumber(today).coerceIn(1, item.course.durationDays)} из ${item.course.durationDays}"
+                            finished -> stringResource(R.string.courses2_finished)
+                            item.course.indefinite -> stringResource(R.string.courses2_indefinite)
+                            else -> stringResource(
+                                R.string.courses2_day_of,
+                                item.course.dayNumber(today)
+                                    .coerceIn(1, item.course.durationDays),
+                                item.course.durationDays,
+                            )
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = if (finished) Color(0xFF4F8B62) else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -359,14 +372,18 @@ private fun CourseCard(
                 IconButton(onClick = onEdit) {
                     Icon(
                         imageVector = Icons.Rounded.Edit,
-                        contentDescription = "Изменить курс",
+                        contentDescription = stringResource(R.string.courses2_cd_edit),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(19.dp),
                     )
                 }
                 Icon(
                     imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                    contentDescription = if (expanded) "Свернуть" else "Развернуть",
+                    contentDescription = if (expanded) {
+                        stringResource(R.string.courses2_cd_collapse)
+                    } else {
+                        stringResource(R.string.courses2_cd_expand)
+                    },
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -411,19 +428,28 @@ private fun MainDoseCard(
 ) {
     val scheduled = courses.filter { it.todayScheduled }
     val title = when {
-        pendingDoses.isNotEmpty() -> "Таблетка ждёт"
-        allDone -> "Готово на сегодня"
-        !hasScheduledToday -> "Сегодня без приёма"
-        else -> "Таблетка ждёт"
+        pendingDoses.isNotEmpty() -> stringResource(R.string.courses2_waiting_title)
+        allDone -> stringResource(R.string.courses2_done_today_title)
+        !hasScheduledToday -> stringResource(R.string.courses2_no_intake_today)
+        else -> stringResource(R.string.courses2_waiting_title)
     }
     val body = when {
         pendingDoses.size == 1 -> {
             val pending = pendingDoses.first()
-            "${pending.course.course.name} · доза ${pending.dose.index + 1} в ${pending.dose.time.formatTime()}"
+            stringResource(
+                R.string.courses2_main_body_one,
+                pending.course.course.name,
+                pending.dose.index + 1,
+                pending.dose.time.formatTime(),
+            )
         }
-        pendingDoses.size > 1 -> "Осталось отметить: ${pendingDoses.size} · курсов: ${scheduled.count { it.todayDoses.any { dose -> !dose.taken } }}"
-        allDone -> "Все дозы на сегодня отмечены."
-        else -> "На сегодня приёмов нет."
+        pendingDoses.size > 1 -> stringResource(
+            R.string.courses2_main_body_many,
+            pendingDoses.size,
+            scheduled.count { it.todayDoses.any { dose -> !dose.taken } },
+        )
+        allDone -> stringResource(R.string.courses2_all_doses_done)
+        else -> stringResource(R.string.courses2_nothing_today)
     }
     val rings = courses.map { item ->
         RingSegment(
@@ -471,7 +497,7 @@ private fun MainDoseCard(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Check,
-                                contentDescription = "Все дозы приняты",
+                                contentDescription = stringResource(R.string.courses2_cd_all_taken),
                                 tint = MaterialTheme.colorScheme.onTertiary,
                                 modifier = Modifier.padding(7.dp),
                             )
@@ -494,7 +520,7 @@ private fun MainDoseCard(
             if (pendingDoses.isNotEmpty()) {
                 Spacer(Modifier.height(3.dp))
                 PillButton(
-                    text = "Я выпила таблетку",
+                    text = stringResource(R.string.courses2_mark_taken),
                     onClick = {
                         if (pendingDoses.size == 1) onMark(pendingDoses.first())
                         else onChoose()
@@ -535,7 +561,8 @@ private fun CourseRingLegend(item: CourseUi) {
             text = item.course.name,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = "${item.stats.takenDays}/${item.stats.totalDays ?: 28}",
@@ -564,7 +591,7 @@ private fun DosePickerSheet(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
-            text = "Что отметить?",
+            text = stringResource(R.string.courses2_dose_picker_title),
             style = MaterialTheme.typography.titleLarge.copy(fontFamily = Lora),
         )
         pendingDoses.forEach { pending ->
@@ -589,13 +616,18 @@ private fun DosePickerSheet(
                         style = MaterialTheme.typography.titleSmall,
                     )
                     Text(
-                        text = "Доза ${pending.dose.index + 1} · ${pending.dose.time.formatTime()} · ${pending.course.course.doseLabel}",
+                        text = stringResource(
+                            R.string.courses2_dose_short,
+                            pending.dose.index + 1,
+                            pending.dose.time.formatTime(),
+                            pending.course.course.doseLabel,
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Text(
-                    text = "Отметить",
+                    text = stringResource(R.string.calendar_mark),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -616,18 +648,25 @@ private fun CourseSummary(item: CourseUi) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = if (stats.totalDays != null) {
-                    "Выполнено ${stats.takenDays} из ${stats.totalDays}"
+                    stringResource(R.string.courses2_summary_done_of, stats.takenDays, stats.totalDays)
                 } else {
-                    "Выполнено ${stats.takenDays} в текущем блоке"
+                    stringResource(R.string.courses2_summary_done_block, stats.takenDays)
                 },
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 text = when {
-                    stats.partialDays > 0 -> "Частично: ${stats.partialDays} · пропуск: ${stats.missedDays}"
-                    stats.missedDays > 0 -> "Пропуск: ${stats.missedDays}"
-                    else -> "Пока без пропусков"
+                    stats.partialDays > 0 -> stringResource(
+                        R.string.courses2_summary_partial,
+                        stats.partialDays,
+                        stats.missedDays,
+                    )
+                    stats.missedDays > 0 -> stringResource(
+                        R.string.courses2_summary_missed,
+                        stats.missedDays,
+                    )
+                    else -> stringResource(R.string.courses2_summary_no_missed)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -647,7 +686,7 @@ private fun CourseSummary(item: CourseUi) {
 private fun TodayDoses(item: CourseUi, onToggle: (Int, Boolean) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "Сегодня",
+            text = stringResource(R.string.common_today),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -728,7 +767,11 @@ private fun CourseDayGrid(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = "Показать все ${item.days.size} дней",
+                        text = pluralStringResource(
+                            R.plurals.courses2_show_all_days,
+                            item.days.size,
+                            item.days.size,
+                        ),
                         style = MaterialTheme.typography.labelMedium,
                         color = item.course.color.color(),
                     )
@@ -827,7 +870,10 @@ private fun FullCourseGridDialog(
                         style = MaterialTheme.typography.titleLarge.copy(fontFamily = Lora),
                     )
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Закрыть")
+                        Icon(
+                            Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.courses2_cd_close),
+                        )
                     }
                 }
                 item.days.chunked(7).forEach { week ->
@@ -875,7 +921,7 @@ private fun CourseDaySheet(
         )
         if (relevant.isEmpty()) {
             Text(
-                text = "На этот день приёмов нет.",
+                text = stringResource(R.string.courses2_day_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -890,7 +936,11 @@ private fun CourseDaySheet(
                     Surface(modifier = Modifier.size(10.dp), shape = CircleShape, color = course.color.color()) {}
                     Text(course.name, style = MaterialTheme.typography.titleSmall)
                     Text(
-                        text = if (date == today) "сегодня" else if (date < today) "прошлый день" else "впереди",
+                        text = when {
+                            date == today -> stringResource(R.string.calendar2_ui_status_today)
+                            date < today -> stringResource(R.string.courses2_when_past)
+                            else -> stringResource(R.string.calendar2_ui_status_upcoming)
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -926,11 +976,19 @@ private fun CourseDaySheet(
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Доза ${index + 1} · ${time.formatTime()}",
+                                text = stringResource(
+                                    R.string.courses2_dose_line,
+                                    index + 1,
+                                    time.formatTime(),
+                                ),
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                             Text(
-                                text = if (taken) "Принято" else "Не отмечено",
+                                text = if (taken) {
+                                    stringResource(R.string.courses2_dose_taken)
+                                } else {
+                                    stringResource(R.string.courses2_dose_not_taken)
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -948,6 +1006,7 @@ private fun CourseMonthCard(
     month: YearMonth,
     courses: List<Course>,
     history: CourseHistory,
+    today: LocalDate,
     onMonthChange: (YearMonth) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -990,7 +1049,7 @@ private fun CourseMonthCard(
                     },
                     modifier = Modifier.size(32.dp),
                 ) {
-                    Icon(Icons.Rounded.ChevronLeft, contentDescription = "Предыдущий месяц")
+                    Icon(Icons.Rounded.ChevronLeft, contentDescription = stringResource(R.string.calendar_prev_month))
                 }
                 Text(
                     text = month.formatMonthYear(),
@@ -1008,7 +1067,7 @@ private fun CourseMonthCard(
                     },
                     modifier = Modifier.size(32.dp),
                 ) {
-                    Icon(Icons.Rounded.ChevronRight, contentDescription = "Следующий месяц")
+                    Icon(Icons.Rounded.ChevronRight, contentDescription = stringResource(R.string.calendar_next_month))
                 }
             }
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
@@ -1024,9 +1083,15 @@ private fun CourseMonthCard(
                         month = monthForPage(page),
                         courses = courses,
                         history = history,
+                        today = today,
                     )
                 }
             }
+            Text(
+                text = stringResource(R.string.calendar2_ui_legend_doses),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+            )
         }
     }
 }
@@ -1036,6 +1101,7 @@ private fun CourseMonthGrid(
     month: YearMonth,
     courses: List<Course>,
     history: CourseHistory,
+    today: LocalDate,
 ) {
     val first = month.atDay(1)
     val leading = first.dayOfWeek.value - DayOfWeek.MONDAY.value
@@ -1043,9 +1109,9 @@ private fun CourseMonthGrid(
     val cellCount = ((leading + days + 6) / 7) * 7
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(modifier = Modifier.fillMaxWidth()) {
-            listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс").forEach { label ->
+            weekdayShortResIds.forEach { labelRes ->
                 Text(
-                    text = label,
+                    text = stringResource(labelRes),
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelSmall,
@@ -1063,7 +1129,12 @@ private fun CourseMonthGrid(
                     val day = index - leading + 1
                     if (day in 1..days) {
                         val date = month.atDay(day)
-                        val markers = markersFor(date, courses, history)
+                        val marks = CalendarMarks.forDay(
+                            date = date,
+                            courses = courses,
+                            today = today,
+                            history = history,
+                        )
                         Box(
                             modifier = Modifier
                                 .weight(1f)
@@ -1076,11 +1147,11 @@ private fun CourseMonthGrid(
                                 Text(
                                     text = day.toString(),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (date == LocalDate.now()) MaterialTheme.colorScheme.primary
+                                    color = if (date == today) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
-                                if (markers.isNotEmpty()) {
-                                    MarkerDots(markers = markers)
+                                if (!marks.isEmpty) {
+                                    CalendarDayMarksRow(marks = marks)
                                 }
                             }
                         }
@@ -1093,64 +1164,36 @@ private fun CourseMonthGrid(
     }
 }
 
-private data class CourseMarker(val color: EventColor, val status: CourseDayStatus)
-
-private fun markersFor(date: LocalDate, courses: List<Course>, history: CourseHistory): List<CourseMarker> =
-    courses.mapNotNull { course ->
-        if (!course.isScheduled(date)) return@mapNotNull null
-        val status = CourseDayCalculator.dayState(course, date, LocalDate.now(), history).status
-        // В компактном календаре показываем только прошлое и сегодня.
-        // Будущие запланированные дни не должны выглядеть как уже отмеченные.
-        if (status == CourseDayStatus.UPCOMING ||
-            status == CourseDayStatus.BEFORE_START ||
-            status == CourseDayStatus.REST
-        ) {
-            null
-        } else {
-            CourseMarker(color = course.color, status = status)
-        }
-    }
-
 @Composable
-private fun MarkerDots(markers: List<CourseMarker>) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        markers.take(3).forEach { marker ->
-            val baseColor = marker.color.color()
-            val filled = marker.status == CourseDayStatus.TAKEN ||
-                marker.status == CourseDayStatus.TODAY_TAKEN ||
-                marker.status == CourseDayStatus.PARTIAL ||
-                marker.status == CourseDayStatus.TODAY_PARTIAL
-            val partial = marker.status == CourseDayStatus.PARTIAL ||
-                marker.status == CourseDayStatus.TODAY_PARTIAL
-            val color = if (partial) baseColor.copy(alpha = 0.62f) else baseColor
-            Surface(
-                modifier = Modifier.size(5.dp),
-                shape = CircleShape,
-                color = if (filled) color else Color.Transparent,
-                border = if (!filled) BorderStroke(1.dp, color) else null,
-            ) {}
-        }
-        if (markers.size > 3) {
-            Text(
-                text = "+${markers.size - 3}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
+private fun Course.scheduleLabel(): String = when (scheduleType) {
+    CourseScheduleType.DAILY -> stringResource(R.string.courses2_schedule_daily)
+    CourseScheduleType.WEEKDAYS -> weekdays.sortedBy { it.value }
+        .map { stringResource(it.shortLabelRes()) }
+        .joinToString(", ")
+    CourseScheduleType.EVERY_N_DAYS ->
+        stringResource(R.string.courses2_schedule_every_n, intervalDays)
+    CourseScheduleType.CYCLE ->
+        stringResource(R.string.courses2_schedule_cycle, intervalDays, restDays)
 }
 
+internal val weekdayShortResIds: List<Int> = listOf(
+    R.string.calendar2_ui_weekday_mon,
+    R.string.calendar2_ui_weekday_tue,
+    R.string.calendar2_ui_weekday_wed,
+    R.string.calendar2_ui_weekday_thu,
+    R.string.calendar2_ui_weekday_fri,
+    R.string.calendar2_ui_weekday_sat,
+    R.string.calendar2_ui_weekday_sun,
+)
 
-private fun Course.scheduleLabel(): String = when (scheduleType) {
-    CourseScheduleType.DAILY -> "каждый день"
-    CourseScheduleType.WEEKDAYS -> weekdays.sortedBy { it.value }.joinToString(", ") {
-        it.name.take(2).lowercase().replaceFirstChar(Char::uppercase)
-    }
-    CourseScheduleType.EVERY_N_DAYS -> "каждые $intervalDays дн."
-    CourseScheduleType.CYCLE -> "$intervalDays дн. / $restDays дн. отдыха"
+internal fun DayOfWeek.shortLabelRes(): Int = when (this) {
+    DayOfWeek.MONDAY -> R.string.calendar2_ui_weekday_mon
+    DayOfWeek.TUESDAY -> R.string.calendar2_ui_weekday_tue
+    DayOfWeek.WEDNESDAY -> R.string.calendar2_ui_weekday_wed
+    DayOfWeek.THURSDAY -> R.string.calendar2_ui_weekday_thu
+    DayOfWeek.FRIDAY -> R.string.calendar2_ui_weekday_fri
+    DayOfWeek.SATURDAY -> R.string.calendar2_ui_weekday_sat
+    DayOfWeek.SUNDAY -> R.string.calendar2_ui_weekday_sun
 }
 
 private const val PAGER_MONTH_COUNT = 1200

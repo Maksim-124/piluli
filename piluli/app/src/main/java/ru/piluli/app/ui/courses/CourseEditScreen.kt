@@ -54,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
@@ -62,6 +63,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.launch
 import ru.piluli.app.PiluliApplication
+import ru.piluli.app.R
 import ru.piluli.app.domain.Course
 import ru.piluli.app.domain.CourseScheduleType
 import ru.piluli.app.domain.EventColor
@@ -95,11 +97,13 @@ fun CourseEditScreen(
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showArchiveDialog by remember { mutableStateOf(false) }
     var hasHistory by remember { mutableStateOf(false) }
+    val defaultCourseName = stringResource(R.string.course_edit2_default_name)
 
     LaunchedEffect(courseId) {
         val loaded = if (courseId > 0) repository.get(courseId) else Course(
-            name = "Мой курс",
+            name = defaultCourseName,
             startEpochDay = LocalDate.now().toEpochDay(),
+            createdEpochDay = LocalDate.now().toEpochDay(),
             durationDays = 28,
             doseTimes = listOf(LocalTime.of(21, 0)),
             color = EventColor.TERRACOTTA,
@@ -112,7 +116,7 @@ fun CourseEditScreen(
     val current = course
     if (loading || current == null) {
         BotanicalBackground(modifier = Modifier.fillMaxSize()) {
-            Text("Загрузка…", modifier = Modifier.padding(24.dp))
+            Text(stringResource(R.string.course_edit2_loading), modifier = Modifier.padding(24.dp))
         }
         return
     }
@@ -133,10 +137,17 @@ fun CourseEditScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
+                        Icon(
+                            Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(R.string.common_back),
+                        )
                     }
                     Text(
-                        text = if (courseId > 0) "Курс" else "Новый курс",
+                        text = if (courseId > 0) {
+                            stringResource(R.string.course_edit2_title_edit)
+                        } else {
+                            stringResource(R.string.course_edit2_title_new)
+                        },
                         style = MaterialTheme.typography.headlineLarge.copy(fontFamily = Lora),
                     )
                 }
@@ -147,7 +158,7 @@ fun CourseEditScreen(
                     OutlinedTextField(
                         value = current.name,
                         onValueChange = { value -> update { it.copy(name = value) } },
-                        label = { Text("Название курса") },
+                        label = { Text(stringResource(R.string.course_edit2_name_label)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -158,14 +169,19 @@ fun CourseEditScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column {
-                            Text("Дата начала", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                stringResource(R.string.course_edit2_start_date),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
                             Text(
                                 current.startDate.formatDayMonth(),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        TextButton(onClick = { showStartPicker = true }) { Text("Изменить") }
+                        TextButton(onClick = { showStartPicker = true }) {
+                            Text(stringResource(R.string.course_edit2_change))
+                        }
                     }
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
                     Row(
@@ -174,9 +190,12 @@ fun CourseEditScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column {
-                            Text("Бессрочный курс", style = MaterialTheme.typography.titleSmall)
                             Text(
-                                "Например, постоянный приём",
+                                stringResource(R.string.course_edit2_indefinite),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                stringResource(R.string.course_edit2_indefinite_hint),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -195,7 +214,7 @@ fun CourseEditScreen(
                                     if (days in 1..3650) update { it.copy(durationDays = days) }
                                 }
                             },
-                            label = { Text("Количество дней") },
+                            label = { Text(stringResource(R.string.course_edit2_days_count)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
@@ -205,7 +224,10 @@ fun CourseEditScreen(
             }
 
             item {
-                SectionHeader(text = "Расписание приёма", modifier = Modifier.padding(horizontal = 4.dp))
+                SectionHeader(
+                    text = stringResource(R.string.course_edit2_schedule_section),
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
                 SectionCard {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -231,7 +253,7 @@ fun CourseEditScreen(
                                             if (day in next) next.remove(day) else next.add(day)
                                             update { it.copy(weekdays = next) }
                                         },
-                                        label = { Text(day.shortRu()) },
+                                        label = { Text(stringResource(day.shortLabelRes())) },
                                     )
                                 }
                             }
@@ -245,7 +267,7 @@ fun CourseEditScreen(
                                         if (n in 1..30) update { it.copy(intervalDays = n) }
                                     }
                                 },
-                                label = { Text("Каждые N дней") },
+                                label = { Text(stringResource(R.string.course_edit2_type_every_n)) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
@@ -261,7 +283,7 @@ fun CourseEditScreen(
                                             if (n in 1..90) update { it.copy(intervalDays = n) }
                                         }
                                     },
-                                    label = { Text("Дней приёма") },
+                                    label = { Text(stringResource(R.string.course_edit2_intake_days)) },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     singleLine = true,
                                     modifier = Modifier.weight(1f),
@@ -273,7 +295,7 @@ fun CourseEditScreen(
                                             if (n in 0..90) update { it.copy(restDays = n) }
                                         }
                                     },
-                                    label = { Text("Дней отдыха") },
+                                    label = { Text(stringResource(R.string.course_edit2_rest_days)) },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     singleLine = true,
                                     modifier = Modifier.weight(1f),
@@ -286,17 +308,27 @@ fun CourseEditScreen(
             }
 
             item {
-                SectionHeader(text = "Дозы и напоминания", modifier = Modifier.padding(horizontal = 4.dp))
+                SectionHeader(
+                    text = stringResource(R.string.course_edit2_doses_section),
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
                 SectionCard {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column {
-                            Text("Сколько приёмов в день", style = MaterialTheme.typography.titleSmall)
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 8.dp),
+                        ) {
                             Text(
-                                "Каждую дозу можно отметить отдельно",
+                                stringResource(R.string.course_edit2_doses_per_day),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                stringResource(R.string.course_edit2_doses_hint),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -311,7 +343,12 @@ fun CourseEditScreen(
                                         )
                                     }
                                 }
-                            }) { Icon(Icons.Rounded.Remove, contentDescription = "Меньше доз") }
+                            }) {
+                                Icon(
+                                    Icons.Rounded.Remove,
+                                    contentDescription = stringResource(R.string.course_edit2_cd_less_doses),
+                                )
+                            }
                             Text(current.dosesPerDay.toString(), style = MaterialTheme.typography.titleMedium)
                             IconButton(onClick = {
                                 if (current.dosesPerDay < 4) {
@@ -327,7 +364,12 @@ fun CourseEditScreen(
                                         )
                                     }
                                 }
-                            }) { Icon(Icons.Rounded.Add, contentDescription = "Больше доз") }
+                            }) {
+                                Icon(
+                                    Icons.Rounded.Add,
+                                    contentDescription = stringResource(R.string.course_edit2_cd_more_doses),
+                                )
+                            }
                         }
                     }
                     Spacer(Modifier.height(8.dp))
@@ -340,26 +382,33 @@ fun CourseEditScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Text("Доза ${index + 1}", modifier = Modifier.weight(1f))
+                            Text(
+                                stringResource(R.string.course_edit2_dose_n, index + 1),
+                                modifier = Modifier.weight(1f),
+                            )
                             Text(time.formatTime(), style = MaterialTheme.typography.titleSmall)
-                            Text("изменить", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            Text(
+                                stringResource(R.string.course_edit2_change),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
                         }
                     }
                     OutlinedTextField(
                         value = current.doseLabel,
                         onValueChange = { value -> update { it.copy(doseLabel = value) } },
-                        label = { Text("Что принимать (например, 1 таблетка)") },
+                        label = { Text(stringResource(R.string.course_edit2_dose_label_hint)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(8.dp))
                     SwitchRow(
-                        title = "Напоминать",
+                        title = stringResource(R.string.course_edit2_remind),
                         checked = current.remindersEnabled,
                         onCheckedChange = { value -> update { it.copy(remindersEnabled = value) } },
                     )
                     SwitchRow(
-                        title = "Повторять каждые 15 минут",
+                        title = stringResource(R.string.course_edit2_repeat),
                         checked = current.repeatsEnabled,
                         onCheckedChange = { value -> update { it.copy(repeatsEnabled = value) } },
                     )
@@ -367,7 +416,10 @@ fun CourseEditScreen(
             }
 
             item {
-                SectionHeader(text = "Цвет", modifier = Modifier.padding(horizontal = 4.dp))
+                SectionHeader(
+                    text = stringResource(R.string.course_edit2_color),
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
                 SectionCard {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         EventColor.entries.forEach { color ->
@@ -394,10 +446,10 @@ fun CourseEditScreen(
             }
 
             item {
-                PillButton(text = "Сохранить курс", onClick = {
+                PillButton(text = stringResource(R.string.course_edit2_save), onClick = {
                     scope.launch {
                         val toSave = current.copy(
-                            name = current.name.trim().ifBlank { "Мой курс" },
+                            name = current.name.trim().ifBlank { defaultCourseName },
                             doseTimes = current.doseTimes.take(current.dosesPerDay),
                         )
                         if (toSave.id > 0) {
@@ -414,15 +466,21 @@ fun CourseEditScreen(
                 item {
                     SectionCard {
                         TextButton(onClick = { showFinishDialog = true }) {
-                            Text("Завершить курс сегодня", color = MaterialTheme.colorScheme.tertiary)
+                            Text(
+                                stringResource(R.string.course_edit2_finish_today),
+                                color = MaterialTheme.colorScheme.tertiary,
+                            )
                         }
                         HorizontalDivider(Modifier.padding(vertical = 4.dp))
                         TextButton(onClick = { showArchiveDialog = true }) {
-                            Text("Перенести в архив")
+                            Text(stringResource(R.string.course_edit2_archive))
                         }
                         HorizontalDivider(Modifier.padding(vertical = 4.dp))
                         TextButton(onClick = { showDeleteDialog = true }) {
-                            Text("Удалить курс", color = MaterialTheme.colorScheme.tertiary)
+                            Text(
+                                stringResource(R.string.course_edit2_delete),
+                                color = MaterialTheme.colorScheme.tertiary,
+                            )
                         }
                     }
                 }
@@ -441,9 +499,13 @@ fun CourseEditScreen(
                         update { it.copy(startEpochDay = millis.utcMillisToLocalDate().toEpochDay()) }
                     }
                     showStartPicker = false
-                }) { Text("Сохранить") }
+                }) { Text(stringResource(R.string.common_save)) }
             },
-            dismissButton = { TextButton(onClick = { showStartPicker = false }) { Text("Отмена") } },
+            dismissButton = {
+                TextButton(onClick = { showStartPicker = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
         ) { DatePicker(state = state) }
     }
 
@@ -452,7 +514,7 @@ fun CourseEditScreen(
         val state = rememberTimePickerState(initialHour = time.hour, initialMinute = time.minute, is24Hour = true)
         AlertDialog(
             onDismissRequest = { doseTimeIndex = null },
-            title = { Text("Время дозы ${index + 1}") },
+            title = { Text(stringResource(R.string.course_edit2_dose_time_title, index + 1)) },
             text = { TimePicker(state = state) },
             confirmButton = {
                 TextButton(onClick = {
@@ -461,17 +523,21 @@ fun CourseEditScreen(
                     next[index] = LocalTime.of(state.hour, state.minute)
                     update { it.copy(doseTimes = next) }
                     doseTimeIndex = null
-                }) { Text("Сохранить") }
+                }) { Text(stringResource(R.string.common_save)) }
             },
-            dismissButton = { TextButton(onClick = { doseTimeIndex = null }) { Text("Отмена") } },
+            dismissButton = {
+                TextButton(onClick = { doseTimeIndex = null }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
         )
     }
 
     if (showFinishDialog) {
         AlertDialog(
             onDismissRequest = { showFinishDialog = false },
-            title = { Text("Завершить курс?") },
-            text = { Text("Курс уйдёт в архив с сегодняшним днём. История сохранится.") },
+            title = { Text(stringResource(R.string.course_edit2_finish_title)) },
+            text = { Text(stringResource(R.string.course_edit2_finish_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     scope.launch {
@@ -480,17 +546,21 @@ fun CourseEditScreen(
                         showFinishDialog = false
                         onBack()
                     }
-                }) { Text("Завершить") }
+                }) { Text(stringResource(R.string.course_edit2_finish_confirm)) }
             },
-            dismissButton = { TextButton(onClick = { showFinishDialog = false }) { Text("Отмена") } },
+            dismissButton = {
+                TextButton(onClick = { showFinishDialog = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
         )
     }
 
     if (showArchiveDialog) {
         AlertDialog(
             onDismissRequest = { showArchiveDialog = false },
-            title = { Text("В архив?") },
-            text = { Text("Курс скроется с первого экрана. Его можно вернуть из архива.") },
+            title = { Text(stringResource(R.string.course_edit2_archive_title)) },
+            text = { Text(stringResource(R.string.course_edit2_archive_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     scope.launch {
@@ -499,22 +569,26 @@ fun CourseEditScreen(
                         showArchiveDialog = false
                         onBack()
                     }
-                }) { Text("В архив") }
+                }) { Text(stringResource(R.string.course_edit2_archive_confirm)) }
             },
-            dismissButton = { TextButton(onClick = { showArchiveDialog = false }) { Text("Отмена") } },
+            dismissButton = {
+                TextButton(onClick = { showArchiveDialog = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
         )
     }
 
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
-            title = { Text("Удалить курс?") },
+            title = { Text(stringResource(R.string.course_edit2_delete_title)) },
             text = {
                 Text(
                     if (hasHistory) {
-                        "В курсе есть история. Удалить её вместе с курсом или перенести курс в архив?"
+                        stringResource(R.string.course_edit2_delete_body_history)
                     } else {
-                        "В курсе нет отметок. Удалить его без сохранения истории?"
+                        stringResource(R.string.course_edit2_delete_body_empty)
                     },
                 )
             },
@@ -523,10 +597,11 @@ fun CourseEditScreen(
                     scope.launch {
                         app.container.scheduleEngine.cancelCourse(current.id)
                         repository.delete(current.id)
+                        app.container.notificationHelper.deleteCourseChannel(current.id)
                         showDeleteDialog = false
                         onBack()
                     }
-                }) { Text("Удалить") }
+                }) { Text(stringResource(R.string.common_delete)) }
             },
             dismissButton = {
                 if (hasHistory) {
@@ -537,9 +612,11 @@ fun CourseEditScreen(
                             showDeleteDialog = false
                             onBack()
                         }
-                    }) { Text("В архив") }
+                    }) { Text(stringResource(R.string.course_edit2_archive_confirm)) }
                 } else {
-                    TextButton(onClick = { showDeleteDialog = false }) { Text("Отмена") }
+                    TextButton(onClick = { showDeleteDialog = false }) {
+                        Text(stringResource(R.string.common_cancel))
+                    }
                 }
             },
         )
@@ -558,19 +635,10 @@ private fun SwitchRow(title: String, checked: Boolean, onCheckedChange: (Boolean
     }
 }
 
+@Composable
 private fun CourseScheduleType.label(): String = when (this) {
-    CourseScheduleType.DAILY -> "Каждый день"
-    CourseScheduleType.WEEKDAYS -> "Дни недели"
-    CourseScheduleType.EVERY_N_DAYS -> "Каждые N дней"
-    CourseScheduleType.CYCLE -> "Цикл"
-}
-
-private fun DayOfWeek.shortRu(): String = when (this) {
-    DayOfWeek.MONDAY -> "Пн"
-    DayOfWeek.TUESDAY -> "Вт"
-    DayOfWeek.WEDNESDAY -> "Ср"
-    DayOfWeek.THURSDAY -> "Чт"
-    DayOfWeek.FRIDAY -> "Пт"
-    DayOfWeek.SATURDAY -> "Сб"
-    DayOfWeek.SUNDAY -> "Вс"
+    CourseScheduleType.DAILY -> stringResource(R.string.course_edit2_type_daily)
+    CourseScheduleType.WEEKDAYS -> stringResource(R.string.course_edit2_type_weekdays)
+    CourseScheduleType.EVERY_N_DAYS -> stringResource(R.string.course_edit2_type_every_n)
+    CourseScheduleType.CYCLE -> stringResource(R.string.course_edit2_type_cycle)
 }

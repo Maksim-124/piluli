@@ -4,23 +4,19 @@ import android.os.Build
 import android.os.PowerManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.piluli.app.BuildConfig
 import ru.piluli.app.R
 import ru.piluli.app.data.CourseRepository
-import ru.piluli.app.data.IntakeRepository
 import ru.piluli.app.data.SettingsRepository
-import ru.piluli.app.domain.CourseCalendar
 import ru.piluli.app.domain.UserSettings
 import ru.piluli.app.notifications.NotificationHelper
 import ru.piluli.app.notifications.ReminderScheduler
@@ -29,8 +25,6 @@ import ru.piluli.app.notifications.ScheduleEngine
 data class SettingsUiState(
     val isLoading: Boolean = true,
     val settings: UserSettings = UserSettings(),
-    val courseNumber: Int = 1,
-    val dayInCourse: Int = 1,
     val notificationsEnabled: Boolean = false,
     val exactAlarmsAllowed: Boolean = true,
     val batteryOptimizationIgnored: Boolean = true,
@@ -45,7 +39,6 @@ private data class PermissionSnapshot(
 
 class SettingsViewModel(
     private val settingsRepository: SettingsRepository,
-    private val intakeRepository: IntakeRepository,
     private val courseRepository: CourseRepository,
     private val reminderScheduler: ReminderScheduler,
     private val scheduleEngine: ScheduleEngine,
@@ -75,28 +68,6 @@ class SettingsViewModel(
     fun refresh() {
         permissions.value = readPermissions()
         refreshTrigger.update { it + 1 }
-    }
-
-    fun setReminderTime(hour: Int, minute: Int) {
-        viewModelScope.launch {
-            settingsRepository.setReminderTime(hour, minute)
-            scheduleEngine.rescheduleAll()
-        }
-    }
-
-    fun setRepeatsEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            settingsRepository.setRepeatsEnabled(enabled)
-            scheduleEngine.rescheduleAll()
-        }
-    }
-
-    fun setStartDate(date: LocalDate) {
-        viewModelScope.launch {
-            settingsRepository.setStartDate(date.toEpochDay())
-            scheduleEngine.rescheduleAll()
-            refresh()
-        }
     }
 
     fun scheduleTest() {
@@ -136,20 +107,12 @@ class SettingsViewModel(
     private fun buildState(
         settings: UserSettings,
         permissionSnapshot: PermissionSnapshot,
-    ): SettingsUiState {
-        val today = LocalDate.now()
-        val start = settings.startDate
-        val courseNumber = if (today < start) 1 else CourseCalendar.courseNumber(today, start)
-        val dayInCourse = if (today < start) 0 else CourseCalendar.dayInCourse(today, start)
-        return SettingsUiState(
-            isLoading = false,
-            settings = settings,
-            courseNumber = courseNumber,
-            dayInCourse = dayInCourse,
-            notificationsEnabled = permissionSnapshot.notificationsEnabled,
-            exactAlarmsAllowed = permissionSnapshot.exactAlarmsAllowed,
-            batteryOptimizationIgnored = permissionSnapshot.batteryOptimizationIgnored,
-            versionName = BuildConfig.VERSION_NAME,
-        )
-    }
+    ): SettingsUiState = SettingsUiState(
+        isLoading = false,
+        settings = settings,
+        notificationsEnabled = permissionSnapshot.notificationsEnabled,
+        exactAlarmsAllowed = permissionSnapshot.exactAlarmsAllowed,
+        batteryOptimizationIgnored = permissionSnapshot.batteryOptimizationIgnored,
+        versionName = BuildConfig.VERSION_NAME,
+    )
 }

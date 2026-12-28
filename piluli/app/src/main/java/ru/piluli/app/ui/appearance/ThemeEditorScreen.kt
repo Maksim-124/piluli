@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -54,6 +55,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -71,6 +73,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
@@ -81,6 +84,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.piluli.app.PiluliApplication
+import ru.piluli.app.R
 import ru.piluli.app.data.ThemeBackgroundStore
 import ru.piluli.app.domain.AppTheme
 import ru.piluli.app.domain.CustomTheme
@@ -139,7 +143,10 @@ fun ThemeEditorScreen(
             it.name == settings.activeThemeId ||
                 "preset_${it.name}" == settings.activeThemeId
         } ?: AppTheme.SAGE
-        fun freshTheme(base: CustomTheme? = null, themeName: String = "Моя тема"): CustomTheme =
+        fun freshTheme(
+            base: CustomTheme? = null,
+            themeName: String = app.getString(R.string.theme2_default_name),
+        ): CustomTheme =
             (base ?: CustomTheme(
                 id = "",
                 name = themeName,
@@ -163,7 +170,7 @@ fun ThemeEditorScreen(
                 hadPresetOverride = false
                 CustomTheme(
                     id = "preset_${preset.name}",
-                    name = preset.title(),
+                    name = app.getString(preset.titleRes()),
                     light = preset.presetThemeColors(false),
                     dark = preset.presetThemeColors(true),
                     photoBackground = preset == AppTheme.LAVENDER,
@@ -187,7 +194,7 @@ fun ThemeEditorScreen(
     val current = draft
     if (current == null) {
         BotanicalBackground(modifier = Modifier.fillMaxSize()) {
-            Text("Загрузка…", modifier = Modifier.padding(24.dp))
+            Text(stringResource(R.string.theme2_loading), modifier = Modifier.padding(24.dp))
         }
         return
     }
@@ -211,13 +218,19 @@ fun ThemeEditorScreen(
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
+                            Icon(
+                                Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = stringResource(R.string.common_back),
+                            )
                         }
                         Text(
                             text = when {
-                                preset != null -> "Настроить «${preset.title()}»"
-                                isNew -> "Новая тема"
-                                else -> "Изменить тему"
+                                preset != null -> stringResource(
+                                    R.string.theme2_edit_preset_title,
+                                    stringResource(preset.titleRes()),
+                                )
+                                isNew -> stringResource(R.string.theme2_new_title)
+                                else -> stringResource(R.string.theme2_edit)
                             },
                             style = MaterialTheme.typography.headlineLarge.copy(fontFamily = Lora),
                         )
@@ -228,12 +241,15 @@ fun ThemeEditorScreen(
                     SectionCard {
                         if (preset != null) {
                             Text(
-                                text = "Предустановленная тема «${preset.title()}»",
+                                text = stringResource(
+                                    R.string.theme2_preset_card_title,
+                                    stringResource(preset.titleRes()),
+                                ),
                                 style = MaterialTheme.typography.titleSmall,
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                text = "Изменённые цвета сохранятся для этой темы. Исходную палитру можно вернуть кнопкой сброса.",
+                                text = stringResource(R.string.theme2_preset_card_body),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -241,13 +257,13 @@ fun ThemeEditorScreen(
                             OutlinedTextField(
                                 value = name,
                                 onValueChange = { name = it },
-                                label = { Text("Название темы") },
+                                label = { Text(stringResource(R.string.theme2_name_label)) },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             Spacer(Modifier.height(10.dp))
                             Text(
-                                text = "Цвета сохраняются отдельно для светлой и тёмной версии.",
+                                text = stringResource(R.string.theme2_colors_hint),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -256,28 +272,37 @@ fun ThemeEditorScreen(
                 }
 
                 item {
-                    SectionHeader(text = "Предпросмотр", modifier = Modifier.padding(horizontal = 4.dp))
+                    SectionHeader(
+                        text = stringResource(R.string.theme2_preview),
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
                     ThemePreview(colors, current.cardAlpha)
                 }
 
                 item {
-                    SectionHeader(text = "Версия", modifier = Modifier.padding(horizontal = 4.dp))
+                    SectionHeader(
+                        text = stringResource(R.string.theme2_version),
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
                             selected = !darkMode,
                             onClick = { darkMode = false },
-                            label = { Text("Светлая") },
+                            label = { Text(stringResource(R.string.theme_mode_light)) },
                         )
                         FilterChip(
                             selected = darkMode,
                             onClick = { darkMode = true },
-                            label = { Text("Тёмная") },
+                            label = { Text(stringResource(R.string.theme_mode_dark)) },
                         )
                     }
                 }
 
                 item {
-                    SectionHeader(text = "Элементы", modifier = Modifier.padding(horizontal = 4.dp))
+                    SectionHeader(
+                        text = stringResource(R.string.theme2_elements),
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
                     SectionCard(contentPadding = PaddingValues(vertical = 4.dp)) {
                         ThemeRole.entries.forEach { role ->
                             ThemeColorRow(
@@ -291,7 +316,7 @@ fun ThemeEditorScreen(
 
                 item {
                     SectionHeader(
-                        text = "Прозрачность",
+                        text = stringResource(R.string.theme2_opacity),
                         modifier = Modifier.padding(horizontal = 4.dp),
                     )
                     SectionCard {
@@ -301,9 +326,12 @@ fun ThemeEditorScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Карточки", style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    text = "Насколько фон просвечивает через карточки",
+                                    text = stringResource(R.string.theme2_cards),
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                                Text(
+                                    text = stringResource(R.string.theme2_opacity_desc),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -323,7 +351,7 @@ fun ThemeEditorScreen(
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Text(
-                            text = "Карточки меняются сразу. Меньше — прозрачнее; на фото-фоне 75–90% обычно читается лучше. Сохранение закрепит результат.",
+                            text = stringResource(R.string.theme2_opacity_note),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -332,7 +360,7 @@ fun ThemeEditorScreen(
 
                 item {
                     SectionHeader(
-                        text = "Фон",
+                        text = stringResource(R.string.theme2_section_background),
                         modifier = Modifier.padding(horizontal = 4.dp),
                     )
                     SectionCard {
@@ -344,12 +372,15 @@ fun ThemeEditorScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Фото-фон «Лаванда»", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    text = stringResource(R.string.theme2_photo_bg),
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
                                 Text(
                                     text = if (hasCustomBackground) {
-                                        "Своё изображение используется вместо встроенного фона"
+                                        stringResource(R.string.theme2_photo_bg_custom_desc)
                                     } else {
-                                        "Использовать размытое фото с чашкой"
+                                        stringResource(R.string.theme2_photo_bg_desc)
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -364,10 +395,13 @@ fun ThemeEditorScreen(
                             )
                         }
                         Spacer(Modifier.height(14.dp))
-                        Text("Своё изображение", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            text = stringResource(R.string.theme2_custom_image),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
                         Spacer(Modifier.height(3.dp))
                         Text(
-                            text = "JPG или PNG. Приложение уменьшит изображение и сохранит копию внутри приложения.",
+                            text = stringResource(R.string.theme2_image_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -396,9 +430,9 @@ fun ThemeEditorScreen(
                 item {
                     PillButton(
                         text = when {
-                            importingBackground -> "Сохраняем изображение…"
-                            preset != null -> "Сохранить изменения"
-                            else -> "Сохранить тему"
+                            importingBackground -> stringResource(R.string.theme2_saving_image)
+                            preset != null -> stringResource(R.string.theme2_save_changes)
+                            else -> stringResource(R.string.theme2_save_theme)
                         },
                         enabled = !importingBackground,
                         onClick = {
@@ -413,15 +447,17 @@ fun ThemeEditorScreen(
                                     importingBackground = false
                                     if (imported == null) {
                                         backgroundError =
-                                        "Не удалось загрузить изображение. Попробуй другое."
+                                            app.getString(R.string.theme2_image_error)
                                         return@launch
                                     }
                                     imageName = imported
                                 }
                                 repository.saveCustomTheme(
                                     current.copy(
-                                        name = preset?.title()
-                                        ?: name.trim().ifBlank { "Моя тема" },
+                                        name = preset?.let { app.getString(it.titleRes()) }
+                                            ?: name.trim().ifBlank {
+                                                app.getString(R.string.theme2_default_name)
+                                            },
                                         backgroundImage = imageName,
                                     ),
                                 )
@@ -440,7 +476,10 @@ fun ThemeEditorScreen(
                                 modifier = Modifier.size(18.dp),
                             )
                             Spacer(Modifier.size(6.dp))
-                            Text("Сбросить к исходной", color = MaterialTheme.colorScheme.tertiary)
+                            Text(
+                                text = stringResource(R.string.theme2_reset_to_default),
+                                color = MaterialTheme.colorScheme.tertiary,
+                            )
                         }
                     }
                 } else if (preset == null && !isNew) {
@@ -452,7 +491,10 @@ fun ThemeEditorScreen(
                                 modifier = Modifier.size(18.dp),
                             )
                             Spacer(Modifier.size(6.dp))
-                            Text("Удалить тему", color = MaterialTheme.colorScheme.tertiary)
+                            Text(
+                                text = stringResource(R.string.theme2_delete),
+                                color = MaterialTheme.colorScheme.tertiary,
+                            )
                         }
                     }
                 }
@@ -464,7 +506,7 @@ fun ThemeEditorScreen(
         key(role) {
             ColorPickerDialog(
                 initial = role.value(colors).toThemeColor(),
-                title = role.title,
+                titleRes = role.titleRes,
                 savedColors = paletteColors,
                 onAddColor = { color ->
                     scope.launch {
@@ -487,14 +529,20 @@ fun ThemeEditorScreen(
         AlertDialog(
             onDismissRequest = { showDelete = false },
             title = {
-                Text(if (preset != null) "Сбросить тему?" else "Удалить тему?")
+                Text(
+                    if (preset != null) {
+                        stringResource(R.string.theme2_reset_title)
+                    } else {
+                        stringResource(R.string.theme2_delete_title)
+                    },
+                )
             },
             text = {
                 Text(
                     if (preset != null) {
-                        "«${preset.title()}» вернётся к исходным цветам."
+                        stringResource(R.string.theme2_reset_body, stringResource(preset.titleRes()))
                     } else {
-                        "Тема «${current.name}» будет удалена."
+                        stringResource(R.string.theme2_delete_body, current.name)
                     },
                 )
             },
@@ -510,24 +558,32 @@ fun ThemeEditorScreen(
                         onBack()
                     }
                 }) {
-                    Text(if (preset != null) "Сбросить" else "Удалить")
+                    Text(
+                        if (preset != null) {
+                            stringResource(R.string.settings_reset_yes)
+                        } else {
+                            stringResource(R.string.common_delete)
+                        },
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDelete = false }) { Text("Отмена") }
+                TextButton(onClick = { showDelete = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
             },
         )
     }
 }
 
-private enum class ThemeRole(val title: String) {
-    BACKGROUND("Фон"),
-    SURFACE("Карточки"),
-    PRIMARY("Основной акцент"),
-    SECONDARY("Второй акцент"),
-    TERTIARY("Третий акцент"),
-    TEXT("Текст"),
-    OUTLINE("Контуры"),
+private enum class ThemeRole(@StringRes val titleRes: Int) {
+    BACKGROUND(R.string.theme2_role_background),
+    SURFACE(R.string.theme2_role_surface),
+    PRIMARY(R.string.theme2_role_primary),
+    SECONDARY(R.string.theme2_role_secondary),
+    TERTIARY(R.string.theme2_role_tertiary),
+    TEXT(R.string.theme2_role_text),
+    OUTLINE(R.string.theme2_role_outline),
     ;
 
     fun value(colors: ThemeColors): String = when (this) {
@@ -586,13 +642,17 @@ private fun BackgroundPreview(
         if (image != null) {
             Image(
                 bitmap = image.asImageBitmap(),
-                contentDescription = "Фон темы",
+                contentDescription = stringResource(R.string.theme2_bg_cd),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
             Text(
-                text = if (hasImage) "Загрузка…" else "Изображение не выбрано",
+                text = if (hasImage) {
+                    stringResource(R.string.theme2_loading)
+                } else {
+                    stringResource(R.string.theme2_no_image)
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -604,11 +664,17 @@ private fun BackgroundPreview(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         OutlinedButton(onClick = onPick) {
-            Text(if (hasImage) "Заменить" else "Выбрать изображение")
+            Text(
+                if (hasImage) {
+                    stringResource(R.string.theme2_replace)
+                } else {
+                    stringResource(R.string.theme2_choose_image)
+                },
+            )
         }
         if (hasImage) {
             TextButton(onClick = onRemove) {
-                Text("Убрать")
+                Text(stringResource(R.string.theme2_remove))
             }
         }
     }
@@ -629,7 +695,7 @@ private fun ThemePreview(colors: ThemeColors, cardAlpha: Float) {
         border = androidx.compose.foundation.BorderStroke(1.dp, colors.outline.toThemeColor().copy(alpha = 0.4f)),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Пилюли", style = MaterialTheme.typography.titleLarge.copy(fontFamily = Lora), color = text)
+            Text(stringResource(R.string.theme2_preview_brand), style = MaterialTheme.typography.titleLarge.copy(fontFamily = Lora), color = text)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(primary, secondary, tertiary).forEach { color ->
                     Box(
@@ -646,8 +712,8 @@ private fun ThemePreview(colors: ThemeColors, cardAlpha: Float) {
                 color = surface.copy(alpha = cardAlpha.coerceIn(0.4f, 1f)),
             ) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Таблетка ждёт", style = MaterialTheme.typography.titleSmall, color = text)
-                    Text("20:05 · 1 таблетка", style = MaterialTheme.typography.bodySmall, color = text.copy(alpha = 0.65f))
+                    Text(stringResource(R.string.theme2_preview_pending), style = MaterialTheme.typography.titleSmall, color = text)
+                    Text(stringResource(R.string.theme2_preview_sample_time), style = MaterialTheme.typography.bodySmall, color = text.copy(alpha = 0.65f))
                 }
             }
         }
@@ -672,7 +738,7 @@ private fun ThemeColorRow(role: ThemeRole, color: Color, onClick: () -> Unit) {
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
         )
         Column(modifier = Modifier.weight(1f)) {
-            Text(role.title, style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(role.titleRes), style = MaterialTheme.typography.titleSmall)
             Text(color.toHexString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Icon(Icons.Rounded.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), modifier = Modifier.size(17.dp))
@@ -683,16 +749,16 @@ private fun ThemeColorRow(role: ThemeRole, color: Color, onClick: () -> Unit) {
 @Composable
 private fun ColorPickerDialog(
     initial: Color,
-    title: String,
+    @StringRes titleRes: Int,
     savedColors: List<String>,
     onAddColor: (String) -> Unit,
     onDismiss: () -> Unit,
     onConfirm: (Color) -> Unit,
 ) {
     val initialHsv = remember(initial) { colorToHsv(initial) }
-    var hue by remember { mutableStateOf(initialHsv[0]) }
-    var saturation by remember { mutableStateOf(initialHsv[1]) }
-    var value by remember { mutableStateOf(initialHsv[2]) }
+    var hue by remember { mutableFloatStateOf(initialHsv[0]) }
+    var saturation by remember { mutableFloatStateOf(initialHsv[1]) }
+    var value by remember { mutableFloatStateOf(initialHsv[2]) }
     var hex by remember { mutableStateOf(initial.toHexString()) }
     var redText by remember { mutableStateOf((initial.red * 255).roundToInt().toString()) }
     var greenText by remember { mutableStateOf((initial.green * 255).roundToInt().toString()) }
@@ -754,11 +820,11 @@ private fun ColorPickerDialog(
                     IconButton(onClick = onDismiss) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
-                            contentDescription = "Закрыть",
+                            contentDescription = stringResource(R.string.theme2_close),
                         )
                     }
                     Text(
-                        text = title,
+                        text = stringResource(titleRes),
                         style = MaterialTheme.typography.titleLarge.copy(fontFamily = Lora),
                         modifier = Modifier.weight(1f),
                     )
@@ -794,7 +860,7 @@ private fun ColorPickerDialog(
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Выбранный цвет",
+                                    text = stringResource(R.string.theme2_selected_color),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -813,7 +879,7 @@ private fun ColorPickerDialog(
 
                     item {
                         Text(
-                            text = "Насыщенность и яркость",
+                            text = stringResource(R.string.theme2_saturation_value),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -878,7 +944,7 @@ private fun ColorPickerDialog(
 
                     item {
                         Text(
-                            text = "Оттенок",
+                            text = stringResource(R.string.theme2_hue),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -973,7 +1039,7 @@ private fun ColorPickerDialog(
 
                     item {
                         Text(
-                            text = "Основные цвета",
+                            text = stringResource(R.string.theme2_basic_colors),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -1003,7 +1069,7 @@ private fun ColorPickerDialog(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "Дополнительные цвета",
+                                text = stringResource(R.string.theme2_extra_colors),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -1014,12 +1080,12 @@ private fun ColorPickerDialog(
                                     modifier = Modifier.size(17.dp),
                                 )
                                 Spacer(Modifier.size(4.dp))
-                                Text("Добавить в набор")
+                                Text(stringResource(R.string.theme2_add_to_set))
                             }
                         }
                         if (savedColors.isEmpty()) {
                             Text(
-                                text = "Здесь появятся цвета, которые ты сохранишь.",
+                                text = stringResource(R.string.theme2_saved_colors_empty),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -1051,9 +1117,9 @@ private fun ColorPickerDialog(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TextButton(onClick = onDismiss) { Text("Отмена") }
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
                     Spacer(Modifier.size(8.dp))
-                    Button(onClick = { onConfirm(color) }) { Text("Готово") }
+                    Button(onClick = { onConfirm(color) }) { Text(stringResource(R.string.theme2_done)) }
                 }
             }
         }
@@ -1123,8 +1189,9 @@ private val BASIC_PALETTE = listOf(
     "#FFB703", "#FB8500", "#E63946", "#9B5DE5", "#00BBF9", "#00F5D4", "#90BE6D", "#F9C74F",
 )
 
-private fun AppTheme.title(): String = when (this) {
-    AppTheme.SAGE -> "Шалфей"
-    AppTheme.BURGUNDY -> "Бургундия"
-    AppTheme.LAVENDER -> "Лаванда"
+@StringRes
+private fun AppTheme.titleRes(): Int = when (this) {
+    AppTheme.SAGE -> R.string.theme_sage
+    AppTheme.BURGUNDY -> R.string.theme_burgundy
+    AppTheme.LAVENDER -> R.string.theme_lavender
 }

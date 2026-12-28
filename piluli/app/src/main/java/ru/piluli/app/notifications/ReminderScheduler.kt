@@ -8,25 +8,21 @@ import android.os.Build
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.ZonedDateTime
-import kotlinx.coroutines.flow.first
 import ru.piluli.app.MainActivity
 import ru.piluli.app.data.DiagnosticLogger
-import ru.piluli.app.data.IntakeRepository
-import ru.piluli.app.data.SettingsRepository
 import ru.piluli.app.domain.DiagnosticEventType
 
+/**
+ * Старый однокурсовый планировщик 1.2.0. Новые напоминания планирует
+ * [ScheduleEngine] для каждого курса отдельно. Здесь остались только тестовое
+ * уведомление и отмена «хвостов» старого планировщика после обновления.
+ */
 class ReminderScheduler(
     context: Context,
-    private val settingsRepository: SettingsRepository,
-    private val intakeRepository: IntakeRepository,
     private val diagnosticLogger: DiagnosticLogger,
 ) {
 
     companion object {
-        const val MAX_REPEATS = 3
-        const val SNOOZE_MINUTES = 15L
-
         private const val REQUEST_DAILY = 2001
         private const val REQUEST_CATCH_UP = 2002
         private const val REQUEST_REPEAT = 2003
@@ -36,66 +32,6 @@ class ReminderScheduler(
 
     private val appContext = context.applicationContext
     private val alarmManager = appContext.getSystemService(AlarmManager::class.java)
-
-    suspend fun scheduleNext(now: ZonedDateTime = ZonedDateTime.now()) {
-        val settings = settingsRepository.settings.first()
-        if (!settings.onboardingCompleted) return
-
-        val today = now.toLocalDate()
-        if (today < settings.startDate) return
-
-        val taken = intakeRepository.isTaken(today)
-        val reminderAt = today.atTime(settings.reminderTime).atZone(now.zone)
-        val next = if (!taken && now.isBefore(reminderAt)) {
-            reminderAt
-        } else {
-            today.plusDays(1).atTime(settings.reminderTime).atZone(now.zone)
-        }
-
-        scheduleAlarm(
-            triggerAtMillis = next.toInstant().toEpochMilli(),
-            targetEpochDay = next.toLocalDate().toEpochDay(),
-            repeatIndex = 0,
-            requestCode = REQUEST_DAILY,
-            isTest = false,
-        )
-    }
-
-    /**
-     * После перезагрузки/смены времени: восстанавливаем ежедневный будильник и,
-     * если сегодняшнее время уже прошло без отметки, напоминаем в ближайшую минуту.
-     */
-    suspend fun scheduleAfterBoot(now: ZonedDateTime = ZonedDateTime.now()) {
-        scheduleNext(now)
-
-        val settings = settingsRepository.settings.first()
-        if (!settings.onboardingCompleted) return
-
-        val today = now.toLocalDate()
-        if (today < settings.startDate) return
-        if (intakeRepository.isTaken(today)) return
-
-        val reminderAt = today.atTime(settings.reminderTime).atZone(now.zone)
-        if (!now.isBefore(reminderAt)) {
-            scheduleAlarm(
-                triggerAtMillis = now.plusMinutes(1).toInstant().toEpochMilli(),
-                targetEpochDay = today.toEpochDay(),
-                repeatIndex = 0,
-                requestCode = REQUEST_CATCH_UP,
-                isTest = false,
-            )
-        }
-    }
-
-    fun scheduleSnooze(targetEpochDay: Long, currentRepeatIndex: Int) {
-        scheduleAlarm(
-            triggerAtMillis = System.currentTimeMillis() + SNOOZE_MINUTES * 60_000L,
-            targetEpochDay = targetEpochDay,
-            repeatIndex = currentRepeatIndex + 1,
-            requestCode = REQUEST_REPEAT,
-            isTest = false,
-        )
-    }
 
     fun scheduleTest(delayMillis: Long = 8_000L) {
         scheduleAlarm(

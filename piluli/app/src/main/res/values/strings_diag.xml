@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Diagnostics: text report and clipboard label -->
+    <string name="diag2_report_title">Piluli: диагностика напоминаний</string>
+    <string name="diag2_report_device">Устройство: %1$s</string>
+    <string name="diag2_report_android">Android: %1$s</string>
+    <string name="diag2_report_notifications">Уведомления: %1$s</string>
+    <string name="diag2_report_channel">Канал: importance=%1$d</string>
+    <string name="diag2_report_exact">Точные будильники: %1$s</string>
+    <string name="diag2_report_battery">Энергосбережение: %1$s</string>
+    <string name="diag2_report_animation">Масштаб анимаций: %1$s</string>
+    <string name="diag2_report_events">События:</string>
+    <string name="diag2_report_allowed">разрешено</string>
+    <string name="diag2_report_denied">НЕ разрешено</string>
+    <string name="diag2_report_not_required">не требуется</string>
+    <string name="diag2_report_disabled">выключены</string>
+    <string name="diag2_report_battery_ok">без ограничений</string>
+    <string name="diag2_report_battery_restricted">ограничено</string>
+
+    <string name="diag2_clip_label">Piluli: диагностика</string>
+</resources>

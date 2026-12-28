@@ -98,6 +98,37 @@ class NotificationHelper(private val context: Context) {
             .createNotificationChannel(channel)
     }
 
+    fun courseChannelId(courseId: Long): String = "pill_reminder_course_$courseId"
+
+    fun createCourseChannel(course: ru.piluli.app.domain.Course) {
+        val channel = NotificationChannel(
+            courseChannelId(course.id),
+            context.getString(R.string.notif_course_channel_name, course.name),
+            NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            description = context.getString(
+                R.string.notif_course_channel_description,
+                course.name,
+            )
+            enableVibration(true)
+            setShowBadge(true)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            setSound(
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                    .build(),
+            )
+        }
+        context.getSystemService(NotificationManager::class.java)
+            .createNotificationChannel(channel)
+    }
+
+    fun deleteCourseChannel(courseId: Long) {
+        context.getSystemService(NotificationManager::class.java)
+            .deleteNotificationChannel(courseChannelId(courseId))
+    }
+
     fun canPostNotifications(): Boolean {
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
                 context,
@@ -200,6 +231,7 @@ class NotificationHelper(private val context: Context) {
         repeatIndex: Int,
     ): Boolean {
         if (!canPostNotifications()) return false
+        createCourseChannel(course)
         val notificationId = courseNotificationId(course.id, doseIndex)
         val takenIntent = Intent(context, CourseActionReceiver::class.java).apply {
             action = ACTION_COURSE_TAKEN
@@ -236,7 +268,7 @@ class NotificationHelper(private val context: Context) {
             course.name,
             course.doseLabel,
         )
-        val builder = baseBuilder(title, text, CHANNEL_ID)
+        val builder = baseBuilder(title, text, courseChannelId(course.id))
             .setSubText(course.name)
             .addAction(
                 R.drawable.ic_action_check,

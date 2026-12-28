@@ -10,7 +10,6 @@ import kotlinx.coroutines.runBlocking
 import ru.piluli.app.data.CourseRepository
 import ru.piluli.app.data.DiagnosticLogger
 import ru.piluli.app.data.DiagnosticsRepository
-import ru.piluli.app.data.IntakeRepository
 import ru.piluli.app.data.LegacyCourseMigrator
 import ru.piluli.app.data.SettingsRepository
 import ru.piluli.app.data.TaskRepository
@@ -45,7 +44,6 @@ class AppContainer(context: Context) {
     val updateRepository = UpdateRepository()
     val courseRepository = CourseRepository(database.courseDao())
     val taskRepository = TaskRepository(database.taskDao())
-    val intakeRepository = IntakeRepository(database.intakeDao())
 
     init {
         runBlocking(Dispatchers.IO) {
@@ -61,8 +59,6 @@ class AppContainer(context: Context) {
     val notificationHelper = NotificationHelper(appContext)
     val reminderScheduler = ReminderScheduler(
         context = appContext,
-        settingsRepository = settingsRepository,
-        intakeRepository = intakeRepository,
         diagnosticLogger = diagnosticLogger,
     )
     val scheduleEngine = ScheduleEngine(

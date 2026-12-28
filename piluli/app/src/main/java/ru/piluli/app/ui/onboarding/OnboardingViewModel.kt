@@ -3,6 +3,7 @@ package ru.piluli.app.ui.onboarding
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.time.LocalDate
+import java.time.LocalTime
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -12,7 +13,6 @@ import kotlinx.coroutines.withContext
 import ru.piluli.app.data.CourseRepository
 import ru.piluli.app.data.SettingsRepository
 import ru.piluli.app.notifications.NotificationHelper
-import ru.piluli.app.notifications.ReminderScheduler
 import ru.piluli.app.notifications.ScheduleEngine
 
 data class OnboardingUiState(
@@ -32,7 +32,6 @@ data class OnboardingUiState(
 class OnboardingViewModel(
     private val settingsRepository: SettingsRepository,
     private val courseRepository: CourseRepository,
-    private val reminderScheduler: ReminderScheduler,
     private val scheduleEngine: ScheduleEngine,
     private val notificationHelper: NotificationHelper,
     private val exactAlarmsAllowedProvider: () -> Boolean = { true },
@@ -80,10 +79,14 @@ class OnboardingViewModel(
             withContext(NonCancellable) {
                 settingsRepository.completeOnboarding(
                     startEpochDay = state.startDate.toEpochDay(),
-                    reminderHour = state.reminderHour,
-                    reminderMinute = state.reminderMinute,
                 )
-                courseRepository.ensureDefaultCourse(settingsRepository.current())
+                courseRepository.ensureDefaultCourse(
+                    settings = settingsRepository.current(),
+                    doseTime = LocalTime.of(state.reminderHour, state.reminderMinute),
+                )
+                // Курс уже создан онбордингом: мигратор не должен повторно
+                // создавать «Мой курс», если пользователь удалит все курсы.
+                settingsRepository.markCoursesMigrated()
                 scheduleEngine.rescheduleAll()
             }
         }
@@ -101,8 +104,6 @@ class OnboardingViewModel(
             withContext(NonCancellable) {
                 settingsRepository.completeOnboarding(
                     startEpochDay = LocalDate.now().toEpochDay(),
-                    reminderHour = state.reminderHour,
-                    reminderMinute = state.reminderMinute,
                 )
                 // Не даём мигратору создать «Мой курс» после пропуска.
                 settingsRepository.markCoursesMigrated()

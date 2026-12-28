@@ -47,11 +47,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.launch
 import ru.piluli.app.PiluliApplication
+import ru.piluli.app.R
 import ru.piluli.app.domain.EventColor
 import ru.piluli.app.domain.Task
 import ru.piluli.app.domain.TaskReminder
@@ -98,7 +100,7 @@ fun TaskEditScreen(
     val current = task
     if (loading || current == null) {
         BotanicalBackground(modifier = Modifier.fillMaxSize()) {
-            Text("Загрузка…", modifier = Modifier.padding(24.dp))
+            Text(stringResource(R.string.task_edit2_loading), modifier = Modifier.padding(24.dp))
         }
         return
     }
@@ -126,10 +128,17 @@ fun TaskEditScreen(
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
+                        Icon(
+                            Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(R.string.common_back),
+                        )
                     }
                     Text(
-                        text = if (taskId > 0) "Задача" else "Новая задача",
+                        text = if (taskId > 0) {
+                            stringResource(R.string.task_edit2_title_edit)
+                        } else {
+                            stringResource(R.string.task_edit2_title_new)
+                        },
                         style = MaterialTheme.typography.headlineLarge.copy(fontFamily = Lora),
                     )
                 }
@@ -140,7 +149,7 @@ fun TaskEditScreen(
                     OutlinedTextField(
                         value = current.title,
                         onValueChange = { value -> update { it.copy(title = value) } },
-                        label = { Text("Название") },
+                        label = { Text(stringResource(R.string.task_edit2_title_label)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -148,7 +157,7 @@ fun TaskEditScreen(
                     OutlinedTextField(
                         value = current.description,
                         onValueChange = { value -> update { it.copy(description = value) } },
-                        label = { Text("Описание") },
+                        label = { Text(stringResource(R.string.task_edit2_desc_label)) },
                         minLines = 2,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -156,7 +165,10 @@ fun TaskEditScreen(
             }
 
             item {
-                SectionHeader(text = "Когда", modifier = Modifier.padding(horizontal = 4.dp))
+                SectionHeader(
+                    text = stringResource(R.string.task_edit2_when),
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
                 SectionCard {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -164,14 +176,19 @@ fun TaskEditScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column {
-                            Text("Дата", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                stringResource(R.string.task_edit2_date),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
                             Text(
                                 current.date.formatDayMonth(),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        TextButton(onClick = { showDatePicker = true }) { Text("Изменить") }
+                        TextButton(onClick = { showDatePicker = true }) {
+                            Text(stringResource(R.string.task_edit2_change))
+                        }
                     }
                     HorizontalDivider(Modifier.padding(vertical = 6.dp))
                     Row(
@@ -180,9 +197,12 @@ fun TaskEditScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column {
-                            Text("Время", style = MaterialTheme.typography.titleSmall)
                             Text(
-                                current.time?.formatTime() ?: "весь день",
+                                stringResource(R.string.task_edit2_time),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                current.time?.formatTime() ?: stringResource(R.string.tasks2_all_day),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -201,7 +221,9 @@ fun TaskEditScreen(
                                 },
                             )
                             if (current.timeMinutes != null) {
-                                TextButton(onClick = { showTimePicker = true }) { Text("Время") }
+                                TextButton(onClick = { showTimePicker = true }) {
+                                    Text(stringResource(R.string.task_edit2_time))
+                                }
                             }
                         }
                     }
@@ -209,11 +231,14 @@ fun TaskEditScreen(
             }
 
             item {
-                SectionHeader(text = "Напоминания", modifier = Modifier.padding(horizontal = 4.dp))
+                SectionHeader(
+                    text = stringResource(R.string.task_edit2_reminders),
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
                 SectionCard {
                     if (current.reminders.isEmpty()) {
                         Text(
-                            text = "Пока нет напоминаний. Добавь столько, сколько удобно.",
+                            text = stringResource(R.string.task_edit2_reminders_empty),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -239,7 +264,7 @@ fun TaskEditScreen(
                                         )
                                         if (reminder.dateTime.isBefore(java.time.LocalDateTime.now())) {
                                             Text(
-                                                text = "прошло",
+                                                text = stringResource(R.string.task_edit2_past),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.error,
                                             )
@@ -247,10 +272,10 @@ fun TaskEditScreen(
                                     }
                                 }
                                 TextButton(onClick = { reminderDateIndex = index }) {
-                                    Text("Дата")
+                                    Text(stringResource(R.string.task_edit2_date))
                                 }
                                 TextButton(onClick = { reminderTimeIndex = index }) {
-                                    Text("Время")
+                                    Text(stringResource(R.string.task_edit2_time))
                                 }
                                 IconButton(onClick = {
                                     update {
@@ -263,7 +288,7 @@ fun TaskEditScreen(
                                 }) {
                                     Icon(
                                         imageVector = Icons.Rounded.Delete,
-                                        contentDescription = "Удалить напоминание",
+                                        contentDescription = stringResource(R.string.task_edit2_cd_delete_reminder),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(18.dp),
                                     )
@@ -279,7 +304,7 @@ fun TaskEditScreen(
                     }
                     Spacer(Modifier.height(10.dp))
                     OutlinedPillButton(
-                        text = "Добавить напоминание",
+                        text = stringResource(R.string.task_edit2_add_reminder),
                         onClick = {
                             update {
                                 it.copy(
@@ -293,7 +318,7 @@ fun TaskEditScreen(
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "Каждое напоминание — отдельные дата и время. Количество не ограничено.",
+                        text = stringResource(R.string.task_edit2_reminders_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -301,7 +326,10 @@ fun TaskEditScreen(
             }
 
             item {
-                SectionHeader(text = "Цвет", modifier = Modifier.padding(horizontal = 4.dp))
+                SectionHeader(
+                    text = stringResource(R.string.task_edit2_color),
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
                 SectionCard {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -331,7 +359,7 @@ fun TaskEditScreen(
             }
 
             item {
-                PillButton(text = "Сохранить задачу", onClick = {
+                PillButton(text = stringResource(R.string.task_edit2_save), onClick = {
                     if (current.title.isBlank()) return@PillButton
                     scope.launch {
                         val toSave = current.copy(
@@ -357,7 +385,10 @@ fun TaskEditScreen(
                 item {
                     SectionCard {
                         TextButton(onClick = { showDeleteDialog = true }) {
-                            Text("Удалить задачу", color = MaterialTheme.colorScheme.tertiary)
+                            Text(
+                                stringResource(R.string.task_edit2_delete),
+                                color = MaterialTheme.colorScheme.tertiary,
+                            )
                         }
                     }
                 }
@@ -375,9 +406,13 @@ fun TaskEditScreen(
                         update { it.copy(dateEpochDay = millis.utcMillisToLocalDate().toEpochDay()) }
                     }
                     showDatePicker = false
-                }) { Text("Сохранить") }
+                }) { Text(stringResource(R.string.common_save)) }
             },
-            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("Отмена") } },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
         ) { DatePicker(state = state) }
     }
 
@@ -386,15 +421,19 @@ fun TaskEditScreen(
         val state = rememberTimePickerState(initialHour = time.hour, initialMinute = time.minute, is24Hour = true)
         AlertDialog(
             onDismissRequest = { showTimePicker = false },
-            title = { Text("Время задачи") },
+            title = { Text(stringResource(R.string.task_edit2_time_title)) },
             text = { TimePicker(state = state) },
             confirmButton = {
                 TextButton(onClick = {
                     update { it.copy(timeMinutes = state.hour * 60 + state.minute) }
                     showTimePicker = false
-                }) { Text("Сохранить") }
+                }) { Text(stringResource(R.string.common_save)) }
             },
-            dismissButton = { TextButton(onClick = { showTimePicker = false }) { Text("Отмена") } },
+            dismissButton = {
+                TextButton(onClick = { showTimePicker = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
         )
     }
 
@@ -433,8 +472,8 @@ fun TaskEditScreen(
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
-            title = { Text("Удалить задачу?") },
-            text = { Text("Задача исчезнет из списка и календаря.") },
+            title = { Text(stringResource(R.string.task_edit2_delete_title)) },
+            text = { Text(stringResource(R.string.task_edit2_delete_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     scope.launch {
@@ -443,9 +482,13 @@ fun TaskEditScreen(
                         showDeleteDialog = false
                         onBack()
                     }
-                }) { Text("Удалить") }
+                }) { Text(stringResource(R.string.common_delete)) }
             },
-            dismissButton = { TextButton(onClick = { showDeleteDialog = false }) { Text("Отмена") } },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
         )
     }
 }
@@ -466,10 +509,10 @@ private fun ReminderDatePickerDialog(
                 state.selectedDateMillis?.let { millis ->
                     onConfirm(millis.utcMillisToLocalDate())
                 }
-            }) { Text("Сохранить") }
+            }) { Text(stringResource(R.string.common_save)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Отмена") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
         },
     ) { DatePicker(state = state) }
 }
@@ -488,15 +531,15 @@ private fun ReminderTimePickerDialog(
     )
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Время напоминания") },
+        title = { Text(stringResource(R.string.task_edit2_reminder_time_title)) },
         text = { TimePicker(state = state) },
         confirmButton = {
             TextButton(onClick = {
                 onConfirm(LocalTime.of(state.hour, state.minute))
-            }) { Text("Сохранить") }
+            }) { Text(stringResource(R.string.common_save)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Отмена") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
         },
     )
 }

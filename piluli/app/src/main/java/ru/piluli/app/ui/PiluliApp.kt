@@ -202,14 +202,14 @@ private fun PiluliBottomBar(
                 selected = currentRoute == ROUTE_COURSES,
                 onClick = { onNavigate(ROUTE_COURSES) },
                 icon = { Icon(Icons.Rounded.Medication, contentDescription = null) },
-                label = { Text("Курсы") },
+                label = { Text(stringResource(R.string.nav2_courses)) },
                 colors = piluliNavigationColors(),
             )
             NavigationBarItem(
                 selected = currentRoute == ROUTE_TASKS,
                 onClick = { onNavigate(ROUTE_TASKS) },
                 icon = { Icon(Icons.Rounded.TaskAlt, contentDescription = null) },
-                label = { Text("Задачи") },
+                label = { Text(stringResource(R.string.nav2_tasks)) },
                 colors = piluliNavigationColors(),
             )
             NavigationBarItem(

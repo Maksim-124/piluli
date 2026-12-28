@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Diagnostics: text report and clipboard label -->
+    <string name="diag2_report_title">Piluli: reminder diagnostics</string>
+    <string name="diag2_report_device">Device: %1$s</string>
+    <string name="diag2_report_android">Android: %1$s</string>
+    <string name="diag2_report_notifications">Notifications: %1$s</string>
+    <string name="diag2_report_channel">Channel: importance=%1$d</string>
+    <string name="diag2_report_exact">Exact alarms: %1$s</string>
+    <string name="diag2_report_battery">Battery optimization: %1$s</string>
+    <string name="diag2_report_animation">Animation scale: %1$s</string>
+    <string name="diag2_report_events">Events:</string>
+    <string name="diag2_report_allowed">allowed</string>
+    <string name="diag2_report_denied">NOT allowed</string>
+    <string name="diag2_report_not_required">not required</string>
+    <string name="diag2_report_disabled">off</string>
+    <string name="diag2_report_battery_ok">unrestricted</string>
+    <string name="diag2_report_battery_restricted">restricted</string>
+
+    <string name="diag2_clip_label">Piluli: diagnostics</string>
+</resources>

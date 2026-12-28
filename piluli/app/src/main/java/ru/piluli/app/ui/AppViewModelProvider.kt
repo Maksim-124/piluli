@@ -9,7 +9,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import ru.piluli.app.PiluliApplication
 import ru.piluli.app.ui.appearance.AppearanceViewModel
-import ru.piluli.app.ui.calendar.CalendarViewModel
 import ru.piluli.app.ui.calendar2.CalendarV2ViewModel
 import ru.piluli.app.ui.courses.CoursesViewModel
 import ru.piluli.app.ui.tasks.TasksViewModel
@@ -17,30 +16,11 @@ import ru.piluli.app.ui.archive.ArchiveViewModel
 import ru.piluli.app.ui.diagnostics.DiagnosticsViewModel
 import ru.piluli.app.ui.onboarding.OnboardingViewModel
 import ru.piluli.app.ui.settings.SettingsViewModel
-import ru.piluli.app.ui.today.TodayViewModel
 import ru.piluli.app.ui.updates.UpdatesViewModel
 
 object AppViewModelProvider {
 
     val Factory = viewModelFactory {
-        initializer {
-            val app = piluliApplication()
-            TodayViewModel(
-                settingsRepository = app.container.settingsRepository,
-                intakeRepository = app.container.intakeRepository,
-                reminderScheduler = app.container.reminderScheduler,
-                notificationHelper = app.container.notificationHelper,
-            )
-        }
-        initializer {
-            val app = piluliApplication()
-            CalendarViewModel(
-                settingsRepository = app.container.settingsRepository,
-                intakeRepository = app.container.intakeRepository,
-                reminderScheduler = app.container.reminderScheduler,
-                notificationHelper = app.container.notificationHelper,
-            )
-        }
         initializer {
             val app = piluliApplication()
             CoursesViewModel(
@@ -69,13 +49,13 @@ object AppViewModelProvider {
                 courseRepository = app.container.courseRepository,
                 taskRepository = app.container.taskRepository,
                 scheduleEngine = app.container.scheduleEngine,
+                notificationHelper = app.container.notificationHelper,
             )
         }
         initializer {
             val app = piluliApplication()
             SettingsViewModel(
                 settingsRepository = app.container.settingsRepository,
-                intakeRepository = app.container.intakeRepository,
                 courseRepository = app.container.courseRepository,
                 reminderScheduler = app.container.reminderScheduler,
                 scheduleEngine = app.container.scheduleEngine,
@@ -89,7 +69,6 @@ object AppViewModelProvider {
             val app = piluliApplication()
             DiagnosticsViewModel(
                 application = app,
-                settingsRepository = app.container.settingsRepository,
                 diagnosticsRepository = app.container.diagnosticsRepository,
                 reminderScheduler = app.container.reminderScheduler,
                 notificationHelper = app.container.notificationHelper,
@@ -113,7 +92,6 @@ object AppViewModelProvider {
             OnboardingViewModel(
                 settingsRepository = app.container.settingsRepository,
                 courseRepository = app.container.courseRepository,
-                reminderScheduler = app.container.reminderScheduler,
                 scheduleEngine = app.container.scheduleEngine,
                 notificationHelper = app.container.notificationHelper,
                 exactAlarmsAllowedProvider = {

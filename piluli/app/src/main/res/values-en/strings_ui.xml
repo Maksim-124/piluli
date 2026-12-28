@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bottom navigation -->
+    <string name="nav2_courses">Courses</string>
+    <string name="nav2_tasks">Tasks</string>
+
+    <!-- Courses screen -->
+    <string name="courses2_loading">Loading courses…</string>
+    <string name="courses2_add">Add course</string>
+    <string name="courses2_empty_title">No courses yet</string>
+    <string name="courses2_empty_body">Add your first course: name, dates and a convenient schedule. The add button is below the calendar.</string>
+    <string name="courses2_finished">Finished</string>
+    <string name="courses2_indefinite">Ongoing course</string>
+    <string name="courses2_day_of">Day %1$d of %2$d</string>
+    <string name="courses2_cd_edit">Edit course</string>
+    <string name="courses2_cd_collapse">Collapse</string>
+    <string name="courses2_cd_expand">Expand</string>
+    <string name="courses2_cd_close">Close</string>
+    <string name="courses2_cd_all_taken">All doses taken</string>
+    <string name="courses2_waiting_title">A pill is waiting</string>
+    <string name="courses2_done_today_title">Done for today</string>
+    <string name="courses2_no_intake_today">No intake today</string>
+    <string name="courses2_main_body_one">%1$s · dose %2$d at %3$s</string>
+    <string name="courses2_main_body_many">Left to mark: %1$d · courses: %2$d</string>
+    <string name="courses2_all_doses_done">All doses for today are marked.</string>
+    <string name="courses2_nothing_today">No intakes today.</string>
+    <string name="courses2_mark_taken">I took the pill</string>
+    <string name="courses2_summary_done_of">Done %1$d of %2$d</string>
+    <string name="courses2_summary_done_block">%1$d done in the current block</string>
+    <string name="courses2_summary_partial">Partial: %1$d · missed: %2$d</string>
+    <string name="courses2_summary_missed">Missed: %1$d</string>
+    <string name="courses2_summary_no_missed">No missed days yet</string>
+    <string name="courses2_schedule_daily">every day</string>
+    <string name="courses2_schedule_every_n">every %1$d days</string>
+    <string name="courses2_schedule_cycle">%1$d days / %2$d days off</string>
+    <string name="courses2_dose_picker_title">What to mark?</string>
+    <string name="courses2_dose_short">Dose %1$d · %2$s · %3$s</string>
+    <string name="courses2_day_empty">No intakes on this day.</string>
+    <string name="courses2_when_past">past day</string>
+    <string name="courses2_dose_line">Dose %1$d · %2$s</string>
+    <string name="courses2_dose_taken">Taken</string>
+    <string name="courses2_dose_not_taken">Not marked</string>
+
+    <plurals name="courses2_show_all_days">
+        <item quantity="one">Show all %1$d day</item>
+        <item quantity="other">Show all %1$d days</item>
+    </plurals>
+
+    <!-- Course editor -->
+    <string name="course_edit2_loading">Loading…</string>
+    <string name="course_edit2_title_edit">Course</string>
+    <string name="course_edit2_title_new">New course</string>
+    <string name="course_edit2_default_name">My course</string>
+    <string name="course_edit2_name_label">Course name</string>
+    <string name="course_edit2_start_date">Start date</string>
+    <string name="course_edit2_change">Change</string>
+    <string name="course_edit2_indefinite">Ongoing course</string>
+    <string name="course_edit2_indefinite_hint">For example, continuous intake</string>
+    <string name="course_edit2_days_count">Number of days</string>
+    <string name="course_edit2_schedule_section">Intake schedule</string>
+    <string name="course_edit2_type_daily">Every day</string>
+    <string name="course_edit2_type_weekdays">Days of week</string>
+    <string name="course_edit2_type_every_n">Every N days</string>
+    <string name="course_edit2_type_cycle">Cycle</string>
+    <string name="course_edit2_intake_days">Intake days</string>
+    <string name="course_edit2_rest_days">Rest days</string>
+    <string name="course_edit2_doses_section">Doses and reminders</string>
+    <string name="course_edit2_doses_per_day">Doses per day</string>
+    <string name="course_edit2_doses_hint">Each dose can be marked separately</string>
+    <string name="course_edit2_cd_less_doses">Fewer doses</string>
+    <string name="course_edit2_cd_more_doses">More doses</string>
+    <string name="course_edit2_dose_n">Dose %1$d</string>
+    <string name="course_edit2_dose_label_hint">What to take (e.g. 1 pill)</string>
+    <string name="course_edit2_remind">Remind</string>
+    <string name="course_edit2_repeat">Repeat every 15 minutes</string>
+    <string name="course_edit2_color">Color</string>
+    <string name="course_edit2_save">Save course</string>
+    <string name="course_edit2_finish_today">Finish course today</string>
+    <string name="course_edit2_archive">Move to archive</string>
+    <string name="course_edit2_delete">Delete course</string>
+    <string name="course_edit2_dose_time_title">Dose %1$d time</string>
+    <string name="course_edit2_finish_title">Finish the course?</string>
+    <string name="course_edit2_finish_body">The course moves to the archive with today\'s day. History is kept.</string>
+    <string name="course_edit2_finish_confirm">Finish</string>
+    <string name="course_edit2_archive_title">Move to archive?</string>
+    <string name="course_edit2_archive_body">The course will be hidden from the first screen. You can bring it back from the archive.</string>
+    <string name="course_edit2_archive_confirm">Archive</string>
+    <string name="course_edit2_delete_title">Delete course?</string>
+    <string name="course_edit2_delete_body_history">This course has history. Delete it together with the course, or move the course to the archive?</string>
+    <string name="course_edit2_delete_body_empty">This course has no marks. Delete it without keeping history?</string>
+
+    <!-- Tasks screen -->
+    <string name="tasks2_loading">Loading tasks…</string>
+    <string name="tasks2_empty_title">No tasks yet</string>
+    <string name="tasks2_empty_body">Add a reminder about something important for a specific day.</string>
+    <string name="tasks2_add">Add task</string>
+    <string name="tasks2_complete_title">Complete the task?</string>
+    <string name="tasks2_complete">Complete</string>
+    <string name="tasks2_cd_complete">Completed</string>
+    <string name="tasks2_all_day">all day</string>
+    <string name="tasks2_cd_has_reminder">Has a reminder</string>
+    <string name="tasks2_cd_edit">Edit task</string>
+    <string name="tasks2_no_description">No description</string>
+    <string name="tasks2_no_reminders">No reminders</string>
+    <string name="tasks2_reminders_summary">Reminders: %1$s</string>
+
+    <!-- Task editor -->
+    <string name="task_edit2_loading">Loading…</string>
+    <string name="task_edit2_title_edit">Task</string>
+    <string name="task_edit2_title_new">New task</string>
+    <string name="task_edit2_title_label">Name</string>
+    <string name="task_edit2_desc_label">Description</string>
+    <string name="task_edit2_when">When</string>
+    <string name="task_edit2_date">Date</string>
+    <string name="task_edit2_time">Time</string>
+    <string name="task_edit2_change">Change</string>
+    <string name="task_edit2_reminders">Reminders</string>
+    <string name="task_edit2_reminders_empty">No reminders yet. Add as many as you like.</string>
+    <string name="task_edit2_past">past</string>
+    <string name="task_edit2_cd_delete_reminder">Delete reminder</string>
+    <string name="task_edit2_add_reminder">Add reminder</string>
+    <string name="task_edit2_reminders_hint">Each reminder has its own date and time. The number is unlimited.</string>
+    <string name="task_edit2_color">Color</string>
+    <string name="task_edit2_save">Save task</string>
+    <string name="task_edit2_delete">Delete task</string>
+    <string name="task_edit2_time_title">Task time</string>
+    <string name="task_edit2_delete_title">Delete task?</string>
+    <string name="task_edit2_delete_body">The task will disappear from the list and the calendar.</string>
+    <string name="task_edit2_reminder_time_title">Reminder time</string>
+
+    <!-- Calendar -->
+    <string name="calendar2_ui_legend_hint">● — taken · ○ — scheduled and not taken · ▪ — task. Colour matches the course or task.</string>
+    <string name="calendar2_ui_legend_doses">● — taken · ○ — scheduled</string>
+    <string name="calendar2_ui_empty_day">Nothing is planned for this day.</string>
+    <string name="calendar2_ui_dose_line">Dose %1$d · %2$s · %3$s</string>
+    <string name="calendar2_ui_open">Open</string>
+    <string name="calendar2_ui_done">Done</string>
+    <string name="calendar2_ui_status_taken">taken</string>
+    <string name="calendar2_ui_status_partial">partial</string>
+    <string name="calendar2_ui_status_missed">missed</string>
+    <string name="calendar2_ui_status_today">today</string>
+    <string name="calendar2_ui_status_upcoming">upcoming</string>
+    <string name="calendar2_ui_status_rest">rest</string>
+    <string name="calendar2_ui_status_before">not started</string>
+    <string name="calendar2_ui_weekday_mon">Mon</string>
+    <string name="calendar2_ui_weekday_tue">Tue</string>
+    <string name="calendar2_ui_weekday_wed">Wed</string>
+    <string name="calendar2_ui_weekday_thu">Thu</string>
+    <string name="calendar2_ui_weekday_fri">Fri</string>
+    <string name="calendar2_ui_weekday_sat">Sat</string>
+    <string name="calendar2_ui_weekday_sun">Sun</string>
+
+    <!-- Archive -->
+    <string name="archive2_title">Archive</string>
+    <string name="archive2_courses_section">Finished courses</string>
+    <string name="archive2_course_meta">Finished · %1$s</string>
+    <string name="archive2_cd_restore">Restore from archive</string>
+    <string name="archive2_tasks_section">Completed tasks</string>
+    <string name="archive2_empty_title">The archive is empty</string>
+    <string name="archive2_empty_body">Finished courses and completed tasks appear here.</string>
+    <string name="archive2_delete_course_body">The history of course “%1$s” will be deleted forever.</string>
+    <string name="archive2_delete_task_body">Task “%1$s” will be deleted from the archive.</string>
+</resources>

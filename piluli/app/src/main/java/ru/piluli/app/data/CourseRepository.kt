@@ -1,6 +1,7 @@
 package ru.piluli.app.data
 
 import java.time.LocalDate
+import java.time.LocalTime
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -27,6 +28,10 @@ class CourseRepository(private val dao: CourseDao) {
     }
 
     val archivedCourses: Flow<List<Course>> = dao.observeArchived().map { list ->
+        list.map(CourseEntity::toDomain)
+    }
+
+    val allCourses: Flow<List<Course>> = dao.observeAll().map { list ->
         list.map(CourseEntity::toDomain)
     }
 
@@ -183,15 +188,18 @@ class CourseRepository(private val dao: CourseDao) {
         settings: UserSettings,
         name: String = "Мой курс",
         color: EventColor = EventColor.TERRACOTTA,
+        doseTime: LocalTime = LocalTime.of(21, 0),
+        today: LocalDate = LocalDate.now(),
     ): Course? {
         if (dao.count() > 0) return null
         val course = Course(
             name = name,
             startEpochDay = settings.startEpochDay,
+            createdEpochDay = today.toEpochDay(),
             durationDays = 28,
             scheduleType = ru.piluli.app.domain.CourseScheduleType.DAILY,
             dosesPerDay = 1,
-            doseTimes = listOf(settings.reminderTime),
+            doseTimes = listOf(doseTime),
             color = color,
         )
         val id = create(course)

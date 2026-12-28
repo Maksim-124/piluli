@@ -8,7 +8,6 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import java.time.LocalTime
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -20,14 +19,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.piluli.app.R
 import ru.piluli.app.data.DiagnosticsRepository
-import ru.piluli.app.data.SettingsRepository
 import ru.piluli.app.domain.DiagnosticEvent
 import ru.piluli.app.domain.DiagnosticEventType
-import ru.piluli.app.domain.UserSettings
 import ru.piluli.app.notifications.NotificationHelper
 import ru.piluli.app.notifications.ReminderScheduler
 import ru.piluli.app.util.formatLogTime
-import ru.piluli.app.util.formatTime
 
 data class DiagnosticEventUi(
     val id: Long,
@@ -45,13 +41,11 @@ data class DiagnosticsUiState(
     val exactAlarmsAllowed: Boolean? = null,
     val batteryOptimizationIgnored: Boolean = true,
     val animationScale: Float = 1f,
-    val reminderTime: LocalTime = LocalTime.of(21, 0),
     val events: List<DiagnosticEventUi> = emptyList(),
 )
 
 class DiagnosticsViewModel(
     application: Application,
-    private val settingsRepository: SettingsRepository,
     private val diagnosticsRepository: DiagnosticsRepository,
     private val reminderScheduler: ReminderScheduler,
     private val notificationHelper: NotificationHelper,
@@ -63,11 +57,10 @@ class DiagnosticsViewModel(
     val messages: SharedFlow<Int> = _messages
 
     val uiState: StateFlow<DiagnosticsUiState> = combine(
-        settingsRepository.settings,
         diagnosticsRepository.events,
         refreshTrigger,
-    ) { settings, events, _ ->
-        buildState(settings, events)
+    ) { events, _ ->
+        buildState(events)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -96,41 +89,58 @@ class DiagnosticsViewModel(
     fun buildReport(): String {
         val state = uiState.value
         val exact = when (state.exactAlarmsAllowed) {
-            null -> "не требуется"
-            true -> "разрешено"
-            false -> "НЕ разрешено"
+            null -> app.getString(R.string.diag2_report_not_required)
+            true -> app.getString(R.string.diag2_report_allowed)
+            false -> app.getString(R.string.diag2_report_denied)
         }
         return buildString {
-            appendLine("Piluli: диагностика напоминаний")
-            appendLine("Устройство: ${state.deviceLabel}")
-            appendLine("Android: ${state.androidLabel}")
-            appendLine("Уведомления: ${if (state.notificationsEnabled) "разрешены" else "выключены"}")
-            appendLine("Канал: importance=${state.channelImportance}")
-            appendLine("Точные будильники: $exact")
+            appendLine(app.getString(R.string.diag2_report_title))
+            appendLine(app.getString(R.string.diag2_report_device, state.deviceLabel))
+            appendLine(app.getString(R.string.diag2_report_android, state.androidLabel))
             appendLine(
-                "Энергосбережение: " +
-                    if (state.batteryOptimizationIgnored) "без ограничений" else "ограничено",
+                app.getString(
+                    R.string.diag2_report_notifications,
+                    app.getString(
+                        if (state.notificationsEnabled) {
+                            R.string.diag2_report_allowed
+                        } else {
+                            R.string.diag2_report_disabled
+                        },
+                    ),
+                ),
+            )
+            appendLine(app.getString(R.string.diag2_report_channel, state.channelImportance))
+            appendLine(app.getString(R.string.diag2_report_exact, exact))
+            appendLine(
+                app.getString(
+                    R.string.diag2_report_battery,
+                    app.getString(
+                        if (state.batteryOptimizationIgnored) {
+                            R.string.diag2_report_battery_ok
+                        } else {
+                            R.string.diag2_report_battery_restricted
+                        },
+                    ),
+                ),
             )
             appendLine(
-                "Масштаб анимаций: " +
+                app.getString(
+                    R.string.diag2_report_animation,
                     if (state.animationScale <= 0f) {
-                        "выключены"
+                        app.getString(R.string.diag2_report_disabled)
                     } else {
                         String.format(java.util.Locale.US, "%.1f×", state.animationScale)
                     },
+                ),
             )
-            appendLine("Время напоминания: ${state.reminderTime.formatTime()}")
-            appendLine("События:")
+            appendLine(app.getString(R.string.diag2_report_events))
             state.events.forEach { event ->
                 appendLine("${event.timeLabel}  ${event.type.name}  ${event.message}")
             }
         }
     }
 
-    private fun buildState(
-        settings: UserSettings,
-        events: List<DiagnosticEvent>,
-    ): DiagnosticsUiState {
+    private fun buildState(events: List<DiagnosticEvent>): DiagnosticsUiState {
         val alarmManager = app.getSystemService(AlarmManager::class.java)
         val powerManager = app.getSystemService(PowerManager::class.java)
         val notificationManager = app.getSystemService(NotificationManager::class.java)
@@ -157,7 +167,6 @@ class DiagnosticsViewModel(
                     1f,
                 )
             }.getOrDefault(1f),
-            reminderTime = settings.reminderTime,
             events = events.map { event ->
                 DiagnosticEventUi(
                     id = event.id,

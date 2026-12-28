@@ -33,9 +33,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import ru.piluli.app.R
 import ru.piluli.app.domain.Course
 import ru.piluli.app.domain.Task
 import ru.piluli.app.ui.AppViewModelProvider
@@ -66,17 +68,25 @@ fun ArchiveScreen(
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
+                        Icon(
+                            Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(R.string.common_back),
+                        )
                     }
                     Text(
-                        text = "Архив",
+                        text = stringResource(R.string.archive2_title),
                         style = MaterialTheme.typography.headlineLarge.copy(fontFamily = Lora),
                     )
                 }
             }
 
             if (state.courses.isNotEmpty()) {
-                item { SectionHeader(text = "Завершённые курсы", modifier = Modifier.padding(horizontal = 4.dp)) }
+                item {
+                    SectionHeader(
+                        text = stringResource(R.string.archive2_courses_section),
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
                 items(state.courses.size) { index ->
                     val course = state.courses[index]
                     SectionCard {
@@ -89,16 +99,26 @@ fun ArchiveScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(course.name, style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    text = "Завершён · ${course.startDate.formatDayMonth()}",
+                                    text = stringResource(
+                                        R.string.archive2_course_meta,
+                                        course.startDate.formatDayMonth(),
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = Color(0xFF4F8B62),
                                 )
                             }
                             IconButton(onClick = { viewModel.restoreCourse(course) }) {
-                                Icon(Icons.Rounded.Restore, contentDescription = "Вернуть из архива")
+                                Icon(
+                                    Icons.Rounded.Restore,
+                                    contentDescription = stringResource(R.string.archive2_cd_restore),
+                                )
                             }
                             IconButton(onClick = { deleteCourse = course }) {
-                                Icon(Icons.Rounded.Delete, contentDescription = "Удалить", tint = MaterialTheme.colorScheme.tertiary)
+                                Icon(
+                                    Icons.Rounded.Delete,
+                                    contentDescription = stringResource(R.string.common_delete),
+                                    tint = MaterialTheme.colorScheme.tertiary,
+                                )
                             }
                         }
                     }
@@ -106,7 +126,12 @@ fun ArchiveScreen(
             }
 
             if (state.tasks.isNotEmpty()) {
-                item { SectionHeader(text = "Выполненные задачи", modifier = Modifier.padding(horizontal = 4.dp)) }
+                item {
+                    SectionHeader(
+                        text = stringResource(R.string.archive2_tasks_section),
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
                 items(state.tasks.size) { index ->
                     val task = state.tasks[index]
                     SectionCard {
@@ -125,10 +150,17 @@ fun ArchiveScreen(
                                 )
                             }
                             IconButton(onClick = { viewModel.restoreTask(task) }) {
-                                Icon(Icons.Rounded.Restore, contentDescription = "Вернуть из архива")
+                                Icon(
+                                    Icons.Rounded.Restore,
+                                    contentDescription = stringResource(R.string.archive2_cd_restore),
+                                )
                             }
                             IconButton(onClick = { deleteTask = task }) {
-                                Icon(Icons.Rounded.Delete, contentDescription = "Удалить", tint = MaterialTheme.colorScheme.tertiary)
+                                Icon(
+                                    Icons.Rounded.Delete,
+                                    contentDescription = stringResource(R.string.common_delete),
+                                    tint = MaterialTheme.colorScheme.tertiary,
+                                )
                             }
                         }
                     }
@@ -138,10 +170,13 @@ fun ArchiveScreen(
             if (!state.isLoading && state.courses.isEmpty() && state.tasks.isEmpty()) {
                 item {
                     SectionCard {
-                        Text("Архив пуст", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            stringResource(R.string.archive2_empty_title),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "Сюда попадают завершённые курсы и выполненные задачи.",
+                            stringResource(R.string.archive2_empty_body),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -155,30 +190,42 @@ fun ArchiveScreen(
     deleteCourse?.let { course ->
         AlertDialog(
             onDismissRequest = { deleteCourse = null },
-            title = { Text("Удалить курс?") },
-            text = { Text("История курса «${course.name}» будет удалена навсегда.") },
+            title = { Text(stringResource(R.string.course_edit2_delete_title)) },
+            text = {
+                Text(stringResource(R.string.archive2_delete_course_body, course.name))
+            },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.deleteCourse(course)
                     deleteCourse = null
-                }) { Text("Удалить") }
+                }) { Text(stringResource(R.string.common_delete)) }
             },
-            dismissButton = { TextButton(onClick = { deleteCourse = null }) { Text("Отмена") } },
+            dismissButton = {
+                TextButton(onClick = { deleteCourse = null }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
         )
     }
 
     deleteTask?.let { task ->
         AlertDialog(
             onDismissRequest = { deleteTask = null },
-            title = { Text("Удалить задачу?") },
-            text = { Text("Задача «${task.title}» будет удалена из архива.") },
+            title = { Text(stringResource(R.string.task_edit2_delete_title)) },
+            text = {
+                Text(stringResource(R.string.archive2_delete_task_body, task.title))
+            },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.deleteTask(task)
                     deleteTask = null
-                }) { Text("Удалить") }
+                }) { Text(stringResource(R.string.common_delete)) }
             },
-            dismissButton = { TextButton(onClick = { deleteTask = null }) { Text("Отмена") } },
+            dismissButton = {
+                TextButton(onClick = { deleteTask = null }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
         )
     }
 }

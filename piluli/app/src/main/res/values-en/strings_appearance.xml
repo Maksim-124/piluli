@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Appearance screen -->
+    <string name="appearance2_no_themes_title">No custom themes yet</string>
+    <string name="appearance2_no_themes_body">Create your own palette or save a copy of a ready-made theme.</string>
+    <string name="appearance2_desc_modified">%1$s · modified</string>
+
+    <!-- Theme editor: header -->
+    <string name="theme2_loading">Loading…</string>
+    <string name="theme2_edit_preset_title">Customize “%1$s”</string>
+    <string name="theme2_new_title">New theme</string>
+    <string name="theme2_edit">Edit theme</string>
+    <string name="theme2_delete">Delete theme</string>
+
+    <!-- Theme editor: name card -->
+    <string name="theme2_preset_card_title">Preset theme “%1$s”</string>
+    <string name="theme2_preset_card_body">Changed colors will be saved for this theme. You can restore the original palette with the reset button.</string>
+    <string name="theme2_name_label">Theme name</string>
+    <string name="theme2_colors_hint">Colors are saved separately for the light and dark versions.</string>
+
+    <!-- Theme editor: sections -->
+    <string name="theme2_preview">Preview</string>
+    <string name="theme2_version">Version</string>
+    <string name="theme2_elements">Elements</string>
+    <string name="theme2_opacity">Opacity</string>
+    <string name="theme2_cards">Cards</string>
+    <string name="theme2_opacity_desc">How much the background shows through the cards</string>
+    <string name="theme2_opacity_note">Cards update instantly. Lower — more transparent; on a photo background 75–90% usually reads better. Saving keeps the result.</string>
+    <string name="theme2_section_background">Background</string>
+    <string name="theme2_photo_bg">“Lavender” photo background</string>
+    <string name="theme2_photo_bg_custom_desc">Your own image is used instead of the built-in background</string>
+    <string name="theme2_photo_bg_desc">Use a blurred photo with a cup</string>
+    <string name="theme2_custom_image">Your own image</string>
+    <string name="theme2_image_hint">JPG or PNG. The app will resize the image and save a copy inside the app.</string>
+
+    <!-- Theme editor: actions -->
+    <string name="theme2_saving_image">Saving image…</string>
+    <string name="theme2_save_changes">Save changes</string>
+    <string name="theme2_save_theme">Save theme</string>
+    <string name="theme2_image_error">Couldn\'t load the image. Try another one.</string>
+    <string name="theme2_default_name">My theme</string>
+    <string name="theme2_reset_to_default">Reset to default</string>
+    <string name="theme2_reset_title">Reset theme?</string>
+    <string name="theme2_delete_title">Delete theme?</string>
+    <string name="theme2_reset_body">“%1$s” will return to its original colors.</string>
+    <string name="theme2_delete_body">The theme “%1$s” will be deleted.</string>
+
+    <!-- Theme editor: background preview -->
+    <string name="theme2_bg_cd">Theme background</string>
+    <string name="theme2_no_image">No image selected</string>
+    <string name="theme2_replace">Replace</string>
+    <string name="theme2_choose_image">Choose image</string>
+    <string name="theme2_remove">Remove</string>
+
+    <!-- Theme editor: preview sample -->
+    <string name="theme2_preview_brand">Piluli</string>
+    <string name="theme2_preview_pending">Pill is waiting</string>
+    <string name="theme2_preview_sample_time">20:05 · 1 pill</string>
+
+    <!-- Theme editor: color roles -->
+    <string name="theme2_role_background">Background</string>
+    <string name="theme2_role_surface">Cards</string>
+    <string name="theme2_role_primary">Primary accent</string>
+    <string name="theme2_role_secondary">Secondary accent</string>
+    <string name="theme2_role_tertiary">Tertiary accent</string>
+    <string name="theme2_role_text">Text</string>
+    <string name="theme2_role_outline">Outlines</string>
+
+    <!-- Theme editor: color picker -->
+    <string name="theme2_close">Close</string>
+    <string name="theme2_selected_color">Selected color</string>
+    <string name="theme2_saturation_value">Saturation and brightness</string>
+    <string name="theme2_hue">Hue</string>
+    <string name="theme2_basic_colors">Basic colors</string>
+    <string name="theme2_extra_colors">Extra colors</string>
+    <string name="theme2_add_to_set">Add to set</string>
+    <string name="theme2_saved_colors_empty">Colors you save will appear here.</string>
+    <string name="theme2_done">Done</string>
+</resources>

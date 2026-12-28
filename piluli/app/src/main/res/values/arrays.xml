@@ -1,12 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string-array name="today_tips">
-        <item>Маленький шаг каждый день — это уже забота.</item>
-        <item>Не нужно держать всё в голове.</item>
-        <item>Отметка занимает секунду, спокойствие — весь день.</item>
-        <item>Ты справляешься.</item>
-        <item>Сегодня достаточно одного шага.</item>
-        <item>Пусть этот день будет мягким.</item>
-        <item>Всё идёт своим чередом.</item>
-    </string-array>
 </resources>
