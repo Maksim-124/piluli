@@ -72,9 +72,14 @@ class CoursesViewModel(
     val iconImported: SharedFlow<Unit> = _iconImported
 
     fun setIntakeIcon(icon: IntakeIcon) {
+        _iconError.value = false
         viewModelScope.launch {
             runCatching { settingsRepository.setIntakeIcon(icon) }
         }
+    }
+
+    fun clearIconError() {
+        _iconError.value = false
     }
 
     fun importIntakeIcon(uri: Uri) {

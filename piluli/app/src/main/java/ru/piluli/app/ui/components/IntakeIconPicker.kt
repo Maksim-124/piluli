@@ -104,12 +104,31 @@ fun IntakeIconPickerDialog(
                     selected = current == IntakeIcon.CUSTOM,
                     customImage = customImage,
                     enabled = !importing,
-                    trailing = if (importing) {
-                        { CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp) }
-                    } else {
-                        null
+                    trailing = when {
+                        importing -> {
+                            {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(22.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                            }
+                        }
+                        customImage != null -> {
+                            {
+                                TextButton(onClick = { pickImage.launch("image/*") }) {
+                                    Text(stringResource(R.string.intake_icon_custom_replace))
+                                }
+                            }
+                        }
+                        else -> null
                     },
-                    onClick = { pickImage.launch("image/*") },
+                    onClick = {
+                        if (customImage == null) {
+                            pickImage.launch("image/*")
+                        } else {
+                            onSelect(IntakeIcon.CUSTOM)
+                        }
+                    },
                 )
                 if (importing) {
                     Text(

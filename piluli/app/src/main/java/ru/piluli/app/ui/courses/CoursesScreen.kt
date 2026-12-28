@@ -236,7 +236,10 @@ fun CoursesScreen(
                         onChoose = { showDosePicker = true },
                         intakeIcon = settings.intakeIcon,
                         customIconName = settings.intakeIconImage,
-                        onIconLongPress = { showIconPicker = true },
+                        onIconLongPress = {
+                            viewModel.clearIconError()
+                            showIconPicker = true
+                        },
                     )
                 }
             }
@@ -332,8 +335,12 @@ fun CoursesScreen(
             customImage = settings.intakeIconImage,
             importing = iconImporting,
             hasError = iconError,
-            onDismiss = { showIconPicker = false },
+            onDismiss = {
+                viewModel.clearIconError()
+                showIconPicker = false
+            },
             onSelect = { icon ->
+                viewModel.clearIconError()
                 viewModel.setIntakeIcon(icon)
                 showIconPicker = false
             },

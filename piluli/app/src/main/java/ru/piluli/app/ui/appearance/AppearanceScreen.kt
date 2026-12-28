@@ -123,7 +123,10 @@ fun AppearanceScreen(
                 )
                 SectionCard(contentPadding = PaddingValues(8.dp)) {
                     Surface(
-                        onClick = { showIconPicker = true },
+                        onClick = {
+                            viewModel.clearIconError()
+                            showIconPicker = true
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.medium,
                         color = appCardColor(),
@@ -355,8 +358,12 @@ fun AppearanceScreen(
             customImage = settings.intakeIconImage,
             importing = iconImporting,
             hasError = iconError,
-            onDismiss = { showIconPicker = false },
+            onDismiss = {
+                viewModel.clearIconError()
+                showIconPicker = false
+            },
             onSelect = { icon ->
+                viewModel.clearIconError()
                 viewModel.setIntakeIcon(icon)
                 showIconPicker = false
             },
