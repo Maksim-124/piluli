@@ -112,4 +112,15 @@
     <string name="privacy_notifications">Android получает время сигналов и текст уведомлений. По умолчанию запрашивается скрытие подробностей при блокировке. Проверьте также системные настройки экрана блокировки и подключённых часов.</string>
     <string name="privacy_removal">Архив сохраняет историю. Чтобы удалить запись, используйте удаление курса или задачи. Сброс истории очищает отметки всех курсов. Данные приложения остаются до удаления. Облачная копия и перенос исключены в настройках приложения. После удаления приложения восстановить данные из него нельзя.</string>
     <string name="privacy_contact">Разработчик и поддержка\nСотников Максим Игоревич\nm.i.sotnikov@mail.ru</string>
+
+    <string name="reminder_alarm_default_title">Мои Пилюли</string>
+    <string name="reminder_alarm_default_text">Откройте приложение</string>
+    <string name="reminder_alarm_open">Открыть приложение</string>
+    <string name="reminder_alarm_close">Закрыть</string>
+    <string name="settings_fullscreen">Полноэкранные уведомления</string>
+    <string name="settings_fullscreen_desc">Показывать напоминание поверх блокировки</string>
+    <string name="settings_autostart">Автозапуск и работа в фоне</string>
+    <string name="settings_autostart_desc">MIUI, MagicOS и другие оболочки</string>
+    <string name="settings_lockscreen">Уведомления на экране блокировки</string>
+    <string name="settings_lockscreen_desc">Где показывать напоминания</string>
 </resources>

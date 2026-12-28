@@ -50,6 +50,7 @@ class SettingsRepository(context: Context) {
         val coursesMigrated = booleanPreferencesKey("courses_migrated_v1")
         val intakeIcon = stringPreferencesKey("intakeIcon")
         val intakeIconImage = stringPreferencesKey("intakeIconImage")
+        val initialPermissionsRequested = booleanPreferencesKey("initialPermissionsRequested")
     }
 
     private val safeData: Flow<Preferences> = dataStore.data
@@ -80,6 +81,7 @@ class SettingsRepository(context: Context) {
                     ?: IntakeIcon.PILL,
                 intakeIconImage = preferences[Keys.intakeIconImage]
                     ?.takeIf { it.isNotBlank() },
+                initialPermissionsRequested = preferences[Keys.initialPermissionsRequested] ?: false,
             )
         }
         .distinctUntilChanged()
@@ -160,6 +162,12 @@ class SettingsRepository(context: Context) {
 
     suspend fun importThemeBackground(themeId: String, uri: Uri): String =
         ThemeBackgroundStore.import(appContext, themeId, uri)
+
+    suspend fun markInitialPermissionsRequested() {
+        dataStore.edit { preferences ->
+            preferences[Keys.initialPermissionsRequested] = true
+        }
+    }
 
     suspend fun setIntakeIcon(icon: IntakeIcon) {
         dataStore.edit { preferences ->

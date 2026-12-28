@@ -112,4 +112,15 @@
     <string name="privacy_notifications">Android receives alarm times and notifications. By default, the app requests that details be hidden on the lock screen. Check the settings on your phone and any connected watch.</string>
     <string name="privacy_removal">Archiving keeps history. Delete a course or task to remove it. Reset history clears marks on all courses. Records remain until deleted. The app opts out of Android cloud backup and device transfer. Uninstalling removes local data.</string>
     <string name="privacy_contact">Developer and support\nСотников Максим Игоревич\nm.i.sotnikov@mail.ru</string>
+
+    <string name="reminder_alarm_default_title">Мои Пилюли</string>
+    <string name="reminder_alarm_default_text">Open the app</string>
+    <string name="reminder_alarm_open">Open the app</string>
+    <string name="reminder_alarm_close">Close</string>
+    <string name="settings_fullscreen">Full-screen notifications</string>
+    <string name="settings_fullscreen_desc">Show reminders over the lock screen</string>
+    <string name="settings_autostart">Autostart and background</string>
+    <string name="settings_autostart_desc">MIUI, MagicOS and other shells</string>
+    <string name="settings_lockscreen">Lock screen notifications</string>
+    <string name="settings_lockscreen_desc">Where reminders are shown</string>
 </resources>

@@ -26,6 +26,7 @@ data class SettingsUiState(
     val settings: UserSettings = UserSettings(),
     val notificationsEnabled: Boolean = false,
     val exactAlarmsAllowed: Boolean = true,
+    val fullScreenAllowed: Boolean = true,
     val batteryOptimizationIgnored: Boolean = true,
     val testChannelBlocked: Boolean = false,
     val hideDetails: Boolean = true,
@@ -36,6 +37,7 @@ data class SettingsUiState(
 private data class PermissionSnapshot(
     val notificationsEnabled: Boolean = false,
     val exactAlarmsAllowed: Boolean = true,
+    val fullScreenAllowed: Boolean = true,
     val batteryOptimizationIgnored: Boolean = true,
 )
 
@@ -119,10 +121,12 @@ class SettingsViewModel(
         } else {
             true
         }
+        val fullScreen = notificationHelper.canUseFullScreenIntent()
         val battery = powerManager.isIgnoringBatteryOptimizations(packageName)
         return PermissionSnapshot(
             notificationsEnabled = notifications,
             exactAlarmsAllowed = exact,
+            fullScreenAllowed = fullScreen,
             batteryOptimizationIgnored = battery,
         )
     }
@@ -135,6 +139,7 @@ class SettingsViewModel(
         settings = settings,
         notificationsEnabled = permissionSnapshot.notificationsEnabled,
         exactAlarmsAllowed = permissionSnapshot.exactAlarmsAllowed,
+        fullScreenAllowed = permissionSnapshot.fullScreenAllowed,
         batteryOptimizationIgnored = permissionSnapshot.batteryOptimizationIgnored,
         testChannelBlocked = notificationHelper.blocked(NotificationHelper.CHANNEL_ID),
     )

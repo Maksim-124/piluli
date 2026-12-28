@@ -13,4 +13,5 @@ data class UserSettings(
     val intakeIcon: IntakeIcon = IntakeIcon.PILL,
     /** Имя файла своего изображения для иконки приёма; null — не выбрано. */
     val intakeIconImage: String? = null,
+    val initialPermissionsRequested: Boolean = false,
 )

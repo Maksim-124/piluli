@@ -1,5 +1,6 @@
 package ru.piluli.app.ui.settings
 
+import android.os.Build
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Archive
+import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -73,6 +75,9 @@ import ru.piluli.app.util.openBatteryOptimizationSettings
 import ru.piluli.app.util.openExactAlarmSettings
 import ru.piluli.app.util.openNotificationSettings
 import ru.piluli.app.util.openAppSettings
+import ru.piluli.app.util.openAutostartSettings
+import ru.piluli.app.util.openFullScreenIntentSettings
+import ru.piluli.app.util.openLockScreenNotificationSettings
 import ru.piluli.app.util.openNotificationChannelSettings
 
 @Composable
@@ -225,6 +230,18 @@ fun SettingsScreen(
                         deniedText = stringResource(R.string.settings_status_inexact),
                         onClick = { openExactAlarmSettings(context) },
                     )
+                    if (Build.VERSION.SDK_INT >= 29) {
+                        Divider()
+                        PermissionRow(
+                            icon = Icons.Rounded.NotificationsActive,
+                            title = stringResource(R.string.settings_fullscreen),
+                            subtitle = stringResource(R.string.settings_fullscreen_desc),
+                            allowed = state.fullScreenAllowed,
+                            allowedText = stringResource(R.string.settings_status_allowed),
+                            deniedText = stringResource(R.string.settings_status_off),
+                            onClick = { openFullScreenIntentSettings(context) },
+                        )
+                    }
                     Divider()
                     PermissionRow(
                         icon = Icons.Rounded.BatterySaver,
@@ -236,6 +253,20 @@ fun SettingsScreen(
                         onClick = {
                             openBatteryOptimizationSettings(context)
                         },
+                    )
+                    Divider()
+                    SettingsRow(
+                        icon = Icons.Rounded.Autorenew,
+                        title = stringResource(R.string.settings_autostart),
+                        subtitle = stringResource(R.string.settings_autostart_desc),
+                        onClick = { openAutostartSettings(context) },
+                    )
+                    Divider()
+                    SettingsRow(
+                        icon = Icons.Rounded.Lock,
+                        title = stringResource(R.string.settings_lockscreen),
+                        subtitle = stringResource(R.string.settings_lockscreen_desc),
+                        onClick = { openLockScreenNotificationSettings(context) },
                     )
                     state.blockedCourses.forEach { (name, channel) ->
                         Divider()
