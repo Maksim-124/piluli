@@ -52,17 +52,14 @@ jobs:
         working-directory: piluli
         run: >
           ./gradlew
-          :app:testDebugUnitTest
-          :app:lintDebug
-          :app:assembleDebug
-          :app:assembleDebugAndroidTest
-          :app:assembleRelease
+          :app:testGithubDebugUnitTest :app:testRustoreDebugUnitTest
+          :app:lintGithubDebug :app:lintRustoreDebug
+          :app:assembleGithubDebug :app:assembleRustoreDebug
+          :app:assembleGithubDebugAndroidTest :app:assembleRustoreDebugAndroidTest
+          :app:assembleGithubRelease :app:assembleRustoreRelease
           --no-daemon
           --stacktrace
 
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v7
-        with:
-          name: piluli-debug-apk
-          path: piluli/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+      - name: Check packaged variants
+        working-directory: piluli
+        run: python3 scripts/check-distribution.py

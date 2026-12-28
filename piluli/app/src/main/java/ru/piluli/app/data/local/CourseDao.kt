@@ -1,6 +1,8 @@
 package ru.piluli.app.data.local
 
 import androidx.room.Dao
+import androidx.room.Transaction
+import ru.piluli.app.domain.snapshot
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -9,6 +11,61 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface CourseDao {
+    @Transaction
+    suspend fun saveSchedule(updated: CourseEntity, today: Long) {
+        val old = checkNotNull(get(updated.id)).toDomain()
+        val next = updated.toDomain()
+        val lockedToday = intakesForDay(old.id, today).isNotEmpty() || skipsForDay(old.id, today).isNotEmpty()
+        val through = if (lockedToday) today else today - 1
+        val past = old.priorSchedules
+        val changed = next.snapshot(through) != old.snapshot(through)
+        val versions = when {
+            !changed || old.startEpochDay > through -> past
+            (past.lastOrNull()?.through ?: Long.MIN_VALUE) >= through -> past
+            else -> past + old.snapshot(through)
+        }
+        if (old.startEpochDay <= through) {
+            require(old.startEpochDay == next.startEpochDay)
+            require(next.endDate == null || next.endDate!!.toEpochDay() >= minOf(through, old.endDate?.toEpochDay() ?: through))
+        }
+        update(next.copy(priorSchedules = versions).toEntity())
+    }
+
+    @Transaction
+    suspend fun mark(intake: CourseIntakeEntity) {
+        if (get(intake.courseId) == null) return
+        deleteSkip(intake.courseId, intake.epochDay, intake.doseIndex)
+        if (intakesForDay(intake.courseId, intake.epochDay).none { it.doseIndex == intake.doseIndex }) {
+            upsertIntake(intake)
+        }
+    }
+
+    @Transaction
+    suspend fun unmark(skip: CourseSkipEntity, past: Boolean) {
+        if (get(skip.courseId) == null) return
+        deleteIntake(skip.courseId, skip.epochDay, skip.doseIndex)
+        if (past) upsertSkip(skip) else deleteSkip(skip.courseId, skip.epochDay, skip.doseIndex)
+    }
+
+    @Transaction
+    suspend fun removeHistory(courseId: Long, removeCourse: Boolean) {
+        deleteIntakes(courseId)
+        deleteSkips(courseId)
+        if (removeCourse) delete(courseId)
+    }
+
+    @Transaction
+    suspend fun resetCourse(id: Long, today: Long) {
+        val entity = get(id) ?: return
+        removeHistory(id, false)
+        update(entity.copy(previousTaken = false, createdEpochDay = today))
+    }
+
+    @Transaction
+    suspend fun resetAll(today: Long) {
+        getAllOnce().forEach { resetCourse(it.id, today) }
+    }
+
 
     @Query("SELECT * FROM course WHERE archived = 0 ORDER BY startEpochDay ASC, id ASC")
     fun observeActive(): Flow<List<CourseEntity>>

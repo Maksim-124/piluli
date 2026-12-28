@@ -53,7 +53,7 @@
     <string name="theme2_remove">Remove</string>
 
     <!-- Theme editor: preview sample -->
-    <string name="theme2_preview_brand">Piluli</string>
+    <string name="theme2_preview_brand">Мои Пилюли</string>
     <string name="theme2_preview_pending">Pill is waiting</string>
     <string name="theme2_preview_sample_time">20:05 · 1 pill</string>
 

@@ -44,6 +44,16 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.imePadding
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.BackHandler
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.Lifecycle
+import android.os.Build
+import ru.piluli.app.util.openExactAlarmSettings
+import ru.piluli.app.util.openNotificationSettings
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -89,27 +99,54 @@ fun CourseEditScreen(
     val app = LocalContext.current.applicationContext as PiluliApplication
     val repository = app.container.courseRepository
     val scope = rememberCoroutineScope()
-    var course by remember { mutableStateOf<Course?>(null) }
-    var loading by remember { mutableStateOf(true) }
-    var showStartPicker by remember { mutableStateOf(false) }
-    var doseTimeIndex by remember { mutableStateOf<Int?>(null) }
+    var course by rememberSaveable(courseId) { mutableStateOf<Course?>(null) }
+    var loading by remember { mutableStateOf(course == null) }
+    var fixedStart by rememberSaveable { mutableStateOf(false) }
+    var chooseSchedule by rememberSaveable { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var showPast by rememberSaveable { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var saveError by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    var granted by remember { mutableStateOf(app.container.notificationHelper.canPostNotifications()) }
+    val alarmManager = context.getSystemService(android.app.AlarmManager::class.java)
+    fun exactAllowed() = Build.VERSION.SDK_INT < 31 || alarmManager.canScheduleExactAlarms()
+    var exact by remember { mutableStateOf(exactAllowed()) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
+        granted = allowed
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        granted = app.container.notificationHelper.canPostNotifications()
+        exact = exactAllowed()
+    }
+    BackHandler(enabled = saving) {}
+    var showStartPicker by rememberSaveable { mutableStateOf(false) }
+    var doseTimeIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var showFinishDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showArchiveDialog by remember { mutableStateOf(false) }
-    var hasHistory by remember { mutableStateOf(false) }
-    val defaultCourseName = stringResource(R.string.course_edit2_default_name)
+    var hasHistory by rememberSaveable { mutableStateOf(false) }
+    var lockedToday by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(courseId) {
-        val loaded = if (courseId > 0) repository.get(courseId) else Course(
-            name = defaultCourseName,
+        val loaded = course ?: if (courseId > 0) repository.get(courseId) else Course(
+            name = "",
+            doseLabel = "",
+            previousTaken = false,
             startEpochDay = LocalDate.now().toEpochDay(),
             createdEpochDay = LocalDate.now().toEpochDay(),
-            durationDays = 28,
+            durationDays = 0,
             doseTimes = listOf(LocalTime.of(21, 0)),
             color = EventColor.TERRACOTTA,
         )
         course = loaded
-        hasHistory = loaded != null && repository.hasHistory(courseId)
+        if (courseId > 0) {
+            hasHistory = repository.hasHistory(courseId)
+            fixedStart = hasHistory || (repository.get(courseId)?.startDate ?: LocalDate.now()) < LocalDate.now()
+            val history = repository.historyFor(courseId)
+            val today = LocalDate.now().toEpochDay()
+            lockedToday = history.intakes.any { it.epochDay == today } || history.skips.any { it.epochDay == today }
+        }
         loading = false
     }
 
@@ -121,13 +158,71 @@ fun CourseEditScreen(
         return
     }
 
+    val today = LocalDate.now()
+    var duration by rememberSaveable { mutableStateOf(current.durationDays.takeIf { it > 0 }?.toString().orEmpty()) }
+    var interval by rememberSaveable { mutableStateOf(current.intervalDays.toString()) }
+    var rest by rememberSaveable { mutableStateOf(current.restDays.toString()) }
+    val type = current.scheduleType
+    val error = when {
+        current.name.isBlank() -> stringResource(R.string.edit_name_error)
+        !current.indefinite && (duration.toIntOrNull() ?: 0) !in 1..3650 -> stringResource(R.string.edit_duration_error)
+        type == CourseScheduleType.WEEKDAYS && current.weekdays.isEmpty() -> stringResource(R.string.edit_weekdays_error)
+        type == CourseScheduleType.EVERY_N_DAYS && (interval.toIntOrNull() ?: 0) !in 1..30 -> stringResource(R.string.edit_interval_error)
+        type == CourseScheduleType.CYCLE && (interval.toIntOrNull() ?: 0) !in 1..90 -> stringResource(R.string.edit_cycle_error)
+        type == CourseScheduleType.CYCLE && (rest.toIntOrNull() ?: -1) !in 0..90 -> stringResource(R.string.edit_rest_error)
+        current.doseTimes.distinct().size != current.dosesPerDay -> stringResource(R.string.edit_duplicate)
+        !fixedStart && CourseScheduleType.WEEKDAYS == type &&
+            (0L..6L).none { current.isScheduled(current.startDate.plusDays(it)) } ->
+            stringResource(R.string.edit_no_dates)
+        else -> null
+    }
+
     fun update(transform: (Course) -> Course) {
-        course = transform(current)
+        if (!saving) {
+            saveError = null
+            course = transform(course ?: current)
+        }
+    }
+
+    fun save(previousTaken: Boolean?) {
+        if (saving || error != null) return
+        showPast = false
+        saving = true
+        scope.launch {
+            val toSave = current.copy(
+                name = current.name.trim(), doseLabel = current.doseLabel.trim(),
+                doseTimes = if (courseId > 0) current.doseTimes else current.doseTimes.sorted(),
+                durationDays = if (current.indefinite) current.durationDays else duration.toInt(),
+                previousTaken = previousTaken,
+                createdEpochDay = if (fixedStart) current.createdEpochDay else today.toEpochDay(),
+            )
+            try {
+                repository.save(toSave)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                saveError = if (e is IllegalArgumentException) context.getString(R.string.edit_history_error)
+                    else context.getString(R.string.edit_save_error)
+                saving = false
+                return@launch
+            }
+            app.container.refreshAlarms()
+            onBack()
+        }
+    }
+
+    if (showPast) {
+        AlertDialog(
+            onDismissRequest = { showPast = false },
+            title = { Text(stringResource(R.string.edit_history_title)) },
+            text = { Text(stringResource(R.string.edit_history_body)) },
+            confirmButton = { TextButton(onClick = { save(true) }) { Text(stringResource(R.string.edit_history_all)) } },
+            dismissButton = { TextButton(onClick = { save(false) }) { Text(stringResource(R.string.edit_history_none)) } },
+        )
     }
 
     BotanicalBackground(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().imePadding(),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 30.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -136,7 +231,7 @@ fun CourseEditScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, enabled = !saving) {
                         Icon(
                             Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.common_back),
@@ -168,7 +263,7 @@ fun CourseEditScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 stringResource(R.string.course_edit2_start_date),
                                 style = MaterialTheme.typography.titleSmall,
@@ -179,7 +274,7 @@ fun CourseEditScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        TextButton(onClick = { showStartPicker = true }) {
+                        TextButton(enabled = !fixedStart, onClick = { showStartPicker = true }) {
                             Text(stringResource(R.string.course_edit2_change))
                         }
                     }
@@ -189,7 +284,7 @@ fun CourseEditScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 stringResource(R.string.course_edit2_indefinite),
                                 style = MaterialTheme.typography.titleSmall,
@@ -208,8 +303,9 @@ fun CourseEditScreen(
                     if (!current.indefinite) {
                         Spacer(Modifier.height(8.dp))
                         OutlinedTextField(
-                            value = current.durationDays.toString(),
+                            value = duration,
                             onValueChange = { value ->
+                                duration = value
                                 value.toIntOrNull()?.let { days ->
                                     if (days in 1..3650) update { it.copy(durationDays = days) }
                                 }
@@ -229,16 +325,27 @@ fun CourseEditScreen(
                     modifier = Modifier.padding(horizontal = 4.dp),
                 )
                 SectionCard {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    Row(
+                        Modifier.fillMaxWidth().clickable { chooseSchedule = !chooseSchedule },
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        CourseScheduleType.entries.forEach { type ->
-                            FilterChip(
-                                selected = current.scheduleType == type,
-                                onClick = { update { it.copy(scheduleType = type) } },
-                                label = { Text(type.label()) },
-                            )
+                        Text(current.scheduleType.label(), Modifier.weight(1f))
+                        TextButton(onClick = { chooseSchedule = !chooseSchedule }) {
+                            Text(stringResource(R.string.course_edit2_change))
+                        }
+                    }
+                    if (chooseSchedule) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            CourseScheduleType.entries.forEach { option ->
+                                FilterChip(
+                                    selected = current.scheduleType == option,
+                                    onClick = {
+                                        update { it.copy(scheduleType = option) }
+                                        chooseSchedule = false
+                                    },
+                                    label = { Text(option.label()) },
+                                )
+                            }
                         }
                     }
                     when (current.scheduleType) {
@@ -261,8 +368,9 @@ fun CourseEditScreen(
                         CourseScheduleType.EVERY_N_DAYS -> {
                             Spacer(Modifier.height(10.dp))
                             OutlinedTextField(
-                                value = current.intervalDays.toString(),
+                                value = interval,
                                 onValueChange = { value ->
+                                    interval = value
                                     value.toIntOrNull()?.let { n ->
                                         if (n in 1..30) update { it.copy(intervalDays = n) }
                                     }
@@ -277,8 +385,9 @@ fun CourseEditScreen(
                             Spacer(Modifier.height(10.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 OutlinedTextField(
-                                    value = current.intervalDays.toString(),
+                                    value = interval,
                                     onValueChange = { value ->
+                                        interval = value
                                         value.toIntOrNull()?.let { n ->
                                             if (n in 1..90) update { it.copy(intervalDays = n) }
                                         }
@@ -289,8 +398,9 @@ fun CourseEditScreen(
                                     modifier = Modifier.weight(1f),
                                 )
                                 OutlinedTextField(
-                                    value = current.restDays.toString(),
+                                    value = rest,
                                     onValueChange = { value ->
+                                        rest = value
                                         value.toIntOrNull()?.let { n ->
                                             if (n in 0..90) update { it.copy(restDays = n) }
                                         }
@@ -313,66 +423,6 @@ fun CourseEditScreen(
                     modifier = Modifier.padding(horizontal = 4.dp),
                 )
                 SectionCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 8.dp),
-                        ) {
-                            Text(
-                                stringResource(R.string.course_edit2_doses_per_day),
-                                style = MaterialTheme.typography.titleSmall,
-                            )
-                            Text(
-                                stringResource(R.string.course_edit2_doses_hint),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = {
-                                if (current.dosesPerDay > 1) {
-                                    update {
-                                        it.copy(
-                                            dosesPerDay = it.dosesPerDay - 1,
-                                            doseTimes = it.doseTimes.dropLast(1),
-                                        )
-                                    }
-                                }
-                            }) {
-                                Icon(
-                                    Icons.Rounded.Remove,
-                                    contentDescription = stringResource(R.string.course_edit2_cd_less_doses),
-                                )
-                            }
-                            Text(current.dosesPerDay.toString(), style = MaterialTheme.typography.titleMedium)
-                            IconButton(onClick = {
-                                if (current.dosesPerDay < 4) {
-                                    val nextTime = when (current.dosesPerDay) {
-                                        1 -> LocalTime.of(9, 0)
-                                        2 -> LocalTime.of(21, 0)
-                                        else -> LocalTime.NOON
-                                    }
-                                    update {
-                                        it.copy(
-                                            dosesPerDay = it.dosesPerDay + 1,
-                                            doseTimes = it.doseTimes + nextTime,
-                                        )
-                                    }
-                                }
-                            }) {
-                                Icon(
-                                    Icons.Rounded.Add,
-                                    contentDescription = stringResource(R.string.course_edit2_cd_more_doses),
-                                )
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
                     current.doseTimes.take(current.dosesPerDay).forEachIndexed { index, time ->
                         Row(
                             modifier = Modifier
@@ -386,12 +436,25 @@ fun CourseEditScreen(
                                 stringResource(R.string.course_edit2_dose_n, index + 1),
                                 modifier = Modifier.weight(1f),
                             )
+                            if (current.dosesPerDay > 1) {
+                                IconButton(onClick = {
+                                    update { it.copy(dosesPerDay = it.dosesPerDay - 1,
+                                        doseTimes = it.doseTimes.filterIndexed { i, _ -> i != index }) }
+                                }) {
+                                    Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.edit_time_remove))
+                                }
+                            }
                             Text(time.formatTime(), style = MaterialTheme.typography.titleSmall)
                             Text(
                                 stringResource(R.string.course_edit2_change),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
                             )
+                        }
+                    }
+                    if (current.dosesPerDay < 4) {
+                        TextButton(onClick = { doseTimeIndex = current.dosesPerDay }) {
+                            Text(stringResource(R.string.edit_time_add))
                         }
                     }
                     OutlinedTextField(
@@ -407,59 +470,92 @@ fun CourseEditScreen(
                         checked = current.remindersEnabled,
                         onCheckedChange = { value -> update { it.copy(remindersEnabled = value) } },
                     )
-                    SwitchRow(
-                        title = stringResource(R.string.course_edit2_repeat),
-                        checked = current.repeatsEnabled,
-                        onCheckedChange = { value -> update { it.copy(repeatsEnabled = value) } },
-                    )
-                }
-            }
-
-            item {
-                SectionHeader(
-                    text = stringResource(R.string.course_edit2_color),
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-                SectionCard {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        EventColor.entries.forEach { color ->
-                            Surface(
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .clickable { update { it.copy(color = color) } },
-                                shape = CircleShape,
-                                color = color.color(),
-                                border = if (current.color == color) BorderStroke(3.dp, MaterialTheme.colorScheme.onSurface) else null,
-                            ) {
-                                if (current.color == color) {
-                                    Icon(
-                                        Icons.Rounded.Check,
-                                        contentDescription = null,
-                                        tint = color.contrastColor(),
-                                        modifier = Modifier.padding(10.dp),
-                                    )
+                    if (current.remindersEnabled && courseId > 0 && granted &&
+                        app.container.notificationHelper.blocked(app.container.notificationHelper.courseChannelId(courseId))
+                    ) {
+                        TextButton(onClick = {
+                            ru.piluli.app.util.openNotificationChannelSettings(context,
+                                app.container.notificationHelper.courseChannelId(courseId))
+                        }) { Text(stringResource(R.string.channel_disabled)) }
+                    }
+                    if (current.remindersEnabled && !granted) {
+                        Text(stringResource(R.string.edit_disabled))
+                        TextButton(onClick = {
+                            if (Build.VERSION.SDK_INT >= 33) {
+                                permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                            } else openNotificationSettings(context)
+                        }) { Text(stringResource(R.string.edit_allow)) }
+                        if (Build.VERSION.SDK_INT >= 33) {
+                            TextButton(onClick = { openNotificationSettings(context) }) { Text(stringResource(R.string.edit_settings)) }
+                        }
+                    }
+                    if (current.remindersEnabled && !exact) {
+                        Text(stringResource(R.string.edit_exact_hint))
+                        TextButton(onClick = { openExactAlarmSettings(context) }) { Text(stringResource(R.string.edit_exact)) }
+                    }
+                    TextButton(onClick = { expanded = !expanded }) {
+                        Text(if (expanded) stringResource(R.string.edit_collapse) else stringResource(R.string.edit_expand))
+                    }
+                    if (expanded) {
+                        if (current.remindersEnabled) SwitchRow(
+                            title = stringResource(R.string.course_edit2_repeat),
+                            checked = current.repeatsEnabled,
+                            onCheckedChange = { value -> update { it.copy(repeatsEnabled = value) } },
+                        )
+                        Text(stringResource(R.string.course_edit2_color))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            EventColor.entries.forEach { color ->
+                                Surface(
+                                    modifier = Modifier
+                                        .size(42.dp)
+                                        .clickable { update { it.copy(color = color) } },
+                                    shape = CircleShape,
+                                    color = color.color(),
+                                    border = if (current.color == color) BorderStroke(3.dp, MaterialTheme.colorScheme.onSurface) else null,
+                                ) {
+                                    if (current.color == color) {
+                                        Icon(
+                                            Icons.Rounded.Check,
+                                            contentDescription = null,
+                                            tint = color.contrastColor(),
+                                            modifier = Modifier.padding(10.dp),
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
+
             }
 
             item {
-                PillButton(text = stringResource(R.string.course_edit2_save), onClick = {
-                    scope.launch {
-                        val toSave = current.copy(
-                            name = current.name.trim().ifBlank { defaultCourseName },
-                            doseTimes = current.doseTimes.take(current.dosesPerDay),
-                        )
-                        if (toSave.id > 0) {
-                            app.container.scheduleEngine.cancelCourse(toSave.id)
-                        }
-                        repository.save(toSave)
-                        app.container.scheduleEngine.rescheduleAll()
-                        onBack()
-                    }
-                })
+                val summary = when (type) {
+                    CourseScheduleType.DAILY -> stringResource(R.string.edit_daily)
+                    CourseScheduleType.WEEKDAYS -> current.weekdays.sorted().joinToString { it.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault()) }
+                    CourseScheduleType.EVERY_N_DAYS -> stringResource(R.string.edit_interval, interval)
+                    CourseScheduleType.CYCLE -> stringResource(R.string.edit_cycle, interval, rest)
+                }
+                val message = saveError ?: error
+                val untouched = courseId <= 0 && current.name.isBlank() && duration.isEmpty()
+                Text(
+                    message ?: "$summary · " + current.doseTimes.sorted().joinToString { it.formatTime() },
+                    color = if (message != null && !untouched) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (lockedToday) Text(stringResource(R.string.edit_tomorrow), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(8.dp))
+                PillButton(
+                    text = stringResource(R.string.course_edit2_save),
+                    enabled = !saving && error == null,
+                    onClick = {
+                        if (!fixedStart && current.startDate < today &&
+                            (0L..6L).any { d ->
+                                val date = current.startDate.plusDays(d)
+                                date < today && current.isScheduled(date)
+                            }
+                        ) showPast = true else save(current.previousTaken)
+                    },
+                )
             }
 
             if (courseId > 0) {
@@ -510,7 +606,9 @@ fun CourseEditScreen(
     }
 
     doseTimeIndex?.let { index ->
-        val time = current.doseTimes.getOrElse(index) { LocalTime.of(9, 0) }
+        val time = current.doseTimes.getOrElse(index) {
+            listOf(9, 13, 18, 21).map { LocalTime.of(it, 0) }.first { it !in current.doseTimes }
+        }
         val state = rememberTimePickerState(initialHour = time.hour, initialMinute = time.minute, is24Hour = true)
         AlertDialog(
             onDismissRequest = { doseTimeIndex = null },
@@ -521,7 +619,7 @@ fun CourseEditScreen(
                     val next = current.doseTimes.toMutableList()
                     while (next.size <= index) next.add(time)
                     next[index] = LocalTime.of(state.hour, state.minute)
-                    update { it.copy(doseTimes = next) }
+                    update { it.copy(doseTimes = next, dosesPerDay = next.size) }
                     doseTimeIndex = null
                 }) { Text(stringResource(R.string.common_save)) }
             },
@@ -541,8 +639,8 @@ fun CourseEditScreen(
             confirmButton = {
                 TextButton(onClick = {
                     scope.launch {
-                        app.container.scheduleEngine.cancelCourse(current.id)
                         repository.finishEarly(current.id)
+                        app.container.scheduleEngine.cancelCourse(current.id)
                         showFinishDialog = false
                         onBack()
                     }
@@ -564,8 +662,8 @@ fun CourseEditScreen(
             confirmButton = {
                 TextButton(onClick = {
                     scope.launch {
-                        app.container.scheduleEngine.cancelCourse(current.id)
                         repository.archive(current.id)
+                        app.container.scheduleEngine.cancelCourse(current.id)
                         showArchiveDialog = false
                         onBack()
                     }
@@ -595,8 +693,8 @@ fun CourseEditScreen(
             confirmButton = {
                 TextButton(onClick = {
                     scope.launch {
-                        app.container.scheduleEngine.cancelCourse(current.id)
                         repository.delete(current.id)
+                        app.container.scheduleEngine.cancelCourse(current.id)
                         app.container.notificationHelper.deleteCourseChannel(current.id)
                         showDeleteDialog = false
                         onBack()
@@ -607,8 +705,8 @@ fun CourseEditScreen(
                 if (hasHistory) {
                     TextButton(onClick = {
                         scope.launch {
-                            app.container.scheduleEngine.cancelCourse(current.id)
                             repository.archive(current.id)
+                            app.container.scheduleEngine.cancelCourse(current.id)
                             showDeleteDialog = false
                             onBack()
                         }
@@ -630,7 +728,7 @@ private fun SwitchRow(title: String, checked: Boolean, onCheckedChange: (Boolean
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(title, style = MaterialTheme.typography.bodyMedium)
+        Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

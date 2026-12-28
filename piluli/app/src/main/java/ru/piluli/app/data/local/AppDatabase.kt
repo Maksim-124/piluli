@@ -19,7 +19,7 @@ import java.time.LocalDate
         TaskReminderEntity::class,
         DiagnosticEventEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -36,7 +36,16 @@ abstract class AppDatabase : RoomDatabase() {
         @Volatile
         private var instance: AppDatabase? = null
 
-        private val MIGRATION_5_6 = object : Migration(5, 6) {
+        internal val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE course ADD COLUMN previousTaken INTEGER")
+                database.execSQL("ALTER TABLE course ADD COLUMN priorSchedules TEXT NOT NULL DEFAULT ''")
+                // Earlier free-text diagnostics could contain course names.
+                database.execSQL("UPDATE diagnostic_event SET message = 'Событие предыдущей версии'")
+            }
+        }
+
+        internal val MIGRATION_5_6 = object : Migration(5, 6) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 database.execSQL(
                     "ALTER TABLE `course` ADD COLUMN `createdEpochDay` INTEGER NOT NULL DEFAULT 0",
@@ -179,7 +188,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "piluli.db",
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     .build()
                     .also { instance = it }
             }

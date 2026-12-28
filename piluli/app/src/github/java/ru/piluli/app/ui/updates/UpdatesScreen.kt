@@ -43,7 +43,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ru.piluli.app.R
-import ru.piluli.app.ui.AppViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import ru.piluli.app.data.UpdateRepository
 import ru.piluli.app.ui.components.BotanicalBackground
 import ru.piluli.app.ui.components.OutlinedPillButton
 import ru.piluli.app.ui.components.PillButton
@@ -55,7 +56,9 @@ import ru.piluli.app.util.formatBytes
 fun UpdatesScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: UpdatesViewModel = viewModel(factory = AppViewModelProvider.Factory),
+    viewModel: UpdatesViewModel = viewModel {
+        UpdatesViewModel(checkNotNull(this[APPLICATION_KEY]), UpdateRepository())
+    },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }

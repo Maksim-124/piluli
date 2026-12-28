@@ -13,7 +13,6 @@ import ru.piluli.app.data.DiagnosticsRepository
 import ru.piluli.app.data.LegacyCourseMigrator
 import ru.piluli.app.data.SettingsRepository
 import ru.piluli.app.data.TaskRepository
-import ru.piluli.app.data.UpdateRepository
 import ru.piluli.app.data.local.AppDatabase
 import ru.piluli.app.domain.DiagnosticEventType
 import ru.piluli.app.notifications.NotificationHelper
@@ -41,7 +40,6 @@ class AppContainer(context: Context) {
 
     val database: AppDatabase = AppDatabase.get(appContext)
     val settingsRepository = SettingsRepository(appContext)
-    val updateRepository = UpdateRepository()
     val courseRepository = CourseRepository(database.courseDao())
     val taskRepository = TaskRepository(database.taskDao())
 
@@ -49,8 +47,7 @@ class AppContainer(context: Context) {
         runBlocking(Dispatchers.IO) {
             LegacyCourseMigrator(
                 settingsRepository = settingsRepository,
-                intakeDao = database.intakeDao(),
-                courseDao = database.courseDao(),
+                database = database,
             ).migrateIfNeeded()
         }
     }
@@ -69,12 +66,18 @@ class AppContainer(context: Context) {
         diagnosticLogger = diagnosticLogger,
     )
 
+    fun refreshAlarms() {
+        appScope.launch { scheduleEngine.rescheduleAll() }
+    }
+
     fun start() {
+        if (!BuildConfig.DEBUG) appScope.launch { diagnosticsRepository.clear() }
         // Чистим будильники и уведомления старого однокурсового планировщика
         // (1.2.0), которые могли пережить обновление приложения.
-        reminderScheduler.cancelAll()
+        reminderScheduler.cancelDaily()
+        reminderScheduler.cancelCatchUp()
+        reminderScheduler.cancelRepeat()
         notificationHelper.cancelReminder()
-        notificationHelper.cancelTest()
         diagnosticLogger.log(
             DiagnosticEventType.APP_START,
             "Приложение запущено; старые будильники 1.2.0 очищены",

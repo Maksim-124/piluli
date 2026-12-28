@@ -62,7 +62,8 @@ class SettingsRepository(context: Context) {
                     ?: LocalDate.now().toEpochDay(),
                 activeThemeId = preferences[Keys.activeThemeId]
                     ?: preferences[Keys.theme]
-                    ?: AppTheme.SAGE.name,
+                    // Preserve the implicit sage theme of earlier installations.
+                    ?: if (preferences[Keys.onboardingCompleted] == true) AppTheme.SAGE.name else AppTheme.BURGUNDY.name,
                 customThemes = decodeCustomThemes(preferences[Keys.customThemes]),
                 customPalette = decodeColorPalette(preferences[Keys.customPalette]),
                 themeMode = preferences[Keys.themeMode]
@@ -80,7 +81,11 @@ class SettingsRepository(context: Context) {
     suspend fun completeOnboarding(startEpochDay: Long) {
         dataStore.edit { preferences ->
             preferences[Keys.startEpochDay] = startEpochDay
+            if (preferences[Keys.activeThemeId] == null && preferences[Keys.theme] == null) {
+                preferences[Keys.activeThemeId] = AppTheme.BURGUNDY.name
+            }
             preferences[Keys.onboardingCompleted] = true
+            preferences[Keys.coursesMigrated] = true
         }
     }
 

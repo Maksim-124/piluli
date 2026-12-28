@@ -69,7 +69,7 @@ class CoursesViewModel(
         viewModelScope.launch {
             val today = LocalDate.now()
             courseRepository.courses.first().forEach { course ->
-                if (!course.archived && course.isFinished(today)) {
+                if (!course.archived && course.isFinished(today) && !scheduleEngine.hasPendingRepeat(course.id)) {
                     courseRepository.archive(course.id)
                     scheduleEngine.cancelCourse(course.id)
                 }
@@ -110,7 +110,7 @@ class CoursesViewModel(
                     null
                 }
                 val doses = if (todayState != null) {
-                    course.normalizedDoseTimes().mapIndexed { index, time ->
+                    course.forDate(today).normalizedDoseTimes().mapIndexed { index, time ->
                         DoseUi(
                             index = index,
                             time = time,

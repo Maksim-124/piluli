@@ -3,6 +3,8 @@ package ru.piluli.app.data.local
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import java.util.Base64
+import ru.piluli.app.domain.PriorSchedule
 import java.time.DayOfWeek
 import java.time.LocalTime
 import ru.piluli.app.domain.Course
@@ -30,9 +32,13 @@ data class CourseEntity(
     val archived: Boolean,
     val finishedEpochDay: Long?,
     val createdAtMillis: Long,
+    val previousTaken: Boolean? = null,
+    @ColumnInfo(defaultValue = "''") val priorSchedules: String = "",
 )
 
 fun CourseEntity.toDomain(): Course = Course(
+    previousTaken = previousTaken,
+    priorSchedules = decodeSchedules(priorSchedules),
     id = id,
     name = name,
     startEpochDay = startEpochDay,
@@ -56,6 +62,8 @@ fun CourseEntity.toDomain(): Course = Course(
 )
 
 fun Course.toEntity(): CourseEntity = CourseEntity(
+    previousTaken = previousTaken,
+    priorSchedules = encodeSchedules(priorSchedules),
     id = id,
     name = name,
     startEpochDay = startEpochDay,
@@ -67,7 +75,7 @@ fun Course.toEntity(): CourseEntity = CourseEntity(
     intervalDays = intervalDays,
     restDays = restDays,
     dosesPerDay = dosesPerDay,
-    doseTimes = doseTimes.joinToString(",") { "%02d:%02d".format(it.hour, it.minute) },
+    doseTimes = doseTimes.joinToString(",") { it.toString() },
     doseLabel = doseLabel,
     colorKey = color.name,
     remindersEnabled = remindersEnabled,
@@ -92,3 +100,22 @@ private fun parseTimes(value: String): List<LocalTime> =
             }.getOrNull()
         }
         .ifEmpty { listOf(LocalTime.of(21, 0)) }
+
+// Ordered calendar boundaries. Encode the free-text label independently of separators.
+private fun encodeSchedules(versions: List<PriorSchedule>) = versions.joinToString("\n") { v ->
+    listOf(
+        v.through, v.type.name, weekdaysToMask(v.weekdays), v.interval, v.rest,
+        v.times.joinToString(","), v.end ?: "",
+        Base64.getEncoder().encodeToString(v.label.toByteArray()),
+    ).joinToString("|")
+}
+
+private fun decodeSchedules(raw: String) = raw.lineSequence().filter { it.isNotEmpty() }.map { row ->
+    val v = row.split('|')
+    PriorSchedule(
+        through = v[0].toLong(), type = CourseScheduleType.valueOf(v[1]),
+        weekdays = maskToWeekdays(v[2].toInt()), interval = v[3].toInt(), rest = v[4].toInt(),
+        times = parseTimes(v[5]), end = v[6].toLongOrNull(),
+        label = Base64.getDecoder().decode(v[7]).toString(Charsets.UTF_8),
+    )
+}.toList()

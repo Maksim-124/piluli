@@ -4,8 +4,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 mise exec -- ./gradlew \
-  :app:testDebugUnitTest \
-  :app:lintDebug \
-  :app:assembleDebug \
-  :app:assembleRelease \
+  :app:testGithubDebugUnitTest :app:testRustoreDebugUnitTest \
+  :app:lintGithubDebug :app:lintRustoreDebug \
+  :app:assembleGithubDebug :app:assembleRustoreDebug \
+  :app:assembleGithubRelease :app:assembleRustoreRelease \
   --console=plain
+
+python3 scripts/check-distribution.py

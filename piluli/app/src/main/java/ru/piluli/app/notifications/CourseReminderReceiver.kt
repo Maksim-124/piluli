@@ -24,6 +24,7 @@ class CourseReminderReceiver : BroadcastReceiver() {
                         doseIndex = doseIndex,
                         targetEpochDay = targetEpochDay,
                         repeatIndex = repeatIndex,
+                        triggerMillis = intent.getLongExtra("triggerMillis", 0),
                     )
                 }
             } finally {

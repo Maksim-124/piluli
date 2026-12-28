@@ -19,6 +19,12 @@ class CourseActionReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 if (courseId <= 0) return@launch
+                if (intent.hasExtra("slotTime")) {
+                    val course = app.container.courseRepository.get(courseId) ?: return@launch
+                    val day = java.time.LocalDate.ofEpochDay(targetEpochDay)
+                    val time = course.forDate(day).doseTimes.getOrNull(doseIndex)
+                    if (time?.toSecondOfDay() != intent.getIntExtra("slotTime", -1)) return@launch
+                }
                 when (intent.action) {
                     NotificationHelper.ACTION_COURSE_TAKEN ->
                         app.container.scheduleEngine.onCourseTaken(courseId, doseIndex, targetEpochDay)

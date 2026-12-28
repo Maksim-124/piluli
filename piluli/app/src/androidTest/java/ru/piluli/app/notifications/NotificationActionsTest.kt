@@ -106,6 +106,8 @@ class NotificationActionsTest {
                 }
             }
         } finally {
+            app.container.scheduleEngine.cancelCourse(courseId)
+            app.container.notificationHelper.deleteCourseChannel(courseId)
             app.container.courseRepository.delete(courseId)
         }
     }

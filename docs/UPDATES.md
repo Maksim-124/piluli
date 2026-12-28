@@ -1,4 +1,6 @@
-# Обновления приложения
+# Обновления версии GitHub
+
+Этот механизм исключён из сборки RuStore. Обе версии используют один пакет и ключ. Для перехода без удаления данных установите совместимую версию с большим versionCode.
 
 Обновления «Пилюлей» устроены как ручная проверка без фоновых запросов. Основной
 репозиторий с кодом остаётся приватным, а для обновлений используется отдельный
@@ -28,12 +30,11 @@ Maksim-124/piluli-updates   публичный: update.json + APK в Releases
 `https://github.com/Maksim-124/piluli-updates/releases/latest`.
 
 1. Открыть ссылку на телефоне **в Chrome** (не в приложении GitHub).
-2. Скачать `piluli-1.3.0.apk` из Assets.
+2. Скачать подписанный APK из Assets.
 3. Разрешить браузеру установку неизвестных приложений и нажать «Установить».
 4. Дальше обновления доступны в **Настройках → Обновления**.
 
-Аккаунт GitHub не нужен. Для первой установки ставится 1.3.0; в 1.1.0
-встроенного апдейтера ещё нет.
+Аккаунт GitHub не нужен.
 
 ## Формат update.json
 
@@ -91,18 +92,18 @@ Maksim-124/piluli-updates   публичный: update.json + APK в Releases
 
 ```bash
 cd piluli
-./gradlew :app:assembleDebug \
+~/.local/bin/build-queue mise exec -- ./gradlew :app:assembleGithubDebug -PqaSuffix=.qaupdate \
   -PappVersionCode=3 \
   -PappVersionName=1.2.0 \
   -PupdateManifestUrl=http://127.0.0.1:8000/update.json
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/github/debug/app-github-debug.apk
 ```
 
 Собрать APK следующей версии:
 
 ```bash
-./gradlew :app:assembleDebug -PappVersionCode=4 -PappVersionName=1.2.1
-cp app/build/outputs/apk/debug/app-debug.apk /tmp/opencode/staging/piluli-debug.apk
+~/.local/bin/build-queue mise exec -- ./gradlew :app:assembleGithubDebug -PqaSuffix=.qaupdate -PappVersionCode=4 -PappVersionName=1.2.1
+cp app/build/outputs/apk/github/debug/app-github-debug.apk /tmp/opencode/staging/piluli-debug.apk
 ```
 
 Положить рядом `update.json` с `apkUrl: http://127.0.0.1:8000/piluli-debug.apk`,
@@ -114,7 +115,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 adb reverse tcp:8000 tcp:8000
 ```
 
-Debug-сборка имеет `applicationIdSuffix ".debug"` и разрешает cleartext только
+Этот пример использует отдельный пакет с суффиксом `.qaupdate` и разрешает cleartext только
 в debug. Release-сборка всегда требует HTTPS.
 
 Проверить отказ: подставить в `update.json` неверный `sha256` — приложение
@@ -129,7 +130,7 @@ Debug-сборка имеет `applicationIdSuffix ".debug"` и разрешае
 
 1. Поднять `versionCode`/`versionName` в `piluli/app/build.gradle.kts`.
 2. Обновить `CHANGELOG.md` и release notes.
-3. Собрать `:app:assembleRelease`, прогнать тесты и lint, установить на POCO.
+3. Собрать `:app:assembleGithubRelease`, прогнать тесты и lint, установить на POCO.
 4. Посчитать SHA-256 и размер APK.
 5. Создать GitHub Release в `Maksim-124/piluli-updates` и загрузить APK.
 6. Обновить `update.json` (versionCode, versionName, URL, SHA-256, размер,

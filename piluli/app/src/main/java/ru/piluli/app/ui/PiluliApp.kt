@@ -37,19 +37,15 @@ import ru.piluli.app.ui.archive.ArchiveScreen
 import ru.piluli.app.ui.calendar2.CalendarV2Screen
 import ru.piluli.app.ui.courses.CourseEditScreen
 import ru.piluli.app.ui.courses.CoursesScreen
-import ru.piluli.app.ui.diagnostics.DiagnosticsScreen
 import ru.piluli.app.ui.settings.SettingsScreen
 import ru.piluli.app.ui.tasks.TaskEditScreen
 import ru.piluli.app.ui.tasks.TasksScreen
-import ru.piluli.app.ui.updates.UpdatesScreen
 
 private const val ROUTE_COURSES = "courses"
 private const val ROUTE_TASKS = "tasks"
 private const val ROUTE_CALENDAR = "calendar"
 private const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_APPEARANCE = "appearance"
-private const val ROUTE_DIAGNOSTICS = "diagnostics"
-private const val ROUTE_UPDATES = "updates"
 private const val ROUTE_ARCHIVE = "archive"
 private const val ROUTE_THEME_EDITOR = "theme_editor/{themeId}"
 private const val ROUTE_COURSE_EDIT = "course_edit/{courseId}"
@@ -58,6 +54,8 @@ private const val ROUTE_TASK_EDIT = "task_edit/{taskId}"
 @Composable
 fun PiluliApp(
     openTodayRequests: Flow<Unit>,
+    openEditor: Boolean,
+    onEditorOpened: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val navController = rememberNavController()
@@ -66,6 +64,13 @@ fun PiluliApp(
     val showBottomBar = currentRoute == ROUTE_COURSES ||
         currentRoute == ROUTE_TASKS ||
         currentRoute == ROUTE_CALENDAR
+
+    LaunchedEffect(openEditor) {
+        if (openEditor) {
+            navController.navigate("course_edit/-1") { launchSingleTop = true }
+            onEditorOpened()
+        }
+    }
 
     LaunchedEffect(openTodayRequests) {
         openTodayRequests.collect {
@@ -80,6 +85,7 @@ fun PiluliApp(
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = Color.Transparent,
+            contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
         bottomBar = {
             if (showBottomBar) {
                 PiluliBottomBar(
@@ -143,8 +149,8 @@ fun PiluliApp(
                 SettingsScreen(
                     onBack = { navController.popBackStack() },
                     onOpenAppearance = { navController.navigate(ROUTE_APPEARANCE) { launchSingleTop = true } },
-                    onOpenDiagnostics = { navController.navigate(ROUTE_DIAGNOSTICS) { launchSingleTop = true } },
-                    onOpenUpdates = { navController.navigate(ROUTE_UPDATES) { launchSingleTop = true } },
+                    developerSettings = { DeveloperSettings(navController) },
+                    onOpenUpdates = updateAction(navController),
                     onOpenArchive = { navController.navigate(ROUTE_ARCHIVE) { launchSingleTop = true } },
                 )
             }
@@ -173,12 +179,8 @@ fun PiluliApp(
                     onBack = { navController.popBackStack() },
                 )
             }
-            composable(ROUTE_DIAGNOSTICS) {
-                DiagnosticsScreen(onBack = { navController.popBackStack() })
-            }
-            composable(ROUTE_UPDATES) {
-                UpdatesScreen(onBack = { navController.popBackStack() })
-            }
+            developerRoute(navController)
+            updateRoute(navController)
             composable(ROUTE_ARCHIVE) {
                 ArchiveScreen(onBack = { navController.popBackStack() })
             }

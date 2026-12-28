@@ -36,6 +36,8 @@ class BootReceiver : BroadcastReceiver() {
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
-        )
+        ) + if (android.os.Build.VERSION.SDK_INT >= 31) {
+            setOf(android.app.AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED)
+        } else emptySet()
     }
 }

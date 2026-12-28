@@ -20,7 +20,6 @@ import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.BatterySaver
-import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.EventRepeat
 import androidx.compose.material.icons.rounded.Info
@@ -73,14 +72,15 @@ import ru.piluli.app.ui.theme.Lora
 import ru.piluli.app.util.openBatteryOptimizationSettings
 import ru.piluli.app.util.openExactAlarmSettings
 import ru.piluli.app.util.openNotificationSettings
-import ru.piluli.app.util.requestIgnoreBatteryOptimizations
+import ru.piluli.app.util.openAppSettings
+import ru.piluli.app.util.openNotificationChannelSettings
 
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
     onOpenAppearance: () -> Unit,
-    onOpenDiagnostics: () -> Unit,
-    onOpenUpdates: () -> Unit,
+    developerSettings: @Composable () -> Unit,
+    onOpenUpdates: (() -> Unit)?,
     onOpenArchive: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
@@ -88,6 +88,26 @@ fun SettingsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+
+    var showPrivacy by remember { mutableStateOf(false) }
+    if (showPrivacy) {
+        AlertDialog(
+            onDismissRequest = { showPrivacy = false },
+            title = { Text(stringResource(R.string.privacy_title)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.privacy_local))
+                    Text(stringResource(R.string.privacy_notifications))
+                    androidx.compose.foundation.text.selection.SelectionContainer {
+                        Text(stringResource(R.string.privacy_contact))
+                    }
+                    Text(stringResource(R.string.privacy_removal))
+                    ru.piluli.app.ui.updatePrivacyText?.let { Text(stringResource(it)) }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showPrivacy = false }) { Text(stringResource(R.string.privacy_close)) } },
+        )
+    }
 
     var showResetDialog by remember { mutableStateOf(false) }
 
@@ -141,8 +161,30 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = Icons.Rounded.NotificationsActive,
                         title = stringResource(R.string.settings_test),
-                        subtitle = stringResource(R.string.settings_test_desc),
-                        onClick = viewModel::scheduleTest,
+                        subtitle = stringResource(when {
+                            !state.notificationsEnabled -> R.string.settings_test_no_permission
+                            state.testChannelBlocked -> R.string.test_channel_blocked
+                            else -> R.string.settings_test_desc
+                        }),
+                        onClick = {
+                            when {
+                                !state.notificationsEnabled -> openNotificationSettings(context)
+                                state.testChannelBlocked -> openNotificationChannelSettings(
+                                    context, ru.piluli.app.notifications.NotificationHelper.CHANNEL_ID,
+                                )
+                                else -> viewModel.scheduleTest()
+                            }
+                        },
+                    )
+                    Divider()
+                    SettingsRow(
+                        icon = Icons.Rounded.Lock,
+                        title = stringResource(R.string.privacy_toggle),
+                        subtitle = stringResource(R.string.privacy_toggle_hint),
+                        onClick = { viewModel.setPrivacy(!state.hideDetails) },
+                        trailing = {
+                            Switch(checked = state.hideDetails, onCheckedChange = viewModel::setPrivacy)
+                        },
                     )
                 }
 
@@ -154,7 +196,7 @@ fun SettingsScreen(
                         value = state.settings.customThemes
                             .firstOrNull { it.id == state.settings.activeThemeId }
                             ?.name
-                            ?: when (state.settings.activeThemeId) {
+                            ?: when (state.settings.activeThemeId.removePrefix("preset_")) {
                                 ru.piluli.app.domain.AppTheme.BURGUNDY.name -> stringResource(R.string.theme_burgundy)
                                 ru.piluli.app.domain.AppTheme.LAVENDER.name -> stringResource(R.string.theme_lavender)
                                 else -> stringResource(R.string.theme_sage)
@@ -192,23 +234,28 @@ fun SettingsScreen(
                         allowedText = stringResource(R.string.settings_status_battery_ok),
                         deniedText = stringResource(R.string.settings_status_battery_restricted),
                         onClick = {
-                            requestIgnoreBatteryOptimizations(context)
+                            openBatteryOptimizationSettings(context)
                         },
                     )
-                    Divider()
-                    Text(
-                        text = stringResource(R.string.settings_oem_note),
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Divider()
-                    SettingsRow(
-                        icon = Icons.Rounded.BugReport,
-                        title = stringResource(R.string.settings_diagnostics),
-                        subtitle = stringResource(R.string.settings_diagnostics_desc),
-                        onClick = onOpenDiagnostics,
-                    )
+                    state.blockedCourses.forEach { (name, channel) ->
+                        Divider()
+                        SettingsRow(
+                            icon = Icons.Rounded.Notifications,
+                            title = name,
+                            subtitle = stringResource(R.string.channel_disabled),
+                            onClick = { openNotificationChannelSettings(context, channel) },
+                        )
+                    }
+                    if (state.backgroundRestricted) {
+                        Divider()
+                        SettingsRow(
+                            icon = Icons.Rounded.Tune,
+                            title = stringResource(R.string.background_limited),
+                            subtitle = stringResource(R.string.background_help),
+                            onClick = { openAppSettings(context) },
+                        )
+                    }
+                    developerSettings()
                 }
 
                 SettingsSection(title = stringResource(R.string.settings_about)) {
@@ -216,7 +263,7 @@ fun SettingsScreen(
                         icon = Icons.Rounded.Lock,
                         title = stringResource(R.string.settings_privacy_title),
                         subtitle = stringResource(R.string.settings_privacy),
-                        onClick = null,
+                        onClick = { showPrivacy = true },
                     )
                     Divider()
                     SettingsRow(
@@ -226,13 +273,15 @@ fun SettingsScreen(
                         onClick = onOpenArchive,
                     )
                     Divider()
-                    SettingsRow(
-                        icon = Icons.Rounded.SystemUpdate,
-                        title = stringResource(R.string.settings_updates),
-                        subtitle = stringResource(R.string.settings_updates_desc),
-                        onClick = onOpenUpdates,
-                    )
-                    Divider()
+                    if (onOpenUpdates != null) {
+                        SettingsRow(
+                            icon = Icons.Rounded.SystemUpdate,
+                            title = stringResource(R.string.settings_updates),
+                            subtitle = stringResource(R.string.settings_updates_desc),
+                            onClick = onOpenUpdates,
+                        )
+                        Divider()
+                    }
                     SettingsRow(
                         icon = Icons.Rounded.Info,
                         title = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
@@ -257,15 +306,6 @@ fun SettingsScreen(
                     )
                 }
 
-                Text(
-                    text = stringResource(R.string.settings_footer, BuildConfig.VERSION_NAME),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 18.dp),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-                    textAlign = TextAlign.Center,
-                )
             }
             SnackbarHost(
                 hostState = snackbarHostState,
@@ -323,7 +363,7 @@ private fun Divider() {
 }
 
 @Composable
-private fun SettingsRow(
+internal fun SettingsRow(
     icon: ImageVector,
     title: String,
     subtitle: String? = null,

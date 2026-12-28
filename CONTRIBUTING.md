@@ -7,9 +7,10 @@
 ## Требования
 
 - JDK 21 (в репозитории есть `mise.toml`).
-- Android SDK 35: `platforms;android-35`, `build-tools;35.0.0`,
+- Android SDK 36 с `platforms;android-36`, `build-tools;36.0.0`,
   `platform-tools`.
-- Gradle wrapper идёт в проекте; отдельно ставить Gradle не нужно.
+- Для проверки собранных вариантов используется Python 3.
+- Gradle wrapper идёт в проекте, отдельно ставить Gradle не нужно.
 
 ```bash
 mise install
@@ -23,19 +24,19 @@ cd piluli
 
 ```bash
 cd piluli
-mise exec -- ./gradlew :app:assembleDebug
-./scripts/check.sh
+~/.local/bin/build-queue mise exec -- ./gradlew :app:assembleRustoreDebug
+~/.local/bin/build-queue ./scripts/check.sh
 ```
 
-`scripts/check.sh` запускает unit-тесты, lint, debug и release. Release требует
-локальный `keystore.properties` и keystore; в CI и у контрибьюторов их нет.
+`scripts/check.sh` запускает unit-тесты, lint, debug и release. Для подписи release нужны
+локальный `keystore.properties` и keystore. В CI проверяются неподписанные APK.
 
 Ручной чек-лист: [docs/QA_CHECKLIST.md](docs/QA_CHECKLIST.md).
 
 ## Архитектура и стиль
 
 - Kotlin, Jetpack Compose, Material 3, MVVM, Coroutines/Flow.
-- Никаких сетевых вызовов и разрешения `INTERNET`.
+- В RuStore и общей части приложения никаких сетевых вызовов и разрешения `INTERNET`.
 - Новые экраны — в `ui/`, данные — в `data/`, чистая логика — в `domain/`.
 - Строки — в `res/values/strings.xml`; русский интерфейс.
 - Для дат использовать `java.time`, но избегать длинных паттернов
@@ -51,7 +52,7 @@ mise exec -- ./gradlew :app:assembleDebug
 - Коммиты в стиле Conventional Commits: `feat:`, `fix:`, `docs:`, `test:`,
   `chore:`, `refactor:`.
 - Один коммит — одна логическая правка.
-- Перед PR: `./scripts/check.sh` и ручная проверка на телефоне.
+- Перед PR: `~/.local/bin/build-queue ./scripts/check.sh` и ручная проверка на телефоне.
 
 ## Секреты
 

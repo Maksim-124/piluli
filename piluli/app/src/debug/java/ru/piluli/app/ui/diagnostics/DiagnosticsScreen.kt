@@ -49,7 +49,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import ru.piluli.app.R
 import ru.piluli.app.domain.DiagnosticEventType
-import ru.piluli.app.ui.AppViewModelProvider
+import ru.piluli.app.ui.diagnosticsFactory
 import ru.piluli.app.ui.components.BotanicalBackground
 import ru.piluli.app.ui.components.OutlinedPillButton
 import ru.piluli.app.ui.components.PillButton
@@ -60,7 +60,7 @@ import ru.piluli.app.ui.components.SectionHeader
 fun DiagnosticsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: DiagnosticsViewModel = viewModel(factory = AppViewModelProvider.Factory),
+    viewModel: DiagnosticsViewModel = viewModel(factory = diagnosticsFactory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }

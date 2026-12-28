@@ -44,6 +44,7 @@ data class DiagnosticsUiState(
     val events: List<DiagnosticEventUi> = emptyList(),
 )
 
+/** Local development tools. Never part of the store release. */
 class DiagnosticsViewModel(
     application: Application,
     private val diagnosticsRepository: DiagnosticsRepository,
@@ -74,6 +75,10 @@ class DiagnosticsViewModel(
     fun scheduleTestInOneMinute() {
         if (!notificationHelper.canPostNotifications()) {
             _messages.tryEmit(R.string.diagnostics_test_no_permission)
+            return
+        }
+        if (notificationHelper.blocked(NotificationHelper.CHANNEL_ID)) {
+            _messages.tryEmit(R.string.test_channel_blocked)
             return
         }
         reminderScheduler.scheduleTest(delayMillis = 60_000L)
@@ -133,9 +138,14 @@ class DiagnosticsViewModel(
                     },
                 ),
             )
+            val blocked = app.getSystemService(NotificationManager::class.java).notificationChannels.count {
+                it.id.startsWith("pill_reminder_course_") && it.importance == NotificationManager.IMPORTANCE_NONE
+            }
+            appendLine("Отключено каналов курсов — $blocked")
+            appendLine("Фоновая работа ограничена Android — " + if (notificationHelper.backgroundRestricted()) "да" else "не обнаружено")
             appendLine(app.getString(R.string.diag2_report_events))
             state.events.forEach { event ->
-                appendLine("${event.timeLabel}  ${event.type.name}  ${event.message}")
+                appendLine("${event.timeLabel}  ${event.type.name}")
             }
         }
     }

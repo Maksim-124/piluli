@@ -1,7 +1,6 @@
 package ru.piluli.app.data
 
 import java.time.LocalDate
-import java.time.LocalTime
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -18,8 +17,7 @@ import ru.piluli.app.domain.CourseIntake
 import ru.piluli.app.domain.CourseSkip
 import ru.piluli.app.domain.CourseStats
 import ru.piluli.app.domain.CourseDayCalculator
-import ru.piluli.app.domain.EventColor
-import ru.piluli.app.domain.UserSettings
+import ru.piluli.app.domain.snapshot
 
 class CourseRepository(private val dao: CourseDao) {
 
@@ -58,11 +56,11 @@ class CourseRepository(private val dao: CourseDao) {
     suspend fun create(course: Course): Long =
         dao.insert(course.copy(id = 0).toEntity())
 
-    suspend fun save(course: Course) {
+    suspend fun save(course: Course, today: LocalDate = LocalDate.now()) {
         if (course.id == 0L) {
             dao.insert(course.toEntity())
         } else {
-            dao.update(course.toEntity())
+            dao.saveSchedule(course.toEntity(), today.toEpochDay())
         }
     }
 
@@ -71,10 +69,17 @@ class CourseRepository(private val dao: CourseDao) {
         dao.update(entity.copy(archived = true))
     }
 
-    suspend fun restore(courseId: Long) {
+    suspend fun restore(courseId: Long, today: LocalDate = LocalDate.now()) {
         val entity = dao.get(courseId) ?: return
         val course = entity.toDomain()
-        val today = LocalDate.now()
+        // Extending a completed course must not create doses during the gap.
+        val through = today.toEpochDay() - 1
+        val end = listOfNotNull(course.finishedEpochDay, course.endDate?.toEpochDay()).minOrNull()
+        val versions = if (end != null && end < through &&
+            (course.priorSchedules.lastOrNull()?.through ?: Long.MIN_VALUE) < through
+        ) {
+            course.priorSchedules + course.snapshot(through).copy(end = end)
+        } else course.priorSchedules
         val extendedDuration = if (course.indefinite) {
             course.durationDays
         } else {
@@ -84,11 +89,12 @@ class CourseRepository(private val dao: CourseDao) {
             maxOf(course.durationDays, daysToToday)
         }
         dao.update(
-            entity.copy(
+            course.copy(
                 archived = false,
                 finishedEpochDay = null,
                 durationDays = extendedDuration,
-            ),
+                priorSchedules = versions,
+            ).toEntity(),
         )
     }
 
@@ -105,41 +111,14 @@ class CourseRepository(private val dao: CourseDao) {
     suspend fun hasHistory(courseId: Long): Boolean =
         dao.intakeCount(courseId) > 0 || dao.skipCount(courseId) > 0
 
-    suspend fun delete(courseId: Long) {
-        dao.deleteIntakes(courseId)
-        dao.deleteSkips(courseId)
-        dao.delete(courseId)
-    }
+    suspend fun delete(courseId: Long) = dao.removeHistory(courseId, true)
 
-    suspend fun clearHistory(courseId: Long) {
-        dao.deleteIntakes(courseId)
-        dao.deleteSkips(courseId)
-    }
+    suspend fun clearHistory(courseId: Long) = dao.removeHistory(courseId, false)
 
-    suspend fun resetHistory(course: Course, today: LocalDate = LocalDate.now()) {
-        dao.deleteIntakes(course.id)
-        dao.deleteSkips(course.id)
-        var cursor = course.startDate
-        while (cursor < today) {
-            if (course.isScheduled(cursor)) {
-                for (doseIndex in 0 until course.dosesPerDay.coerceIn(1, 4)) {
-                    dao.upsertSkip(
-                        CourseSkipEntity(
-                            courseId = course.id,
-                            epochDay = cursor.toEpochDay(),
-                            doseIndex = doseIndex,
-                            skippedAtMillis = System.currentTimeMillis(),
-                        ),
-                    )
-                }
-            }
-            cursor = cursor.plusDays(1)
-        }
-    }
+    suspend fun resetHistory(course: Course, today: LocalDate = LocalDate.now()) =
+        dao.resetCourse(course.id, today.toEpochDay())
 
-    suspend fun clearAllHistory() {
-        dao.getAllOnce().map(CourseEntity::toDomain).forEach { resetHistory(it) }
-    }
+    suspend fun clearAllHistory() = dao.resetAll(LocalDate.now().toEpochDay())
 
     suspend fun markDose(
         course: Course,
@@ -147,8 +126,7 @@ class CourseRepository(private val dao: CourseDao) {
         doseIndex: Int,
         today: LocalDate = LocalDate.now(),
     ) {
-        dao.deleteSkip(course.id, date.toEpochDay(), doseIndex)
-        dao.upsertIntake(
+        dao.mark(
             CourseIntakeEntity(
                 courseId = course.id,
                 epochDay = date.toEpochDay(),
@@ -166,45 +144,14 @@ class CourseRepository(private val dao: CourseDao) {
         today: LocalDate = LocalDate.now(),
     ) {
         val epochDay = date.toEpochDay()
-        dao.deleteIntake(course.id, epochDay, doseIndex)
-        if (date < today) {
-            dao.upsertSkip(
-                CourseSkipEntity(
-                    courseId = course.id,
-                    epochDay = epochDay,
-                    doseIndex = doseIndex,
-                    skippedAtMillis = System.currentTimeMillis(),
-                ),
-            )
-        } else {
-            dao.deleteSkip(course.id, epochDay, doseIndex)
-        }
+        dao.unmark(
+            CourseSkipEntity(course.id, epochDay, doseIndex, System.currentTimeMillis()),
+            past = date < today,
+        )
     }
 
     suspend fun stats(course: Course, today: LocalDate, history: CourseHistory): CourseStats =
         CourseDayCalculator.stats(course, today, history)
-
-    suspend fun ensureDefaultCourse(
-        settings: UserSettings,
-        name: String = "Мой курс",
-        color: EventColor = EventColor.TERRACOTTA,
-        doseTime: LocalTime = LocalTime.of(21, 0),
-        today: LocalDate = LocalDate.now(),
-    ): Course? {
-        if (dao.count() > 0) return null
-        val course = Course(
-            name = name,
-            startEpochDay = settings.startEpochDay,
-            createdEpochDay = today.toEpochDay(),
-            durationDays = 28,
-            scheduleType = ru.piluli.app.domain.CourseScheduleType.DAILY,
-            dosesPerDay = 1,
-            doseTimes = listOf(doseTime),
-            color = color,
-        )
-        val id = create(course)
-        return course.copy(id = id)
-    }
 
     suspend fun allCoursesForScheduling(): List<Course> =
         dao.getAllOnce().map(CourseEntity::toDomain)

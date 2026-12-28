@@ -7,6 +7,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import java.time.LocalDate
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.MutableSharedFlow
 import ru.piluli.app.domain.AppTheme
@@ -30,6 +37,9 @@ class MainActivity : ComponentActivity() {
             val app = application as PiluliApplication
             val settings by app.container.settingsRepository.settings
                 .collectAsStateWithLifecycle(initialValue = null)
+            var openEditor by rememberSaveable { mutableStateOf(false) }
+            var busy by remember { mutableStateOf(false) }
+            var failed by remember { mutableStateOf(false) }
             val current = settings
             val systemDark = isSystemInDarkTheme()
             val darkTheme = when (current?.themeMode ?: ThemeMode.SYSTEM) {
@@ -43,7 +53,7 @@ class MainActivity : ComponentActivity() {
             val activePreset = AppTheme.entries.firstOrNull {
                 it.name == current?.activeThemeId ||
                     "preset_${it.name}" == current?.activeThemeId
-            } ?: AppTheme.SAGE
+            } ?: AppTheme.BURGUNDY
             PiluliTheme(
                 theme = activePreset,
                 customTheme = activeCustomTheme,
@@ -51,8 +61,25 @@ class MainActivity : ComponentActivity() {
             ) {
                 when {
                     current == null -> SplashScreen()
-                    !current.onboardingCompleted -> OnboardingScreen()
-                    else -> PiluliApp(openTodayRequests = openTodayRequests)
+                    !current.onboardingCompleted -> OnboardingScreen(busy, failed) { create ->
+                        if (!busy) {
+                            busy = true
+                            openEditor = create
+                            lifecycleScope.launch {
+                                try {
+                                    app.container.settingsRepository.completeOnboarding(LocalDate.now().toEpochDay())
+                                } catch (_: java.io.IOException) {
+                                    failed = true
+                                    busy = false
+                                }
+                            }
+                        }
+                    }
+                    else -> PiluliApp(
+                        openTodayRequests = openTodayRequests,
+                        openEditor = openEditor,
+                        onEditorOpened = { openEditor = false },
+                    )
                 }
             }
         }

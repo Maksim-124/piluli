@@ -118,6 +118,23 @@ fun CoursesScreen(
     viewModel: CoursesViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val notifications = (context.applicationContext as ru.piluli.app.PiluliApplication).container.notificationHelper
+    var accessCheck by remember { mutableStateOf(0) }
+    val warning = remember(accessCheck, state.courses) {
+        val active = state.courses.filter { it.course.shouldScheduleReminders }
+        when {
+            active.isEmpty() -> null
+            !notifications.canPostNotifications() -> R.string.warning_notifications
+            active.any { notifications.blocked(notifications.courseChannelId(it.course.id)) } ->
+                R.string.channel_disabled
+            android.os.Build.VERSION.SDK_INT >= 31 &&
+                !context.getSystemService(android.app.AlarmManager::class.java).canScheduleExactAlarms() ->
+                R.string.edit_exact_hint
+            notifications.backgroundRestricted() -> R.string.background_limited
+            else -> null
+        }
+    }
     val expandedIds = remember { mutableStateListOf<Long>() }
     var defaultsApplied by remember { mutableStateOf(false) }
     var selectedDay by remember { mutableStateOf<SelectedCourseDay?>(null) }
@@ -138,6 +155,7 @@ fun CoursesScreen(
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        accessCheck++
         viewModel.refresh()
         viewModel.archiveFinishedCourses()
     }
@@ -178,6 +196,17 @@ fun CoursesScreen(
                             contentDescription = stringResource(R.string.settings_title),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    }
+                }
+            }
+
+            if (warning != null) {
+                item {
+                    SectionCard {
+                        Text(stringResource(warning), style = MaterialTheme.typography.bodyMedium)
+                        androidx.compose.material3.TextButton(onClick = onOpenSettings) {
+                            Text(stringResource(R.string.settings_reliability))
+                        }
                     }
                 }
             }
@@ -229,6 +258,14 @@ fun CoursesScreen(
             }
 
             item {
+                PillButton(
+                    text = stringResource(R.string.courses2_add),
+                    onClick = onAddCourse,
+                    icon = Icons.Rounded.Add,
+                )
+            }
+
+            item {
                 CourseMonthCard(
                     month = compactMonth,
                     courses = state.courses.map { it.course }
@@ -236,14 +273,6 @@ fun CoursesScreen(
                     history = state.history,
                     today = state.today,
                     onMonthChange = { compactMonth = it },
-                )
-            }
-
-            item {
-                PillButton(
-                    text = stringResource(R.string.courses2_add),
-                    onClick = onAddCourse,
-                    icon = Icons.Rounded.Add,
                 )
             }
 
@@ -395,7 +424,7 @@ private fun CourseCard(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     CourseSummary(item = item)
-                    if (item.todayScheduled && !finished && item.course.dosesPerDay > 1) {
+                    if (item.todayScheduled && !finished && item.todayDoses.size > 1) {
                         TodayDoses(item = item, onToggle = onDoseToggle)
                     }
                     CourseDayGrid(
@@ -574,7 +603,7 @@ private fun CourseRingLegend(item: CourseUi) {
 
 private fun CourseUi.ringProgress(): Float {
     val total = stats.totalDays?.toFloat() ?: 28f
-    return (stats.takenDays / total).coerceIn(0f, 1f)
+    return (stats.takenDays / total.coerceAtLeast(1f)).coerceIn(0f, 1f)
 }
 
 @Composable
@@ -620,7 +649,7 @@ private fun DosePickerSheet(
                             R.string.courses2_dose_short,
                             pending.dose.index + 1,
                             pending.dose.time.formatTime(),
-                            pending.course.course.doseLabel,
+                            pending.course.course.forDate(LocalDate.now()).doseLabelSuffix,
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -716,7 +745,7 @@ private fun TodayDoses(item: CourseUi, onToggle: (Int, Boolean) -> Unit) {
                             )
                         }
                         Text(
-                            text = "${dose.time.formatTime()} · ${item.course.doseLabel}",
+                            text = "${dose.time.formatTime()}${item.course.forDate(LocalDate.now()).doseLabelSuffix}",
                             style = MaterialTheme.typography.labelMedium,
                             color = if (dose.taken) item.course.color.contrastColor() else color,
                         )
@@ -799,7 +828,7 @@ private fun CourseDayCell(
             Triple(Color.Transparent, eventColor, eventColor)
         CourseDayStatus.TODAY_PENDING ->
             Triple(eventColor.copy(alpha = 0.12f), eventColor, eventColor)
-        CourseDayStatus.UPCOMING ->
+        CourseDayStatus.UNKNOWN, CourseDayStatus.UPCOMING ->
             Triple(eventColor.copy(alpha = 0.07f), MaterialTheme.colorScheme.onSurfaceVariant, Color.Transparent)
         CourseDayStatus.REST ->
             Triple(Color.Transparent, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.32f), Color.Transparent)
@@ -937,6 +966,7 @@ private fun CourseDaySheet(
                     Text(course.name, style = MaterialTheme.typography.titleSmall)
                     Text(
                         text = when {
+                            state.status == CourseDayStatus.UNKNOWN -> stringResource(R.string.course_unknown)
                             date == today -> stringResource(R.string.calendar2_ui_status_today)
                             date < today -> stringResource(R.string.courses2_when_past)
                             else -> stringResource(R.string.calendar2_ui_status_upcoming)
@@ -945,7 +975,7 @@ private fun CourseDaySheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                course.normalizedDoseTimes().forEachIndexed { index, time ->
+                course.forDate(date).normalizedDoseTimes().forEachIndexed { index, time ->
                     val taken = state.doseStates.getOrElse(index) { false }
                     val enabled = date <= today
                     Row(

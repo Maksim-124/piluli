@@ -8,7 +8,7 @@
     <string name="courses2_loading">Загружаем курсы…</string>
     <string name="courses2_add">Добавить курс</string>
     <string name="courses2_empty_title">Пока нет ни одного курса</string>
-    <string name="courses2_empty_body">Добавь первый курс: название, даты и удобное расписание. Кнопка добавления — под календарём.</string>
+    <string name="courses2_empty_body">Укажите название курса и выберите удобное расписание. Напоминания можно включить позже.</string>
     <string name="courses2_finished">Завершён</string>
     <string name="courses2_indefinite">Бессрочный курс</string>
     <string name="courses2_day_of">День %1$d из %2$d</string>
@@ -17,14 +17,14 @@
     <string name="courses2_cd_expand">Развернуть</string>
     <string name="courses2_cd_close">Закрыть</string>
     <string name="courses2_cd_all_taken">Все дозы приняты</string>
-    <string name="courses2_waiting_title">Таблетка ждёт</string>
+    <string name="courses2_waiting_title">Ближайший приём</string>
     <string name="courses2_done_today_title">Готово на сегодня</string>
     <string name="courses2_no_intake_today">Сегодня без приёма</string>
     <string name="courses2_main_body_one">%1$s · доза %2$d в %3$s</string>
     <string name="courses2_main_body_many">Осталось отметить: %1$d · курсов: %2$d</string>
     <string name="courses2_all_doses_done">Все дозы на сегодня отмечены.</string>
     <string name="courses2_nothing_today">На сегодня приёмов нет.</string>
-    <string name="courses2_mark_taken">Я выпила таблетку</string>
+    <string name="courses2_mark_taken">Отметить приём</string>
     <string name="courses2_summary_done_of">Выполнено %1$d из %2$d</string>
     <string name="courses2_summary_done_block">Выполнено %1$d в текущем блоке</string>
     <string name="courses2_summary_partial">Частично: %1$d · пропуск: %2$d</string>
@@ -34,7 +34,7 @@
     <string name="courses2_schedule_every_n">каждые %1$d дн.</string>
     <string name="courses2_schedule_cycle">%1$d дн. / %2$d дн. отдыха</string>
     <string name="courses2_dose_picker_title">Что отметить?</string>
-    <string name="courses2_dose_short">Доза %1$d · %2$s · %3$s</string>
+    <string name="courses2_dose_short">Доза %1$d · %2$s%3$s</string>
     <string name="courses2_day_empty">На этот день приёмов нет.</string>
     <string name="courses2_when_past">прошлый день</string>
     <string name="courses2_dose_line">Доза %1$d · %2$s</string>
@@ -52,7 +52,6 @@
     <string name="course_edit2_loading">Загрузка…</string>
     <string name="course_edit2_title_edit">Курс</string>
     <string name="course_edit2_title_new">Новый курс</string>
-    <string name="course_edit2_default_name">Мой курс</string>
     <string name="course_edit2_name_label">Название курса</string>
     <string name="course_edit2_start_date">Дата начала</string>
     <string name="course_edit2_change">Изменить</string>
@@ -67,14 +66,10 @@
     <string name="course_edit2_intake_days">Дней приёма</string>
     <string name="course_edit2_rest_days">Дней отдыха</string>
     <string name="course_edit2_doses_section">Дозы и напоминания</string>
-    <string name="course_edit2_doses_per_day">Сколько приёмов в день</string>
-    <string name="course_edit2_doses_hint">Каждую дозу можно отметить отдельно</string>
-    <string name="course_edit2_cd_less_doses">Меньше доз</string>
-    <string name="course_edit2_cd_more_doses">Больше доз</string>
     <string name="course_edit2_dose_n">Доза %1$d</string>
-    <string name="course_edit2_dose_label_hint">Что принимать (например, 1 таблетка)</string>
+    <string name="course_edit2_dose_label_hint">Дозировка (необязательно)</string>
     <string name="course_edit2_remind">Напоминать</string>
-    <string name="course_edit2_repeat">Повторять каждые 15 минут</string>
+    <string name="course_edit2_repeat">До трёх повторов через 15 минут</string>
     <string name="course_edit2_color">Цвет</string>
     <string name="course_edit2_save">Сохранить курс</string>
     <string name="course_edit2_finish_today">Завершить курс сегодня</string>
@@ -131,10 +126,10 @@
     <string name="task_edit2_reminder_time_title">Время напоминания</string>
 
     <!-- Календарь -->
-    <string name="calendar2_ui_legend_hint">● — принято · ○ — назначено и не принято · ▪ — задача. Цвет — цвет курса или задачи.</string>
+    <string name="calendar2_ui_legend_hint">● — принято · ○ — без отметки · ▪ — задача. Цвет — цвет курса или задачи.</string>
     <string name="calendar2_ui_legend_doses">● — принято · ○ — назначено</string>
     <string name="calendar2_ui_empty_day">На этот день ничего не запланировано.</string>
-    <string name="calendar2_ui_dose_line">Доза %1$d · %2$s · %3$s</string>
+    <string name="calendar2_ui_dose_line">Доза %1$d · %2$s%3$s</string>
     <string name="calendar2_ui_open">Открыть</string>
     <string name="calendar2_ui_done">Готово</string>
     <string name="calendar2_ui_status_taken">принято</string>

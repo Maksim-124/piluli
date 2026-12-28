@@ -34,6 +34,9 @@ enum class EventColor {
  * расписание определяет, в какие из этих дней нужен приём.
  */
 data class Course(
+    // null keeps the interpretation of pre-v7 calculated days without inventing intake records.
+    val previousTaken: Boolean? = null,
+    val priorSchedules: List<PriorSchedule> = emptyList(),
     val id: Long = 0,
     val name: String,
     val startEpochDay: Long,
@@ -53,7 +56,10 @@ data class Course(
     val archived: Boolean = false,
     val finishedEpochDay: Long? = null,
     val createdAtMillis: Long = System.currentTimeMillis(),
-) {
+) : java.io.Serializable {
+    val doseLabelSuffix: String
+        get() = if (doseLabel.isBlank()) "" else " · $doseLabel"
+
     val startDate: LocalDate
         get() = LocalDate.ofEpochDay(startEpochDay)
 
@@ -84,7 +90,14 @@ data class Course(
     fun isWithinCourse(date: LocalDate): Boolean =
         !date.isBefore(startDate) && (indefinite || date <= (endDate ?: date))
 
+    fun forDate(date: LocalDate): Course {
+        val prior = priorSchedules.firstOrNull { date.toEpochDay() <= it.through } ?: return this
+        return prior.applyTo(this)
+    }
+
     fun isScheduled(date: LocalDate): Boolean {
+        val version = forDate(date)
+        if (version !== this) return version.isScheduled(date)
         if (!isWithinCourse(date)) return false
         if (finishedEpochDay != null && date > LocalDate.ofEpochDay(finishedEpochDay)) return false
         val offset = ChronoUnit.DAYS.between(startDate, date).toInt()
@@ -135,7 +148,32 @@ data class CourseSkip(
     val doseIndex: Int,
 )
 
+/** Immutable schedule in effect through the given calendar day, inclusive. */
+data class PriorSchedule(
+    val through: Long,
+    val type: CourseScheduleType,
+    val weekdays: Set<DayOfWeek>,
+    val interval: Int,
+    val rest: Int,
+    val times: List<LocalTime>,
+    val label: String,
+    val end: Long?,
+) : java.io.Serializable {
+    fun applyTo(course: Course) = course.copy(
+        scheduleType = type, weekdays = weekdays, intervalDays = interval, restDays = rest,
+        doseTimes = times, dosesPerDay = times.size, doseLabel = label,
+        indefinite = end == null, durationDays = end?.let { (it - course.startEpochDay + 1).toInt() } ?: 1,
+        priorSchedules = emptyList(),
+    )
+}
+
+fun Course.snapshot(through: Long) = PriorSchedule(
+    through, scheduleType, weekdays, intervalDays, restDays, normalizedDoseTimes(), doseLabel,
+    endDate?.toEpochDay(),
+)
+
 enum class CourseDayStatus {
+    UNKNOWN,
     TAKEN,
     PARTIAL,
     MISSED,

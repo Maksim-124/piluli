@@ -1,11 +1,17 @@
 package ru.piluli.app.notifications
 
+import androidx.core.content.edit
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import java.time.LocalDate
+import java.time.Instant
 import java.time.ZoneId
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.time.ZonedDateTime
 import kotlinx.coroutines.flow.first
 import ru.piluli.app.MainActivity
@@ -33,20 +39,48 @@ class ScheduleEngine(
     private val appContext = context.applicationContext
     private val alarmManager = appContext.getSystemService(AlarmManager::class.java)
 
-    suspend fun rescheduleAll() {
+    // A receiver can start the process while startup is rebuilding the same alarms.
+    private val lock = Mutex()
+    private val repeats = appContext.getSharedPreferences("dose_repeats", Context.MODE_PRIVATE)
+
+    private suspend fun serialized(block: suspend () -> Unit) = withContext(Dispatchers.IO) {
+        lock.withLock { block() }
+    }
+
+    private fun key(id: Long, index: Int) = "$id:$index"
+
+    private fun pending(id: Long, index: Int): PendingRepeat? =
+        PendingRepeat.parse(repeats.getString(key(id, index), null))
+
+    fun hasPendingRepeat(courseId: Long): Boolean =
+        (0 until 4).any { pending(courseId, it) != null }
+
+    private fun remember(id: Long, index: Int, repeat: PendingRepeat?) {
+        repeats.edit(commit = true) { putString(key(id, index), repeat?.encode()) }
+    }
+
+    suspend fun rescheduleAll() = serialized {
         val now = ZonedDateTime.now()
-        val today = now.toLocalDate()
-        courseRepository.allCoursesForScheduling().forEach { course ->
-            if (course.shouldScheduleReminders) {
-                notificationHelper.createCourseChannel(course)
-                // Снимаем все старые alarm-clock, чтобы после обновления или
-                // перепланирования не осталось «хвостов» с прошлых запусков.
-                cancelCourseAlarms(course.id)
-                for (doseIndex in 0 until course.dosesPerDay.coerceIn(1, 4)) {
-                    scheduleNextCourseDose(course, doseIndex, today, now, repeatIndex = 0)
+        val courses = courseRepository.allCoursesForScheduling()
+        val history = courseRepository.history.first()
+        for (course in courses) {
+            if (!course.shouldScheduleReminders) {
+                cancelAllFor(course.id)
+                continue
+            }
+            notificationHelper.createCourseChannel(course)
+            cancelCourseAlarms(course.id)
+            for (index in 0 until 4) {
+                val repeat = pending(course.id, index)
+                if (repeat != null) {
+                    if (repeat.valid(course, index, history, now)) {
+                        scheduleCourseAlarm(course, index, repeat.day,
+                            Instant.ofEpochMilli(repeat.at).atZone(now.zone), repeat.number)
+                    } else {
+                        cancelDoseReminders(course.id, index)
+                    }
                 }
-            } else {
-                cancelCourse(course.id)
+                scheduleNextCourseDose(course, index, now.toLocalDate(), now, history = history)
             }
         }
         taskRepository.activeTasksForScheduling().forEach { task ->
@@ -55,10 +89,10 @@ class ScheduleEngine(
         }
     }
 
-    suspend fun cancelCourse(courseId: Long) {
-        for (doseIndex in 0 until 4) {
-            cancelDoseReminders(courseId, doseIndex)
-        }
+    suspend fun cancelCourse(courseId: Long) = serialized { cancelAllFor(courseId) }
+
+    private fun cancelAllFor(courseId: Long) {
+        for (doseIndex in 0 until 4) cancelDoseReminders(courseId, doseIndex)
     }
 
     private fun cancelCourseAlarms(courseId: Long) {
@@ -78,32 +112,27 @@ class ScheduleEngine(
 
     private fun cancelDoseReminders(courseId: Long, doseIndex: Int) {
         cancelDoseAlarms(courseId, doseIndex)
+        if (pending(courseId, doseIndex) != null) remember(courseId, doseIndex, null)
         notificationHelper.cancelNotification(
             notificationHelper.courseNotificationId(courseId, doseIndex),
         )
     }
 
-    /**
-     * Отметка дозы из приложения. В отличие от уведомления, здесь нужно
-     * самостоятельно снять все уже запланированные повторы на эту дозу.
-     */
-    suspend fun markDoseFromApp(course: Course, date: LocalDate, doseIndex: Int) {
+    suspend fun markDoseFromApp(course: Course, date: LocalDate, doseIndex: Int) = serialized {
+        val latest = courseRepository.get(course.id) ?: return@serialized
+        mark(latest, date, doseIndex)
+    }
+
+    private suspend fun mark(course: Course, date: LocalDate, doseIndex: Int) {
+        val now = ZonedDateTime.now()
+        if (!course.isScheduled(date) || date > now.toLocalDate() ||
+            doseIndex !in course.forDate(date).doseTimes.indices) return
         courseRepository.markDose(course, date, doseIndex)
-        // Для прошлой даты не трогаем сегодняшнее ожидающее уведомление.
-        if (date == LocalDate.now()) {
+        if (date == now.toLocalDate() || pending(course.id, doseIndex)?.day == date.toEpochDay()) {
             cancelDoseReminders(course.id, doseIndex)
+            scheduleNextCourseDose(course, doseIndex, now.toLocalDate(), now, courseRepository.historyFor(course.id))
         }
-        diagnosticLogger.log(
-            DiagnosticEventType.TAKEN,
-            "Отметка из приложения: ${course.name}, ${date}, доза ${doseIndex + 1}",
-        )
-        scheduleNextCourseDose(
-            course = course,
-            doseIndex = doseIndex,
-            fromDate = date.plusDays(1),
-            now = ZonedDateTime.now(),
-            repeatIndex = 0,
-        )
+        diagnosticLogger.log(DiagnosticEventType.TAKEN, "Приём отмечен")
     }
 
     fun cancelTask(task: Task) {
@@ -121,59 +150,40 @@ class ScheduleEngine(
         doseIndex: Int,
         targetEpochDay: Long,
         repeatIndex: Int,
-    ) {
-        val course = courseRepository.get(courseId) ?: return
-        if (!course.shouldScheduleReminders) {
-            cancelCourse(courseId)
-            return
-        }
-        if (doseIndex !in 0 until course.dosesPerDay.coerceIn(1, 4)) return
-        val date = LocalDate.ofEpochDay(targetEpochDay)
-        if (!course.isScheduled(date)) return
-        val history = courseRepository.historyFor(courseId)
-        if (CourseDayCalculator.doseTaken(course, date, doseIndex, history)) {
-            // Защита от «хвоста»: даже если повтор уже был поставлен до
-            // отметки, он не должен показывать уведомление ещё раз.
-            cancelDoseReminders(courseId, doseIndex)
-            diagnosticLogger.log(
-                DiagnosticEventType.OTHER,
-                "Повтор подавлен: ${course.name}, доза ${doseIndex + 1} уже принята",
-            )
-            scheduleNextCourseDose(
-                course = course,
-                doseIndex = doseIndex,
-                fromDate = date.plusDays(1),
-                now = ZonedDateTime.now(),
-                repeatIndex = 0,
-            )
-            return
-        }
-        val shown = notificationHelper.showCourseReminder(
-            course = course,
-            doseIndex = doseIndex,
-            targetEpochDay = targetEpochDay,
-            repeatIndex = repeatIndex,
-        )
-
+        triggerMillis: Long = 0,
+    ) = serialized {
+        val course = courseRepository.get(courseId) ?: return@serialized
         val now = ZonedDateTime.now()
-        if (shown && course.repeatsEnabled && repeatIndex < 3) {
-            val repeatAt = now.plusMinutes(15)
-            scheduleCourseAlarm(
-                course = course,
-                doseIndex = doseIndex,
-                targetEpochDay = targetEpochDay,
-                triggerAt = repeatAt,
-                repeatIndex = repeatIndex + 1,
-            )
+        val date = LocalDate.ofEpochDay(targetEpochDay)
+        if (date > now.toLocalDate() || date < now.toLocalDate().minusDays(1)) return@serialized
+        if (!course.shouldScheduleReminders || !course.isScheduled(date) ||
+            doseIndex !in course.forDate(date).doseTimes.indices) return@serialized
+        val history = courseRepository.historyFor(courseId)
+        if (CourseDayCalculator.doseTaken(course, date, doseIndex, history)) return@serialized
+        if (repeatIndex > 0) {
+            val repeat = pending(courseId, doseIndex) ?: return@serialized
+            if (repeat.at != triggerMillis || repeat.day != targetEpochDay ||
+                !repeat.valid(course, doseIndex, history, now)) return@serialized
+            remember(courseId, doseIndex, null)
         } else {
-            scheduleNextCourseDose(
-                course = course,
-                doseIndex = doseIndex,
-                fromDate = date.plusDays(1),
-                now = now,
-                repeatIndex = 0,
-            )
+            val expected = CourseSchedule.triggerAt(date, course.forDate(date).doseTimes[doseIndex], now.zone)
+            if (triggerMillis != 0L && expected.toInstant().toEpochMilli() != triggerMillis) return@serialized
+            if (date != now.toLocalDate()) return@serialized
+            // A new scheduled dose supersedes any previous day's repeat in this slot.
+            cancelDoseReminders(courseId, doseIndex)
         }
+        diagnosticLogger.log(DiagnosticEventType.ALARM_FIRED, "Сработал сигнал курса")
+        val shown = notificationHelper.showCourseReminder(
+            course.forDate(date), doseIndex, targetEpochDay, repeatIndex,
+        )
+        diagnosticLogger.log(
+            if (shown) DiagnosticEventType.NOTIFICATION_POSTED else DiagnosticEventType.NOTIFICATION_BLOCKED,
+            if (shown) "Уведомление передано Android" else "Проверьте доступ и канал курса",
+        )
+        if (shown && course.repeatsEnabled && repeatIndex < 3) {
+            postpone(course, doseIndex, targetEpochDay, repeatIndex, manual = false)
+        }
+        scheduleNextCourseDose(course, doseIndex, date.plusDays(1), now, history)
     }
 
     suspend fun onTaskAlarm(taskId: Long, reminderId: Long) {
@@ -194,80 +204,58 @@ class ScheduleEngine(
         )
     }
 
-    suspend fun onCourseTaken(courseId: Long, doseIndex: Int, targetEpochDay: Long) {
-        val course = courseRepository.get(courseId) ?: return
+    suspend fun onCourseTaken(courseId: Long, doseIndex: Int, targetEpochDay: Long) = serialized {
+        val course = courseRepository.get(courseId) ?: return@serialized
         val date = LocalDate.ofEpochDay(targetEpochDay)
-        courseRepository.markDose(course, date, doseIndex)
-        cancelDoseReminders(courseId, doseIndex)
-        diagnosticLogger.log(
-            DiagnosticEventType.TAKEN,
-            "Отметка из уведомления: ${course.name}, ${date}, доза ${doseIndex + 1}",
-        )
-        scheduleNextCourseDose(
-            course = course,
-            doseIndex = doseIndex,
-            fromDate = date.plusDays(1),
-            now = ZonedDateTime.now(),
-            repeatIndex = 0,
-        )
+        if (!course.shouldScheduleReminders || date < LocalDate.now().minusDays(1)) return@serialized
+        mark(course, date, doseIndex)
     }
 
-    suspend fun onCourseSnooze(courseId: Long, doseIndex: Int, targetEpochDay: Long, repeatIndex: Int) {
-        val course = courseRepository.get(courseId) ?: return
-        if (!course.shouldScheduleReminders) {
-            cancelCourse(courseId)
-            return
-        }
+    suspend fun onCourseSnooze(courseId: Long, doseIndex: Int, targetEpochDay: Long, repeatIndex: Int) = serialized {
+        val now = ZonedDateTime.now()
+        val course = courseRepository.get(courseId) ?: return@serialized
         val date = LocalDate.ofEpochDay(targetEpochDay)
-        val history = courseRepository.historyFor(courseId)
-        if (CourseDayCalculator.doseTaken(course, date, doseIndex, history)) {
-            cancelDoseReminders(courseId, doseIndex)
-            return
-        }
+        if (date > now.toLocalDate() || date < now.toLocalDate().minusDays(1)) return@serialized
+        if (!course.shouldScheduleReminders || !course.isScheduled(date) ||
+            doseIndex !in course.forDate(date).doseTimes.indices ||
+            CourseDayCalculator.doseTaken(course, date, doseIndex, courseRepository.historyFor(courseId))
+        ) return@serialized
+        postpone(course, doseIndex, targetEpochDay, repeatIndex, manual = true)
         notificationHelper.cancelNotification(notificationHelper.courseNotificationId(courseId, doseIndex))
-        scheduleCourseAlarm(
-            course = course,
-            doseIndex = doseIndex,
-            targetEpochDay = targetEpochDay,
-            triggerAt = ZonedDateTime.now().plusMinutes(15),
-            repeatIndex = repeatIndex + 1,
-        )
+        diagnosticLogger.log(DiagnosticEventType.SNOOZE, "Напоминание отложено на 15 минут")
     }
 
-    private suspend fun scheduleNextCourseDose(
+    private fun postpone(course: Course, index: Int, day: Long, previous: Int, manual: Boolean) {
+        val at = ZonedDateTime.now().plusMinutes(15)
+        val time = course.forDate(LocalDate.ofEpochDay(day)).doseTimes[index]
+        val repeat = PendingRepeat(day, at.toInstant().toEpochMilli(), (previous + 1).coerceIn(1, 3), time, manual)
+        remember(course.id, index, repeat)
+        scheduleCourseAlarm(course, index, day, at, repeat.number)
+    }
+
+    private fun scheduleNextCourseDose(
         course: Course,
         doseIndex: Int,
         fromDate: LocalDate,
         now: ZonedDateTime,
-        repeatIndex: Int,
+        history: ru.piluli.app.domain.CourseHistory,
     ) {
-        if (!course.shouldScheduleReminders) return
-        if (course.isFinished(now.toLocalDate())) return
-        val times = course.normalizedDoseTimes()
-        val time = times.getOrNull(doseIndex) ?: return
-        val history = courseRepository.historyFor(course.id)
-        var candidate = CourseDayCalculator.nextScheduledDate(course, fromDate) ?: return
-        var guard = 0
-        while (guard < 3700) {
-            val trigger = CourseSchedule.triggerAt(candidate, time, now.zone)
-            if (trigger.isAfter(now) && !CourseDayCalculator.doseTaken(
-                    course = course,
-                    date = candidate,
-                    doseIndex = doseIndex,
-                    history = history,
-                )
-            ) {
-                scheduleCourseAlarm(
-                    course = course,
-                    doseIndex = doseIndex,
-                    targetEpochDay = candidate.toEpochDay(),
-                    triggerAt = trigger,
-                    repeatIndex = repeatIndex,
-                )
-                return
+        if (!course.shouldScheduleReminders || course.isFinished(now.toLocalDate())) return
+        var cursor = maxOf(fromDate, now.toLocalDate(), course.startDate)
+        // Only today can still use a previous schedule. Tomorrow uses the updated one.
+        if (doseIndex >= course.dosesPerDay && doseIndex >= course.forDate(cursor).dosesPerDay) return
+        while (course.isWithinCourse(cursor)) {
+            if (doseIndex >= course.dosesPerDay && cursor > now.toLocalDate()) return
+            val date = CourseDayCalculator.nextScheduledDate(course, cursor) ?: return
+            val time = course.forDate(date).normalizedDoseTimes().getOrNull(doseIndex)
+            if (time != null && !CourseDayCalculator.doseTaken(course, date, doseIndex, history)) {
+                val trigger = CourseSchedule.triggerAt(date, time, now.zone)
+                if (trigger.isAfter(now)) {
+                    scheduleCourseAlarm(course, doseIndex, date.toEpochDay(), trigger, 0)
+                    return
+                }
             }
-            candidate = CourseDayCalculator.nextScheduledDate(course, candidate.plusDays(1)) ?: return
-            guard++
+            cursor = date.plusDays(1)
         }
     }
 
@@ -283,9 +271,10 @@ class ScheduleEngine(
             putExtra(NotificationHelper.EXTRA_DOSE_INDEX, doseIndex)
             putExtra(NotificationHelper.EXTRA_TARGET_EPOCH_DAY, targetEpochDay)
             putExtra(NotificationHelper.EXTRA_REPEAT_INDEX, repeatIndex)
+            putExtra("triggerMillis", triggerAt.toInstant().toEpochMilli())
         }
         scheduleAlarm(
-            requestCode = courseRequest(course.id, doseIndex, repeatIndex),
+            requestCode = courseRequest(course.id, doseIndex, if (repeatIndex > 0) 1 else 0),
             triggerAtMillis = triggerAt.toInstant().toEpochMilli(),
             intent = intent,
         )
@@ -338,6 +327,7 @@ class ScheduleEngine(
                 pendingIntent,
             )
         } catch (_: SecurityException) {
+            diagnosticLogger.log(DiagnosticEventType.OTHER, "Нет доступа к точному времени, возможна задержка")
             alarmManager.setAndAllowWhileIdle(
                 AlarmManager.RTC_WAKEUP,
                 triggerAtMillis,

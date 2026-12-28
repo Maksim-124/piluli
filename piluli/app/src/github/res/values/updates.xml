@@ -1,0 +1,35 @@
+<resources>
+    <string name="updates_title">Обновления</string>
+    <string name="updates_subtitle">Ручная проверка, без фоновых запросов</string>
+    <string name="updates_version_section">Версия</string>
+    <string name="updates_current_version">Установленная версия</string>
+    <string name="updates_manual_note">Проверка запускается только вручную. Приложение не отправляет аналитику и личные данные.</string>
+    <string name="updates_section">Обновление</string>
+    <string name="updates_idle_title">Проверь, есть ли новая версия</string>
+    <string name="updates_idle_body">Нажми кнопку ниже. Приложение один раз обратится к публичному манифесту обновлений.</string>
+    <string name="updates_checking">Проверяем обновления…</string>
+    <string name="updates_checking_body">Это займёт несколько секунд.</string>
+    <string name="updates_up_to_date">Установлена последняя версия</string>
+    <string name="updates_up_to_date_body">Новых обновлений нет. Можно проверить позже.</string>
+    <string name="updates_available">Доступна версия %1$s</string>
+    <string name="updates_size">Размер: %1$s</string>
+    <string name="updates_downloading">Скачиваем версию %1$s…</string>
+    <string name="updates_downloading_progress">Загружено %1$d%%</string>
+    <string name="updates_ready">Версия %1$s скачана</string>
+    <string name="updates_ready_body">Файл проверен по SHA-256. Нажми «Установить обновление» — Android покажет системный экран подтверждения.</string>
+    <string name="updates_ready_permission_body">Файл проверен по SHA-256. Сначала разреши установку из этого приложения, затем вернись сюда.</string>
+    <string name="updates_failed">Не удалось проверить обновления</string>
+    <string name="updates_download_failed">Не удалось скачать обновление</string>
+    <string name="updates_failed_body">Проверь подключение к интернету и попробуй ещё раз.</string>
+    <string name="updates_check">Проверить обновления</string>
+    <string name="updates_download">Скачать обновление</string>
+    <string name="updates_install">Установить обновление</string>
+    <string name="updates_allow_install">Разрешить установку</string>
+    <string name="updates_allow_install_note">Android попросит разрешить установку из этого приложения. Это нужно один раз.</string>
+    <string name="updates_install_failed">Не удалось открыть установщик. Попробуй ещё раз.</string>
+    <string name="updates_signature_note">Обновление устанавливается поверх текущей версии. Данные курса и настройки сохраняются. Подпись APK проверяет Android: файл с другой подписью установить нельзя.</string>
+    <string name="updates2_error_no_internet">Нет подключения к интернету</string>
+    <string name="updates2_error_timeout">Сервер не ответил вовремя</string>
+    <string name="updates2_error_unknown">Неизвестная ошибка</string>
+    <string name="privacy_github">В версии GitHub ручная проверка обновлений обращается к GitHub. Сервис видит технические данные соединения, включая IP-адрес. Содержимое курсов не передаётся.</string>
+</resources>

@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import ru.piluli.app.BuildConfig
 import ru.piluli.app.R
 import ru.piluli.app.data.CourseRepository
 import ru.piluli.app.data.SettingsRepository
@@ -28,7 +27,10 @@ data class SettingsUiState(
     val notificationsEnabled: Boolean = false,
     val exactAlarmsAllowed: Boolean = true,
     val batteryOptimizationIgnored: Boolean = true,
-    val versionName: String = BuildConfig.VERSION_NAME,
+    val testChannelBlocked: Boolean = false,
+    val hideDetails: Boolean = true,
+    val blockedCourses: List<Pair<String, String>> = emptyList(),
+    val backgroundRestricted: Boolean = false,
 )
 
 private data class PermissionSnapshot(
@@ -57,22 +59,43 @@ class SettingsViewModel(
         settingsRepository.settings,
         permissions,
         refreshTrigger,
-    ) { settings, permissionSnapshot, _ ->
-        buildState(settings, permissionSnapshot)
+        courseRepository.courses,
+    ) { settings, permissionSnapshot, _, courses ->
+        val blocked = courses.filter { it.shouldScheduleReminders }
+            .map { it.name to notificationHelper.courseChannelId(it.id) }
+            .filter { (_, channel) -> notificationHelper.blocked(channel) }
+        buildState(settings, permissionSnapshot).copy(
+            hideDetails = notificationHelper.hideDetails,
+            blockedCourses = blocked,
+            backgroundRestricted = notificationHelper.backgroundRestricted(),
+        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = SettingsUiState(),
     )
 
+    fun setPrivacy(hide: Boolean) {
+        notificationHelper.hideDetails = hide
+        refreshTrigger.update { it + 1 }
+    }
+
     fun refresh() {
-        permissions.value = readPermissions()
+        val updated = readPermissions()
+        if (updated != permissions.value) {
+            viewModelScope.launch { scheduleEngine.rescheduleAll() }
+        }
+        permissions.value = updated
         refreshTrigger.update { it + 1 }
     }
 
     fun scheduleTest() {
         if (!notificationHelper.canPostNotifications()) {
             _events.tryEmit(R.string.settings_test_no_permission)
+            return
+        }
+        if (notificationHelper.blocked(NotificationHelper.CHANNEL_ID)) {
+            _events.tryEmit(R.string.test_channel_blocked)
             return
         }
         reminderScheduler.scheduleTest()
@@ -113,6 +136,6 @@ class SettingsViewModel(
         notificationsEnabled = permissionSnapshot.notificationsEnabled,
         exactAlarmsAllowed = permissionSnapshot.exactAlarmsAllowed,
         batteryOptimizationIgnored = permissionSnapshot.batteryOptimizationIgnored,
-        versionName = BuildConfig.VERSION_NAME,
+        testChannelBlocked = notificationHelper.blocked(NotificationHelper.CHANNEL_ID),
     )
 }

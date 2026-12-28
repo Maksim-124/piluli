@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 ADB="${ADB:-$HOME/Android/Sdk/platform-tools/adb}"
-APK="${1:-app/build/outputs/apk/debug/app-debug.apk}"
+APK="${1:-app/build/outputs/apk/github/debug/app-github-debug.apk}"
 PACKAGE="${PACKAGE:-ru.piluli.app.debug}"
 
 if [[ ! -x "$ADB" ]]; then
@@ -15,7 +15,7 @@ fi
 
 if [[ ! -f "$APK" ]]; then
   echo "APK не найден: $APK"
-  echo "Сначала собери: mise exec -- ./gradlew :app:assembleDebug"
+  echo "Сначала собери: ~/.local/bin/build-queue mise exec -- ./gradlew :app:assembleGithubDebug"
   exit 1
 fi
 

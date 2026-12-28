@@ -381,7 +381,7 @@ private fun DayEventsSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                course.normalizedDoseTimes().forEachIndexed { index, time ->
+                course.forDate(date).normalizedDoseTimes().forEachIndexed { index, time ->
                     val taken = dayState.doseStates.getOrElse(index) { false }
                     Row(
                         modifier = Modifier
@@ -414,7 +414,7 @@ private fun DayEventsSheet(
                                 R.string.calendar2_ui_dose_line,
                                 index + 1,
                                 time.formatTime(),
-                                course.doseLabel,
+                                course.forDate(date).doseLabelSuffix,
                             ),
                             style = MaterialTheme.typography.bodySmall,
                         )
@@ -462,6 +462,7 @@ private fun statusLabel(status: CourseDayStatus): String = when (status) {
         stringResource(R.string.calendar2_ui_status_taken)
     CourseDayStatus.PARTIAL, CourseDayStatus.TODAY_PARTIAL ->
         stringResource(R.string.calendar2_ui_status_partial)
+    CourseDayStatus.UNKNOWN -> stringResource(R.string.course_unknown)
     CourseDayStatus.MISSED -> stringResource(R.string.calendar2_ui_status_missed)
     CourseDayStatus.TODAY_PENDING -> stringResource(R.string.calendar2_ui_status_today)
     CourseDayStatus.UPCOMING -> stringResource(R.string.calendar2_ui_status_upcoming)

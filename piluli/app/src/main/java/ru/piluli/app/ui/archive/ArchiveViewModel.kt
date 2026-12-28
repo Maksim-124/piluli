@@ -54,8 +54,8 @@ class ArchiveViewModel(
 
     fun deleteCourse(course: Course) {
         viewModelScope.launch {
-            scheduleEngine.cancelCourse(course.id)
             courseRepository.delete(course.id)
+            scheduleEngine.cancelCourse(course.id)
             notificationHelper.deleteCourseChannel(course.id)
         }
     }

@@ -1,6 +1,5 @@
 package ru.piluli.app.util
 
-import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -41,18 +40,6 @@ fun openExactAlarmSettings(context: Context) {
         "package:${context.packageName}".toUri(),
     )
     context.startSafely(intent, fallback = { openAppSettings(context) })
-}
-
-// Приложение — трекер лекарств: запрос исключения из оптимизации батареи нужен,
-// чтобы системные будильники напоминаний срабатывали вовремя.
-@SuppressLint("BatteryLife")
-fun requestIgnoreBatteryOptimizations(context: Context) {
-    val directIntent = Intent(
-        Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-        "package:${context.packageName}".toUri(),
-    )
-    val started = context.startSafely(directIntent)
-    if (!started) openBatteryOptimizationSettings(context)
 }
 
 fun openBatteryOptimizationSettings(context: Context) {

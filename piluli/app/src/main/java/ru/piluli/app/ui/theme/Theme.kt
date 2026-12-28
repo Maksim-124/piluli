@@ -218,7 +218,7 @@ fun AppTheme.previewColors(): List<Color> = when (this) {
 
 @Composable
 fun PiluliTheme(
-    theme: AppTheme = AppTheme.SAGE,
+    theme: AppTheme = AppTheme.BURGUNDY,
     customTheme: CustomTheme? = null,
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
@@ -258,6 +258,7 @@ fun PiluliTheme(
     }
 
     CompositionLocalProvider(
+        androidx.compose.material3.LocalContentColor provides colors.onBackground,
         LocalPhotoBackground provides photoBackground,
         LocalThemedActions provides themedActions,
         LocalCustomBackground provides customBackground,

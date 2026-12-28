@@ -1,7 +1,6 @@
 package ru.piluli.app.ui
 
 import android.app.AlarmManager
-import android.os.Build
 import android.os.PowerManager
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewmodel.CreationExtras
@@ -13,10 +12,7 @@ import ru.piluli.app.ui.calendar2.CalendarV2ViewModel
 import ru.piluli.app.ui.courses.CoursesViewModel
 import ru.piluli.app.ui.tasks.TasksViewModel
 import ru.piluli.app.ui.archive.ArchiveViewModel
-import ru.piluli.app.ui.diagnostics.DiagnosticsViewModel
-import ru.piluli.app.ui.onboarding.OnboardingViewModel
 import ru.piluli.app.ui.settings.SettingsViewModel
-import ru.piluli.app.ui.updates.UpdatesViewModel
 
 object AppViewModelProvider {
 
@@ -67,42 +63,8 @@ object AppViewModelProvider {
         }
         initializer {
             val app = piluliApplication()
-            DiagnosticsViewModel(
-                application = app,
-                diagnosticsRepository = app.container.diagnosticsRepository,
-                reminderScheduler = app.container.reminderScheduler,
-                notificationHelper = app.container.notificationHelper,
-            )
-        }
-        initializer {
-            val app = piluliApplication()
             AppearanceViewModel(
                 settingsRepository = app.container.settingsRepository,
-            )
-        }
-        initializer {
-            val app = piluliApplication()
-            UpdatesViewModel(
-                application = app,
-                repository = app.container.updateRepository,
-            )
-        }
-        initializer {
-            val app = piluliApplication()
-            OnboardingViewModel(
-                settingsRepository = app.container.settingsRepository,
-                courseRepository = app.container.courseRepository,
-                scheduleEngine = app.container.scheduleEngine,
-                notificationHelper = app.container.notificationHelper,
-                exactAlarmsAllowedProvider = {
-                    if (Build.VERSION.SDK_INT >= 31) {
-                        runCatching {
-                            app.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
-                        }.getOrDefault(false)
-                    } else {
-                        true
-                    }
-                },
             )
         }
     }

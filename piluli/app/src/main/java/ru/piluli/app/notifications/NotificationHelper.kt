@@ -1,6 +1,8 @@
 package ru.piluli.app.notifications
 
 import android.Manifest
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -64,7 +66,7 @@ class NotificationHelper(private val context: Context) {
             description = context.getString(R.string.notif_task_channel_description)
             enableVibration(true)
             setShowBadge(true)
-            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            lockscreenVisibility = Notification.VISIBILITY_PRIVATE
             setSound(
                 RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
                 AudioAttributes.Builder()
@@ -86,7 +88,7 @@ class NotificationHelper(private val context: Context) {
             enableVibration(true)
             vibrationPattern = longArrayOf(0, 250, 150, 250)
             setShowBadge(true)
-            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            lockscreenVisibility = Notification.VISIBILITY_PRIVATE
             setSound(
                 RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
                 AudioAttributes.Builder()
@@ -103,16 +105,16 @@ class NotificationHelper(private val context: Context) {
     fun createCourseChannel(course: ru.piluli.app.domain.Course) {
         val channel = NotificationChannel(
             courseChannelId(course.id),
-            context.getString(R.string.notif_course_channel_name, course.name),
+            context.getString(R.string.notif_course_channel_name, course.id.toString()),
             NotificationManager.IMPORTANCE_HIGH,
         ).apply {
             description = context.getString(
                 R.string.notif_course_channel_description,
-                course.name,
+                course.id.toString(),
             )
             enableVibration(true)
             setShowBadge(true)
-            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            lockscreenVisibility = Notification.VISIBILITY_PRIVATE
             setSound(
                 RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
                 AudioAttributes.Builder()
@@ -128,6 +130,17 @@ class NotificationHelper(private val context: Context) {
         context.getSystemService(NotificationManager::class.java)
             .deleteNotificationChannel(courseChannelId(courseId))
     }
+
+    private val privacy = context.getSharedPreferences("notification_privacy", Context.MODE_PRIVATE)
+    var hideDetails: Boolean
+        get() = privacy.getBoolean("hideDetails", true)
+        set(value) { privacy.edit { putBoolean("hideDetails", value) } }
+
+    fun blocked(channel: String) = context.getSystemService(NotificationManager::class.java)
+        .getNotificationChannel(channel)?.importance == NotificationManager.IMPORTANCE_NONE
+
+    fun backgroundRestricted(): Boolean = Build.VERSION.SDK_INT >= 28 &&
+        context.getSystemService(android.app.ActivityManager::class.java).isBackgroundRestricted
 
     fun canPostNotifications(): Boolean {
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
@@ -199,7 +212,7 @@ class NotificationHelper(private val context: Context) {
     }
 
     fun showTest(): Boolean {
-        if (!canPostNotifications()) return false
+        if (!canPostNotifications() || blocked(CHANNEL_ID)) return false
 
         val dismissIntent = Intent(context, ReminderActionReceiver::class.java).apply {
             action = ACTION_DISMISS
@@ -232,12 +245,16 @@ class NotificationHelper(private val context: Context) {
     ): Boolean {
         if (!canPostNotifications()) return false
         createCourseChannel(course)
+        if (blocked(courseChannelId(course.id))) return false
         val notificationId = courseNotificationId(course.id, doseIndex)
+        val slotTime = course.doseTimes.getOrNull(doseIndex)?.toSecondOfDay() ?: return false
         val takenIntent = Intent(context, CourseActionReceiver::class.java).apply {
             action = ACTION_COURSE_TAKEN
             putExtra(EXTRA_COURSE_ID, course.id)
             putExtra(EXTRA_DOSE_INDEX, doseIndex)
             putExtra(EXTRA_TARGET_EPOCH_DAY, targetEpochDay)
+            putExtra("slotTime", slotTime)
+            data = "piluli://dose/$targetEpochDay/$slotTime".toUri()
         }
         val takenPendingIntent = PendingIntent.getBroadcast(
             context,
@@ -250,6 +267,8 @@ class NotificationHelper(private val context: Context) {
             putExtra(EXTRA_COURSE_ID, course.id)
             putExtra(EXTRA_DOSE_INDEX, doseIndex)
             putExtra(EXTRA_TARGET_EPOCH_DAY, targetEpochDay)
+            putExtra("slotTime", slotTime)
+            data = "piluli://dose/$targetEpochDay/$slotTime".toUri()
             putExtra(EXTRA_REPEAT_INDEX, repeatIndex)
         }
         val snoozePendingIntent = PendingIntent.getBroadcast(
@@ -263,23 +282,26 @@ class NotificationHelper(private val context: Context) {
         } else {
             context.getString(R.string.notif_repeat_title)
         }
-        val text = context.getString(
+        val text = if (course.doseLabel.isBlank()) course.name else context.getString(
             R.string.notif_course_body,
             course.name,
             course.doseLabel,
         )
-        val builder = baseBuilder(title, text, courseChannelId(course.id))
-            .setSubText(course.name)
-            .addAction(
+        // Never allow an unidentified dose to be marked from a generic notification.
+        val redacted = redactNow()
+        val builder = baseBuilder(title, text, courseChannelId(course.id), redacted)
+        if (!redacted) {
+            builder.addAction(
                 R.drawable.ic_action_check,
                 context.getString(R.string.notif_action_taken),
                 takenPendingIntent,
             )
-            .addAction(
-                R.drawable.ic_action_snooze,
-                context.getString(R.string.notif_action_snooze),
-                snoozePendingIntent,
-            )
+        }
+        builder.addAction(
+            R.drawable.ic_action_snooze,
+            context.getString(R.string.notif_action_snooze),
+            snoozePendingIntent,
+        )
         return notify(notificationId, builder.build())
     }
 
@@ -287,7 +309,7 @@ class NotificationHelper(private val context: Context) {
         task: ru.piluli.app.domain.Task,
         reminder: TaskReminder,
     ): Boolean {
-        if (!canPostNotifications()) return false
+        if (!canPostNotifications() || blocked(TASK_CHANNEL_ID)) return false
         val notificationId = taskNotificationId(reminder.id)
         val closeIntent = Intent(context, TaskActionReceiver::class.java).apply {
             action = ACTION_TASK_DISMISS
@@ -358,10 +380,14 @@ class NotificationHelper(private val context: Context) {
         notificationManager.cancel(TEST_NOTIFICATION_ID)
     }
 
+    private fun redactNow(): Boolean =
+        hideDetails && context.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked
+
     private fun baseBuilder(
         title: String,
         text: String,
         channelId: String = CHANNEL_ID,
+        locked: Boolean = redactNow(),
     ): NotificationCompat.Builder {
         val openIntent = Intent(context, MainActivity::class.java).apply {
             action = ACTION_OPEN_TODAY
@@ -374,19 +400,32 @@ class NotificationHelper(private val context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
+        val privateMode = hideDetails
+        val publicTitle = context.getString(if (channelId == TASK_CHANNEL_ID) R.string.settings_reminder else R.string.notif_title)
+        val publicText = context.getString(R.string.privacy_open)
+        val body = if (locked) publicText else text
         return NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentTitle(if (locked) publicTitle else title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setVisibility(if (privateMode) NotificationCompat.VISIBILITY_PRIVATE else NotificationCompat.VISIBILITY_PUBLIC)
+            .setPublicVersion(
+                NotificationCompat.Builder(context, channelId)
+                    .setSmallIcon(R.drawable.ic_notification)
+                    .setContentTitle(publicTitle)
+                    .setContentText(publicText)
+                    .setContentIntent(contentPendingIntent)
+                    .setAutoCancel(true)
+                    .build(),
+            )
             .setContentIntent(contentPendingIntent)
             .setAutoCancel(true)
             .setOnlyAlertOnce(false)
             .setShowWhen(false)
-            .setColor(ContextCompat.getColor(context, R.color.sage))
+            .setColor(ContextCompat.getColor(context, R.color.burgundy))
     }
 
     private fun notify(id: Int, notification: Notification): Boolean = try {

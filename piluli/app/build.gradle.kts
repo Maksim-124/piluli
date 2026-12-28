@@ -15,8 +15,8 @@ val keystoreProperties = Properties().apply {
     }
 }
 
-val appVersionCode = providers.gradleProperty("appVersionCode").orNull?.toInt() ?: 14
-val appVersionName = providers.gradleProperty("appVersionName").orNull ?: "1.4.7a"
+val appVersionCode = providers.gradleProperty("appVersionCode").orNull?.toInt() ?: 16
+val appVersionName = providers.gradleProperty("appVersionName").orNull ?: "1.5.0"
 val updateManifestUrl = providers.gradleProperty("updateManifestUrl").orNull
     ?: "https://raw.githubusercontent.com/Maksim-124/piluli-updates/main/update.json"
 
@@ -31,9 +31,22 @@ android {
         versionCode = appVersionCode
         versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "UPDATE_MANIFEST_URL", "\"$updateManifestUrl\"")
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    sourceSets.getByName("androidTest").assets.srcDir("schemas")
+
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("github") {
+            dimension = "distribution"
+            buildConfigField("String", "UPDATE_MANIFEST_URL", "\"$updateManifestUrl\"")
+        }
+        create("rustore") {
+            dimension = "distribution"
+            versionNameSuffix = " RuStore Альфа"
         }
     }
 
@@ -50,7 +63,7 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".debug"
+            applicationIdSuffix = providers.gradleProperty("qaSuffix").orNull ?: ".debug"
             versionNameSuffix = "-debug"
         }
         release {

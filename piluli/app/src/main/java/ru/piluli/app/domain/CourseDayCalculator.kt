@@ -37,7 +37,7 @@ object CourseDayCalculator {
         return when {
             history.isExplicitlyTaken(course.id, epochDay, doseIndex) -> true
             history.isSkipped(course.id, epochDay, doseIndex) -> false
-            epochDay < course.createdEpochDay -> true
+            epochDay < course.createdEpochDay -> course.previousTaken != false
             else -> false
         }
     }
@@ -49,7 +49,7 @@ object CourseDayCalculator {
         history: CourseHistory,
     ): CourseDayState {
         val scheduled = course.isScheduled(date)
-        val totalDoses = if (scheduled) course.dosesPerDay.coerceIn(1, 4) else 0
+        val totalDoses = if (scheduled) course.forDate(date).dosesPerDay.coerceIn(1, 4) else 0
         val doseStates = if (scheduled) {
             (0 until totalDoses).map { doseTaken(course, date, it, history) }
         } else {
@@ -65,6 +65,9 @@ object CourseDayCalculator {
                 taken > 0 -> CourseDayStatus.TODAY_PARTIAL
                 else -> CourseDayStatus.TODAY_PENDING
             }
+            course.previousTaken == false && date.toEpochDay() < course.createdEpochDay &&
+                taken == 0 && (0 until totalDoses).none { history.isSkipped(course.id, date.toEpochDay(), it) } ->
+                CourseDayStatus.UNKNOWN
             taken == totalDoses -> CourseDayStatus.TAKEN
             taken > 0 -> CourseDayStatus.PARTIAL
             else -> CourseDayStatus.MISSED
@@ -97,12 +100,10 @@ object CourseDayCalculator {
         var partialDays = 0
         var missedDays = 0
         var takenDoses = 0
-        var totalDoses = 0
         var cursor = start
         while (!cursor.isAfter(last)) {
             val state = dayState(course, cursor, today, history)
             if (state.isScheduled) {
-                totalDoses += state.totalDoses
                 takenDoses += state.takenDoses
                 when (state.status) {
                     CourseDayStatus.TAKEN, CourseDayStatus.TODAY_TAKEN -> takenDays++
@@ -113,18 +114,27 @@ object CourseDayCalculator {
             }
             cursor = cursor.plusDays(1)
         }
-        val totalDays = if (course.indefinite) null else {
-            var count = 0
+        var count = 0
+        var planned = 0
+        if (!course.indefinite) {
             var day = course.startDate
             while (!day.isAfter(end)) {
-                if (course.isScheduled(day)) count++
+                if (course.isScheduled(day)) {
+                    val doses = course.forDate(day).dosesPerDay
+                    val known = if (course.previousTaken == false && day.toEpochDay() < course.createdEpochDay) {
+                        (0 until doses).count {
+                            history.isExplicitlyTaken(course.id, day.toEpochDay(), it) ||
+                                history.isSkipped(course.id, day.toEpochDay(), it)
+                        }
+                    } else doses
+                    if (known > 0) count++
+                    planned += known
+                }
                 day = day.plusDays(1)
             }
-            count
         }
-        val totalDosesAll = if (course.indefinite) null else {
-            totalDays?.times(course.dosesPerDay.coerceIn(1, 4))
-        }
+        val totalDays = count.takeUnless { course.indefinite }
+        val totalDosesAll = planned.takeUnless { course.indefinite }
         return CourseStats(
             takenDays = takenDays,
             partialDays = partialDays,

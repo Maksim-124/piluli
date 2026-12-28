@@ -1,0 +1,35 @@
+<resources>
+    <string name="updates_title">Updates</string>
+    <string name="updates_subtitle">Manual check, no background requests</string>
+    <string name="updates_version_section">Version</string>
+    <string name="updates_current_version">Installed version</string>
+    <string name="updates_manual_note">The check runs only manually. The app doesn\'t send analytics or personal data.</string>
+    <string name="updates_section">Update</string>
+    <string name="updates_idle_title">Check if there\'s a new version</string>
+    <string name="updates_idle_body">Tap the button below. The app will contact the public update manifest once.</string>
+    <string name="updates_checking">Checking for updates…</string>
+    <string name="updates_checking_body">This will take a few seconds.</string>
+    <string name="updates_up_to_date">You have the latest version</string>
+    <string name="updates_up_to_date_body">No new updates. You can check again later.</string>
+    <string name="updates_available">Version %1$s is available</string>
+    <string name="updates_size">Size: %1$s</string>
+    <string name="updates_downloading">Downloading version %1$s…</string>
+    <string name="updates_downloading_progress">%1$d%% downloaded</string>
+    <string name="updates_ready">Version %1$s downloaded</string>
+    <string name="updates_ready_body">The file is verified with SHA-256. Tap “Install update” — Android will show its system confirmation screen.</string>
+    <string name="updates_ready_permission_body">The file is verified with SHA-256. First allow installation from this app, then come back here.</string>
+    <string name="updates_failed">Couldn\'t check for updates</string>
+    <string name="updates_download_failed">Couldn\'t download the update</string>
+    <string name="updates_failed_body">Check your internet connection and try again.</string>
+    <string name="updates_check">Check for updates</string>
+    <string name="updates_download">Download update</string>
+    <string name="updates_install">Install update</string>
+    <string name="updates_allow_install">Allow installation</string>
+    <string name="updates_allow_install_note">Android will ask you to allow installation from this app. This is needed once.</string>
+    <string name="updates_install_failed">Couldn\'t open the installer. Try again.</string>
+    <string name="updates_signature_note">The update installs over the current version. Course data and settings are kept. Android verifies the APK signature: a file with a different signature can\'t be installed.</string>
+    <string name="updates2_error_no_internet">No internet connection</string>
+    <string name="updates2_error_timeout">The server didn\'t respond in time</string>
+    <string name="updates2_error_unknown">Unknown error</string>
+    <string name="privacy_github">Manual update checks in the GitHub version contact GitHub, which receives connection data such as your IP address. Course contents are not sent.</string>
+</resources>

@@ -246,7 +246,7 @@ class CourseRepositoryTest {
     }
 
     @Test
-    fun `saving changed course keeps history and updates marks`() = runTest {
+    fun `schedule changes only affect future doses after a mark today`() = runTest {
         val today = LocalDate.of(2026, 6, 10)
         val start = today.minusDays(1)
         val dao = FakeCourseDao()
@@ -278,7 +278,7 @@ class CourseRepositoryTest {
             dosesPerDay = 2,
             doseTimes = List(2) { LocalTime.of(9 + it * 4, 0) },
         )
-        repo.save(changed)
+        repo.save(changed, today)
 
         val updated = repo.get(id)!!
         assertEquals(5, updated.durationDays)
@@ -295,9 +295,8 @@ class CourseRepositoryTest {
             today = today,
             history = historyAfter,
         )
-        assertEquals(2, todayMarks.doses.size)
+        assertEquals(1, todayMarks.doses.size)
         assertTrue(todayMarks.doses.first { it.doseIndex == 0 }.taken)
-        assertFalse(todayMarks.doses.first { it.doseIndex == 1 }.taken)
 
         val startMarks = CalendarMarks.forDay(
             start,
@@ -305,9 +304,8 @@ class CourseRepositoryTest {
             today = today,
             history = historyAfter,
         )
-        assertEquals(2, startMarks.doses.size)
+        assertEquals(1, startMarks.doses.size)
         assertFalse(startMarks.doses.first { it.doseIndex == 0 }.taken)
-        assertFalse(startMarks.doses.first { it.doseIndex == 1 }.taken)
 
         val futureMarks = CalendarMarks.forDay(
             today.plusDays(3),
@@ -373,8 +371,8 @@ class CourseRepositoryTest {
 
         repo.resetHistory(a, today)
         val history = repo.historyFor(id)
-        assertTrue(history.skips.isNotEmpty())
-        assertTrue(history.isSkipped(id, start.toEpochDay(), 0))
+        assertTrue(history.skips.isEmpty())
+        assertEquals(false, repo.get(id)!!.previousTaken)
         val marks = CalendarMarks.forDay(
             start,
             repo.courses.first(),
@@ -451,17 +449,30 @@ class CourseRepositoryTest {
     }
 
     @Test
-    fun `ensure default course sets created day`() = runTest {
-        val dao = FakeCourseDao()
-        val repo = CourseRepository(dao)
-        val start = LocalDate.of(2026, 9, 1)
+    fun restoringFinishedCourseDoesNotInventMissedDoses() = runTest {
+        val repo = CourseRepository(FakeCourseDao())
         val today = LocalDate.of(2026, 9, 5)
-        val settings = ru.piluli.app.domain.UserSettings(
-            onboardingCompleted = false,
-            startEpochDay = start.toEpochDay(),
-        )
-        val created = repo.ensureDefaultCourse(settings = settings, today = today)
-        assertEquals(today.toEpochDay(), created!!.createdEpochDay)
-        assertEquals(today.toEpochDay(), repo.get(created.id)!!.createdEpochDay)
+        val start = today.minusDays(4)
+        val id = repo.create(course(name = "QA", start = start, durationDays = 10))
+        repo.markDose(repo.get(id)!!, start, 0, today)
+        repo.finishEarly(id, start)
+        repo.restore(id, today)
+        val restored = repo.get(id)!!
+        assertTrue(restored.isScheduled(start))
+        assertTrue(repo.historyFor(id).isExplicitlyTaken(id, start.toEpochDay(), 0))
+        assertFalse(restored.isScheduled(today.minusDays(1)))
+        assertTrue(restored.isScheduled(today))
+    }
+
+    @Test
+    fun restoringExpiredCourseRestartsToday() = runTest {
+        val repo = CourseRepository(FakeCourseDao())
+        val today = LocalDate.of(2026, 9, 5)
+        val id = repo.create(course(name = "QA", start = today.minusDays(4), durationDays = 1))
+        repo.archive(id)
+        repo.restore(id, today)
+        val restored = repo.get(id)!!
+        assertFalse(restored.isScheduled(today.minusDays(1)))
+        assertTrue(restored.isScheduled(today))
     }
 }

@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="updates2_error_no_internet">No internet connection</string>
-    <string name="updates2_error_timeout">The server didn\'t respond in time</string>
-    <string name="updates2_error_unknown">Unknown error</string>
-</resources>
