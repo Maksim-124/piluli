@@ -162,6 +162,7 @@ fun ThemeEditorScreen(
                 backgroundImage = null,
                 backgroundBlur = 0f,
                 backgroundDim = 0f,
+                backgroundWhite = 0f,
             )
         val created = when {
             existing != null -> {
@@ -379,6 +380,8 @@ fun ThemeEditorScreen(
                             BackgroundBlur.quantize(current.backgroundBlur.coerceIn(0f, 1f))
                         val dimValue =
                             BackgroundBlur.quantize(current.backgroundDim.coerceIn(0f, 1f))
+                        val whiteValue =
+                            BackgroundBlur.quantize(current.backgroundWhite.coerceIn(0f, 1f))
                         Text(
                             text = stringResource(R.string.theme2_custom_image),
                             style = MaterialTheme.typography.titleSmall,
@@ -400,11 +403,13 @@ fun ThemeEditorScreen(
                                     backgroundImage = null,
                                     backgroundBlur = 0f,
                                     backgroundDim = 0f,
+                                    backgroundWhite = 0f,
                                 )
                                 backgroundError = null
                             },
                             blur = blurValue,
-                            dim = BackgroundBlur.quantize(current.backgroundDim.coerceIn(0f, 1f)),
+                            dim = dimValue,
+                            white = whiteValue,
                         )
                         backgroundError?.let { error ->
                             Spacer(Modifier.height(8.dp))
@@ -497,6 +502,47 @@ fun ThemeEditorScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            Spacer(Modifier.height(14.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.theme2_white),
+                                        style = MaterialTheme.typography.titleSmall,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.theme2_white_desc),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Text(
+                                    text = "${(whiteValue * 100).roundToInt()}%",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            Slider(
+                                value = whiteValue,
+                                onValueChange = { value ->
+                                    draft = current.copy(
+                                        backgroundWhite = BackgroundBlur.quantize(
+                                            value.coerceIn(0f, 1f),
+                                        ),
+                                    )
+                                },
+                                valueRange = 0f..1f,
+                                steps = 19,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Text(
+                                text = stringResource(R.string.theme2_white_note),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }
@@ -545,6 +591,13 @@ fun ThemeEditorScreen(
                                         } else {
                                             BackgroundBlur.quantize(
                                                 current.backgroundDim.coerceIn(0f, 1f),
+                                            )
+                                        },
+                                        backgroundWhite = if (imageName == null) {
+                                            0f
+                                        } else {
+                                            BackgroundBlur.quantize(
+                                                current.backgroundWhite.coerceIn(0f, 1f),
                                             )
                                         },
                                     ),
@@ -701,6 +754,7 @@ private fun BackgroundPreview(
     fileName: String?,
     blur: Float,
     dim: Float,
+    white: Float,
     onPick: () -> Unit,
     onRemove: () -> Unit,
 ) {
@@ -754,11 +808,18 @@ private fun BackgroundPreview(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
+            if (white > 0f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.White.copy(alpha = white.coerceIn(0f, 1f))),
+                )
+            }
             if (dim > 0f) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color.Black.copy(alpha = dim * 0.55f)),
+                        .background(Color.Black.copy(alpha = dim.coerceIn(0f, 1f))),
                 )
             }
         } else {

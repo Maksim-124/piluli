@@ -35,6 +35,7 @@ import ru.piluli.app.data.ThemeBackgroundStore
 import ru.piluli.app.ui.theme.LocalCustomBackground
 import ru.piluli.app.ui.theme.LocalCustomBackgroundBlur
 import ru.piluli.app.ui.theme.LocalCustomBackgroundDim
+import ru.piluli.app.ui.theme.LocalCustomBackgroundWhite
 import ru.piluli.app.ui.theme.LocalPhotoBackground
 import ru.piluli.app.util.BackgroundBlur
 
@@ -61,6 +62,7 @@ fun BotanicalBackground(
     val customBackground = LocalCustomBackground.current
     val customBackgroundBlur = LocalCustomBackgroundBlur.current
     val customBackgroundDim = LocalCustomBackgroundDim.current.coerceIn(0f, 1f)
+    val customBackgroundWhite = LocalCustomBackgroundWhite.current.coerceIn(0f, 1f)
     val blurStep = BackgroundBlur.quantize(customBackgroundBlur)
     val customBitmap by produceState<Bitmap?>(
         initialValue = null,
@@ -90,8 +92,19 @@ fun BotanicalBackground(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
+            if (customBackgroundWhite > 0f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.White.copy(alpha = customBackgroundWhite)),
+                )
+            }
             if (customBackgroundDim > 0f) {
-                BackgroundScrim(background, intensity = customBackgroundDim)
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = customBackgroundDim)),
+                )
             }
         } else if (photoBackground) {
             Image(

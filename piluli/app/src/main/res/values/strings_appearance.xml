@@ -99,4 +99,7 @@
     <string name="theme2_dim">Затемнение фона</string>
     <string name="theme2_dim_desc">Для своего изображения</string>
     <string name="theme2_dim_note" formatted="false">0% — оригинал без затемнения, 100% — максимальное. Сохранение закрепит результат.</string>
+    <string name="theme2_white">Забеление фона</string>
+    <string name="theme2_white_desc">Для своего изображения</string>
+    <string name="theme2_white_note" formatted="false">0% — без забеления, 100% — максимальное. Сохранение закрепит результат.</string>
 </resources>

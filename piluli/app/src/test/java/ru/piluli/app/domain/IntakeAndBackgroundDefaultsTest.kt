@@ -15,6 +15,7 @@ class IntakeAndBackgroundDefaultsTest {
             dark = colors(),
         )
         assertEquals(0f, theme.backgroundDim, 0f)
+        assertEquals(0f, theme.backgroundWhite, 0f)
     }
 
     @Test

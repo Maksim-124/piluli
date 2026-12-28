@@ -27,4 +27,6 @@ data class CustomTheme(
     val backgroundBlur: Float = 0f,
     /** Затемнение своего фонового изображения: 0f — оригинал, 1f — максимальное. */
     val backgroundDim: Float = 0f,
+    /** Забеление своего фонового изображения: 0f — без забеления, 1f — максимальное. */
+    val backgroundWhite: Float = 0f,
 )

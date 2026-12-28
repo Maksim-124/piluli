@@ -272,6 +272,7 @@ class SettingsRepository(context: Context) {
                     .put("cardAlpha", theme.cardAlpha.toDouble())
                     .put("backgroundBlur", theme.backgroundBlur.toDouble())
                     .put("backgroundDim", theme.backgroundDim.toDouble())
+                    .put("backgroundWhite", theme.backgroundWhite.toDouble())
                     .put("light", encodeColors(theme.light))
                     .put("dark", encodeColors(theme.dark))
                     .apply {
@@ -304,6 +305,9 @@ class SettingsRepository(context: Context) {
                                 .toFloat()
                                 .coerceIn(0f, 1f),
                             backgroundDim = item.optDouble("backgroundDim", 0.0)
+                                .toFloat()
+                                .coerceIn(0f, 1f),
+                            backgroundWhite = item.optDouble("backgroundWhite", 0.0)
                                 .toFloat()
                                 .coerceIn(0f, 1f),
                             light = decodeColors(item.getJSONObject("light")),
