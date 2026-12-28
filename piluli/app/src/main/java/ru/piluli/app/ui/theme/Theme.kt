@@ -201,6 +201,7 @@ val LocalPhotoBackground = staticCompositionLocalOf { false }
 val LocalThemedActions = staticCompositionLocalOf { false }
 val LocalCustomBackground = staticCompositionLocalOf<String?> { null }
 val LocalCardAlpha = staticCompositionLocalOf { 1f }
+val LocalCustomBackgroundBlur = staticCompositionLocalOf { 0f }
 
 @Composable
 fun appCardColor(): Color {
@@ -231,11 +232,12 @@ fun PiluliTheme(
             AppTheme.LAVENDER -> if (darkTheme) LavenderDarkColors else LavenderLightColors
         }
     }
-    val photoBackground = customTheme?.photoBackground ?: (theme == AppTheme.LAVENDER)
+    val photoBackground = theme == AppTheme.LAVENDER
     val themedActions = customTheme != null || theme == AppTheme.LAVENDER
     val cardAlpha = customTheme?.cardAlpha
         ?: if (theme == AppTheme.LAVENDER) 0.84f else 1f
     val customBackground = customTheme?.backgroundImage
+    val customBackgroundBlur = customTheme?.backgroundBlur?.coerceIn(0f, 1f) ?: 0f
     val view = LocalView.current
     val activity = LocalActivity.current
 
@@ -259,6 +261,7 @@ fun PiluliTheme(
         LocalPhotoBackground provides photoBackground,
         LocalThemedActions provides themedActions,
         LocalCustomBackground provides customBackground,
+        LocalCustomBackgroundBlur provides customBackgroundBlur,
         LocalCardAlpha provides cardAlpha,
     ) {
         MaterialTheme(

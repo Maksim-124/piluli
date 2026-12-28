@@ -224,8 +224,8 @@ class SettingsRepository(context: Context) {
                 JSONObject()
                     .put("id", theme.id)
                     .put("name", theme.name)
-                    .put("photoBackground", theme.photoBackground)
                     .put("cardAlpha", theme.cardAlpha.toDouble())
+                    .put("backgroundBlur", theme.backgroundBlur.toDouble())
                     .put("light", encodeColors(theme.light))
                     .put("dark", encodeColors(theme.dark))
                     .apply {
@@ -243,18 +243,20 @@ class SettingsRepository(context: Context) {
             buildList {
                 for (index in 0 until array.length()) {
                     val item = array.getJSONObject(index)
-                    val photoBackground = item.optBoolean("photoBackground", false)
+                    val id = item.getString("id")
                     add(
                         CustomTheme(
-                            id = item.getString("id"),
+                            id = id,
                             name = item.getString("name"),
-                            photoBackground = photoBackground,
                             backgroundImage = item.optString("backgroundImage")
                                 .takeIf { it.isNotBlank() },
                             cardAlpha = item.optDouble(
                                 "cardAlpha",
-                                if (photoBackground) 0.84 else 1.0,
+                                if (id == "preset_LAVENDER") 0.84 else 1.0,
                             ).toFloat().coerceIn(0.4f, 1f),
+                            backgroundBlur = item.optDouble("backgroundBlur", 0.0)
+                                .toFloat()
+                                .coerceIn(0f, 1f),
                             light = decodeColors(item.getJSONObject("light")),
                             dark = decodeColors(item.getJSONObject("dark")),
                         ),

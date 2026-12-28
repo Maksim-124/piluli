@@ -27,11 +27,11 @@
     <string name="theme2_opacity_desc">Насколько фон просвечивает через карточки</string>
     <string name="theme2_opacity_note">Карточки меняются сразу. Меньше — прозрачнее; на фото-фоне 75–90% обычно читается лучше. Сохранение закрепит результат.</string>
     <string name="theme2_section_background">Фон</string>
-    <string name="theme2_photo_bg">Фото-фон «Лаванда»</string>
-    <string name="theme2_photo_bg_custom_desc">Своё изображение используется вместо встроенного фона</string>
-    <string name="theme2_photo_bg_desc">Использовать размытое фото с чашкой</string>
     <string name="theme2_custom_image">Своё изображение</string>
     <string name="theme2_image_hint">JPG или PNG. Приложение уменьшит изображение и сохранит копию внутри приложения.</string>
+    <string name="theme2_blur">Размытие фона</string>
+    <string name="theme2_blur_desc">Для своего изображения</string>
+    <string name="theme2_blur_note" formatted="false">0% — без размытия, 100% — максимальное. Изменение видно в предпросмотре; сохранение закрепит результат.</string>
 
     <!-- Theme editor: actions -->
     <string name="theme2_saving_image">Сохраняем изображение…</string>

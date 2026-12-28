@@ -2,7 +2,53 @@
 
 Дата: 28 декабря 2026.
 
-## Текущий релиз 1.4.6
+## Текущий релиз 1.4.7a
+
+- Ветка: `main`, теги `v1.4.7a-build.14` и `v1.4.7a`.
+- Package: `ru.piluli.app`, versionCode **14**, versionName **1.4.7a**.
+- Release 1.4.7a опубликован 28 декабря 2026:
+  [piluli-updates v1.4.7a](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.7a).
+- Публичный манифест:
+  [update.json](https://raw.githubusercontent.com/Maksim-124/piluli-updates/main/update.json).
+- Debug: `ru.piluli.app.debug`, versionName `1.4.7a-debug`.
+- `:app:testDebugUnitTest` — **83 теста**, 0 падений.
+- `:app:lintDebug` — **0 ошибок**, 0 предупреждений (No issues found).
+- `:app:assembleDebug` и `:app:assembleRelease` — успешно; APK подписан
+  ключом `CN=Piluli`.
+- `:app:assembleDebugAndroidTest` — успешно.
+- SHA-256 release APK:
+  `a2bc208fab24ffb1a0075002a22ed959abb97e481592710a5e0ae84a396916d6`.
+- Размер: **12 852 822 байта**.
+
+## v1.4.7a: что вошло
+
+- Ползунок размытия своего фонового изображения 0–100% в редакторе тем,
+  живой предпросмотр, сохранение в теме.
+- Размытие — кроссплатформенный чистый Kotlin box blur по `Bitmap`, без
+  RenderScript и новых зависимостей (работает на Android 11 / API 30).
+- Старые темы без поля `backgroundBlur` читаются как 0%; встроенный
+  фото-фон «Лаванды» не меняется.
+- Убраны переключатель «Фото-фон „Лаванда“» из редактора тем и поле
+  `photoBackground`; старые темы с этим ключом читаются без ошибок (ключ
+  игнорируется), встроенный фото-фон «Лаванды» остаётся, своё изображение
+  его заменяет.
+
+## Проверено (1.4.7a)
+
+- 83 unit-теста, `lintDebug` без ошибок и предупреждений; debug, release и
+  androidTest сборки успешны, release APK подписан ключом `CN=Piluli`,
+  versionName 1.4.7a, versionCode 14.
+- На POCO C40 (Android 11) проверены:
+  - ползунок «Размытие фона» появляется после выбора своего изображения;
+  - живой предпросмотр при 0%, 50% и 97%;
+  - сохранение темы с размытием 50–60%, применение фона на экранах
+    приложения;
+  - сохранение темы и размытия после force-stop и перезапуска;
+  - старая тема с `photoBackground` в JSON грузится без ошибок;
+  - в редакторе тем нет строки «Фото-фон „Лаванда“»;
+  - у темы «Лаванда» встроенный фото-фон остался.
+
+## Предыдущий релиз 1.4.6
 
 - Ветка: `main`, теги `v1.4.6-build.13` и `v1.4.6`.
 - Package: `ru.piluli.app`, versionCode **13**, versionName **1.4.6**.
@@ -417,6 +463,11 @@
 ## Артефакты
 
 - `piluli/app/build/outputs/apk/release/app-release.apk` — release-сборка
+  **1.4.7a** (build 14), опубликована в
+  [piluli-updates v1.4.7a](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.7a).
+- `dist/piluli-1.4.7a.apk` — APK сборки 14, опубликован.
+- `update.json` — публичный манифест обновлений (versionCode 14, 1.4.7a).
+- `piluli/app/build/outputs/apk/release/app-release.apk` — release-сборка
   **1.4.6** (build 13), опубликована в
   [piluli-updates v1.4.6](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.6).
 - `dist/piluli-1.4.6.apk` — APK сборки 13, опубликован.
@@ -451,6 +502,7 @@
 - `dist/piluli-1.0.0.apk` — предыдущий release.
 - `dist/piluli-1.1.0-debug.apk` — debug.
 - `dist/SHA256SUMS.txt` — контрольные суммы.
+- GitHub Release v1.4.7a: `https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.7a`.
 - GitHub Release v1.4.6: `https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.6`.
 - GitHub Release v1.4.5: `https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.5`.
 - GitHub Release v1.4.4: `https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.4`.

@@ -33,7 +33,9 @@ import kotlinx.coroutines.withContext
 import ru.piluli.app.R
 import ru.piluli.app.data.ThemeBackgroundStore
 import ru.piluli.app.ui.theme.LocalCustomBackground
+import ru.piluli.app.ui.theme.LocalCustomBackgroundBlur
 import ru.piluli.app.ui.theme.LocalPhotoBackground
+import ru.piluli.app.util.BackgroundBlur
 
 private val LocalBackgroundPainted = staticCompositionLocalOf { false }
 
@@ -56,16 +58,19 @@ fun BotanicalBackground(
     val tertiary = MaterialTheme.colorScheme.tertiary
     val photoBackground = LocalPhotoBackground.current
     val customBackground = LocalCustomBackground.current
+    val customBackgroundBlur = LocalCustomBackgroundBlur.current
+    val blurStep = BackgroundBlur.quantize(customBackgroundBlur)
     val customBitmap by produceState<Bitmap?>(
         initialValue = null,
         key1 = customBackground,
+        key2 = blurStep,
     ) {
         val name = customBackground
         value = if (name == null) {
             null
         } else {
             withContext(Dispatchers.IO) {
-                ThemeBackgroundStore.loadBitmap(context, name)
+                ThemeBackgroundStore.loadBlurredBitmap(context, name, blurStep)
             }
         }
     }

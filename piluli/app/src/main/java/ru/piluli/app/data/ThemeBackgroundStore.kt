@@ -11,6 +11,7 @@ import android.util.LruCache
 import androidx.annotation.RequiresApi
 import androidx.core.graphics.scale
 import androidx.exifinterface.media.ExifInterface
+import ru.piluli.app.util.BackgroundBlur
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -41,7 +42,12 @@ object ThemeBackgroundStore {
     }
 
     fun delete(context: Context, name: String?) {
-        file(context, name)?.delete()
+        val target = file(context, name) ?: return
+        val prefix = "${target.absolutePath}:"
+        cache.snapshot().keys
+            .filter { it.startsWith(prefix) }
+            .forEach { cache.remove(it) }
+        target.delete()
     }
 
     suspend fun import(context: Context, themeId: String, uri: Uri): String =
@@ -79,6 +85,45 @@ object ThemeBackgroundStore {
 
     fun loadBitmap(context: Context, uri: Uri, maxDimension: Int = MAX_DIMENSION): Bitmap? =
         runCatching { decodeUri(context, uri, maxDimension) }.getOrNull()
+
+    /**
+     * Размывает копию изображения. Исходный bitmap не изменяется и не
+     * перерабатывается: он может лежать в кэше.
+     */
+    fun blurBitmap(
+        source: Bitmap,
+        blur: Float,
+        checkActive: () -> Unit = {},
+    ): Bitmap {
+        val width = source.width
+        val height = source.height
+        val pixels = IntArray(width * height)
+        source.getPixels(pixels, 0, width, 0, 0, width, height)
+        val radius = BackgroundBlur.radiusFor(width, height, blur)
+        val blurred = BackgroundBlur.blurPixels(pixels, width, height, radius, checkActive)
+        checkActive()
+        return Bitmap.createBitmap(blurred, width, height, Bitmap.Config.ARGB_8888)
+    }
+
+    /** Загружает фон с учётом размытия; результат кэшируется по шагу размытия. */
+    fun loadBlurredBitmap(
+        context: Context,
+        name: String?,
+        blur: Float,
+        maxDimension: Int = MAX_DIMENSION,
+    ): Bitmap? {
+        val step = BackgroundBlur.quantize(blur)
+        if (step <= 0f) return loadBitmap(context, name, maxDimension)
+        val file = file(context, name) ?: return null
+        val sourceMax = minOf(maxDimension, 1440)
+        val key = "${file.absolutePath}:$sourceMax:blur:$step"
+        val cached = cache.get(key)
+        if (cached != null && !cached.isRecycled) return cached
+        val source = loadBitmap(context, name, sourceMax) ?: return null
+        val blurred = blurBitmap(source, step)
+        cache.put(key, blurred)
+        return blurred
+    }
 
     private fun decodeUri(context: Context, uri: Uri, maxDimension: Int): Bitmap? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {

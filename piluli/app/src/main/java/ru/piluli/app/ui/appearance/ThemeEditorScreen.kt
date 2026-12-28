@@ -47,7 +47,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -81,6 +80,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.piluli.app.PiluliApplication
@@ -98,6 +99,7 @@ import ru.piluli.app.ui.theme.Lora
 import ru.piluli.app.ui.theme.presetThemeColors
 import ru.piluli.app.ui.theme.toHexString
 import ru.piluli.app.ui.theme.toThemeColor
+import ru.piluli.app.util.BackgroundBlur
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -152,12 +154,12 @@ fun ThemeEditorScreen(
                 name = themeName,
                 light = activePreset.presetThemeColors(false),
                 dark = activePreset.presetThemeColors(true),
-                photoBackground = activePreset == AppTheme.LAVENDER,
                 cardAlpha = if (activePreset == AppTheme.LAVENDER) 0.84f else 1f,
             )).copy(
                 id = "custom_${System.currentTimeMillis()}",
                 name = themeName,
                 backgroundImage = null,
+                backgroundBlur = 0f,
             )
         val created = when {
             existing != null -> {
@@ -173,7 +175,6 @@ fun ThemeEditorScreen(
                     name = app.getString(preset.titleRes()),
                     light = preset.presetThemeColors(false),
                     dark = preset.presetThemeColors(true),
-                    photoBackground = preset == AppTheme.LAVENDER,
                     cardAlpha = if (preset == AppTheme.LAVENDER) 0.84f else 1f,
                 )
             }
@@ -366,35 +367,8 @@ fun ThemeEditorScreen(
                     SectionCard {
                         val hasCustomBackground =
                         pendingBackgroundUri != null || current.backgroundImage != null
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.theme2_photo_bg),
-                                    style = MaterialTheme.typography.titleSmall,
-                                )
-                                Text(
-                                    text = if (hasCustomBackground) {
-                                        stringResource(R.string.theme2_photo_bg_custom_desc)
-                                    } else {
-                                        stringResource(R.string.theme2_photo_bg_desc)
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            Switch(
-                                checked = current.photoBackground,
-                                enabled = !hasCustomBackground,
-                                onCheckedChange = { enabled ->
-                                    draft = current.copy(photoBackground = enabled)
-                                },
-                            )
-                        }
-                        Spacer(Modifier.height(14.dp))
+                        val blurValue =
+                            BackgroundBlur.quantize(current.backgroundBlur.coerceIn(0f, 1f))
                         Text(
                             text = stringResource(R.string.theme2_custom_image),
                             style = MaterialTheme.typography.titleSmall,
@@ -412,9 +386,13 @@ fun ThemeEditorScreen(
                             onPick = { pickBackground.launch("image/*") },
                             onRemove = {
                                 pendingBackgroundUri = null
-                                draft = current.copy(backgroundImage = null)
+                                draft = current.copy(
+                                    backgroundImage = null,
+                                    backgroundBlur = 0f,
+                                )
                                 backgroundError = null
                             },
+                            blur = blurValue,
                         )
                         backgroundError?.let { error ->
                             Spacer(Modifier.height(8.dp))
@@ -422,6 +400,49 @@ fun ThemeEditorScreen(
                                 text = error,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                        if (hasCustomBackground) {
+                            Spacer(Modifier.height(14.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.theme2_blur),
+                                        style = MaterialTheme.typography.titleSmall,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.theme2_blur_desc),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Text(
+                                    text = "${(blurValue * 100).roundToInt()}%",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            Slider(
+                                value = blurValue,
+                                onValueChange = { value ->
+                                    draft = current.copy(
+                                        backgroundBlur = BackgroundBlur.quantize(
+                                            value.coerceIn(0f, 1f),
+                                        ),
+                                    )
+                                },
+                                valueRange = 0f..1f,
+                                steps = 19,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Text(
+                                text = stringResource(R.string.theme2_blur_note),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -459,6 +480,13 @@ fun ThemeEditorScreen(
                                                 app.getString(R.string.theme2_default_name)
                                             },
                                         backgroundImage = imageName,
+                                        backgroundBlur = if (imageName == null) {
+                                            0f
+                                        } else {
+                                            BackgroundBlur.quantize(
+                                                current.backgroundBlur.coerceIn(0f, 1f),
+                                            )
+                                        },
                                     ),
                                 )
                                 onBack()
@@ -611,11 +639,12 @@ private fun ThemeColors.withRole(role: ThemeRole, value: String): ThemeColors = 
 private fun BackgroundPreview(
     uri: Uri?,
     fileName: String?,
+    blur: Float,
     onPick: () -> Unit,
     onRemove: () -> Unit,
 ) {
     val context = LocalContext.current
-    val bitmap by produceState<Bitmap?>(
+    val baseBitmap by produceState<Bitmap?>(
         initialValue = null,
         key1 = uri,
         key2 = fileName,
@@ -625,6 +654,24 @@ private fun BackgroundPreview(
                 uri != null -> ThemeBackgroundStore.loadBitmap(context, uri, 480)
                 fileName != null -> ThemeBackgroundStore.loadBitmap(context, fileName, 480)
                 else -> null
+            }
+        }
+    }
+    val blurStep = BackgroundBlur.quantize(blur)
+    val bitmap by produceState<Bitmap?>(
+        initialValue = null,
+        key1 = baseBitmap,
+        key2 = blurStep,
+    ) {
+        val base = baseBitmap
+        value = when {
+            base == null -> null
+            blurStep <= 0f -> base
+            else -> withContext(Dispatchers.Default) {
+                val blurContext = currentCoroutineContext()
+                ThemeBackgroundStore.blurBitmap(base, blurStep) {
+                    blurContext.ensureActive()
+                }
             }
         }
     }
