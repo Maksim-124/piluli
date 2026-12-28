@@ -4,9 +4,22 @@
 
 ## Мои Пилюли · 1.5.0 RuStore Альфа (16)
 
-Подготовлен локально. [Результаты проверки и оставшиеся шаги](rustore/QA.md) · [Материалы RuStore](rustore/LISTING.md) · [Что нового](RELEASE_NOTES_v1.5.0.md). Публикация не проводилась.
+Версия опубликована в RuStore в режиме альфа-тестирования 28 декабря 2026.
+[Результаты проверки и оставшиеся шаги](rustore/QA.md) · [Материалы RuStore](rustore/LISTING.md) · [Что нового](RELEASE_NOTES_v1.5.0.md).
 
-## Текущий релиз 1.4.7a
+- Package: `ru.piluli.app`, versionCode **16**.
+- versionName: «1.5.0 RuStore Альфа» для RuStore, «1.5.0» для GitHub.
+- **87 unit-тестов** в каждом варианте, 0 падений.
+- `lintGithubDebug` и `lintRustoreDebug` — **0 ошибок**, 0 предупреждений (No issues found).
+- Подписанные APK:
+  - `app-rustore-release.apk` — 12 783 726 байт, SHA-256
+    `0d5a827bf80c162fa39ce8f9c356fe3b8250467edf15402a1b56c10299b051e9`;
+  - `app-github-release.apk` — 12 834 782 байта, SHA-256
+    `50a4268feed65556f01ce9d96247bc1418a94f8e806d3ce2de34344ddd77cd33`.
+- Сборка обоих вариантов в debug, debugAndroidTest и release прошла через
+  build-queue; в CI включена проверка вариантов, она прошла локально.
+
+## Предыдущий релиз 1.4.7a
 
 - Ветка: `main`, теги `v1.4.7a-build.14` и `v1.4.7a`.
 - Package: `ru.piluli.app`, versionCode **14**, versionName **1.4.7a**.
@@ -466,6 +479,13 @@
 
 ## Артефакты
 
+- `piluli/app/build/outputs/apk/rustore/release/app-rustore-release.apk` — APK
+  **1.5.0 RuStore Альфа** (build 16), 12 783 726 байт, SHA-256
+  `0d5a827bf80c162fa39ce8f9c356fe3b8250467edf15402a1b56c10299b051e9`;
+  опубликован в RuStore (альфа).
+- `piluli/app/build/outputs/apk/github/release/app-github-release.apk` — APK
+  **1.5.0** (build 16), 12 834 782 байта, SHA-256
+  `50a4268feed65556f01ce9d96247bc1418a94f8e806d3ce2de34344ddd77cd33`.
 - `piluli/app/build/outputs/apk/release/app-release.apk` — release-сборка
   **1.4.7a** (build 14), опубликована в
   [piluli-updates v1.4.7a](https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.7a).
@@ -524,7 +544,7 @@
 - Звук зависит от режима телефона, DND и настроек канала.
 - После перезагрузки OEM-прошивки (MIUI, MagicOS) могут не запускать
   `BOOT_COMPLETED` без разрешения автозапуска. Инструкция для Honor —
-  в README и QA_CHECKLIST.
+  в QA_CHECKLIST.
 - Force-stop отменяет будильники до следующего запуска — ограничение Android.
 - Тихая установка обновления невозможна: системный установщик требует
   подтверждение и проверяет подпись APK.
