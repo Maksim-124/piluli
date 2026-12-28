@@ -46,6 +46,7 @@ import ru.piluli.app.R
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import ru.piluli.app.data.UpdateRepository
 import ru.piluli.app.ui.components.BotanicalBackground
+import ru.piluli.app.ui.components.honorBottomInset
 import ru.piluli.app.ui.components.OutlinedPillButton
 import ru.piluli.app.ui.components.PillButton
 import ru.piluli.app.ui.components.SectionCard
@@ -79,7 +80,8 @@ fun UpdatesScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                    .padding(horizontal = 20.dp, vertical = 14.dp)
+                    .honorBottomInset(),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Row(

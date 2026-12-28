@@ -91,6 +91,7 @@ import ru.piluli.app.domain.AppTheme
 import ru.piluli.app.domain.CustomTheme
 import ru.piluli.app.domain.ThemeColors
 import ru.piluli.app.ui.components.BotanicalBackground
+import ru.piluli.app.ui.components.honorLazyColumnBottomPadding
 import ru.piluli.app.ui.components.PillButton
 import ru.piluli.app.ui.components.SectionCard
 import ru.piluli.app.ui.components.SectionHeader
@@ -210,11 +211,17 @@ fun ThemeEditorScreen(
         }
     }
 
+    val honorBottomPadding = honorLazyColumnBottomPadding()
     CompositionLocalProvider(LocalCardAlpha provides current.cardAlpha) {
         BotanicalBackground(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 30.dp),
+                contentPadding = PaddingValues(
+                    start = 20.dp,
+                    end = 20.dp,
+                    top = 14.dp,
+                    bottom = 30.dp + honorBottomPadding,
+                ),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 item {

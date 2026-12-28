@@ -42,6 +42,7 @@ import ru.piluli.app.domain.Course
 import ru.piluli.app.domain.Task
 import ru.piluli.app.ui.AppViewModelProvider
 import ru.piluli.app.ui.components.BotanicalBackground
+import ru.piluli.app.ui.components.honorLazyColumnBottomPadding
 import ru.piluli.app.ui.components.SectionCard
 import ru.piluli.app.ui.components.SectionHeader
 import ru.piluli.app.ui.theme.Lora
@@ -59,10 +60,16 @@ fun ArchiveScreen(
     var deleteCourse by remember { mutableStateOf<Course?>(null) }
     var deleteTask by remember { mutableStateOf<Task?>(null) }
 
+    val honorBottomPadding = honorLazyColumnBottomPadding()
     BotanicalBackground(modifier = modifier) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 30.dp),
+            contentPadding = PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = 14.dp,
+                bottom = 30.dp + honorBottomPadding,
+            ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {

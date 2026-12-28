@@ -56,6 +56,7 @@ import ru.piluli.app.domain.IntakeIcon
 import ru.piluli.app.domain.ThemeMode
 import ru.piluli.app.ui.AppViewModelProvider
 import ru.piluli.app.ui.components.BotanicalBackground
+import ru.piluli.app.ui.components.honorBottomInset
 import ru.piluli.app.ui.components.IntakeIconMark
 import ru.piluli.app.ui.components.IntakeIconPickerDialog
 import ru.piluli.app.ui.components.OutlinedPillButton
@@ -94,7 +95,8 @@ fun AppearanceScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 14.dp),
+                .padding(horizontal = 20.dp, vertical = 14.dp)
+                .honorBottomInset(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(

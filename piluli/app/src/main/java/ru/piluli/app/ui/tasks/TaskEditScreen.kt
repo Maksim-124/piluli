@@ -58,6 +58,7 @@ import ru.piluli.app.domain.EventColor
 import ru.piluli.app.domain.Task
 import ru.piluli.app.domain.TaskReminder
 import ru.piluli.app.ui.components.BotanicalBackground
+import ru.piluli.app.ui.components.honorLazyColumnBottomPadding
 import ru.piluli.app.ui.components.OutlinedPillButton
 import ru.piluli.app.ui.components.PillButton
 import ru.piluli.app.ui.components.SectionCard
@@ -119,10 +120,16 @@ fun TaskEditScreen(
         }
     }
 
+    val honorBottomPadding = honorLazyColumnBottomPadding()
     BotanicalBackground(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 30.dp),
+            contentPadding = PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = 14.dp,
+                bottom = 30.dp + honorBottomPadding,
+            ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {

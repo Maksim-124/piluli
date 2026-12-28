@@ -67,6 +67,7 @@ import ru.piluli.app.BuildConfig
 import ru.piluli.app.R
 import ru.piluli.app.ui.AppViewModelProvider
 import ru.piluli.app.ui.components.BotanicalBackground
+import ru.piluli.app.ui.components.honorBottomInset
 import ru.piluli.app.ui.components.IconBadge
 import ru.piluli.app.ui.components.SectionCard
 import ru.piluli.app.ui.components.SectionHeader
@@ -131,7 +132,8 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                    .padding(horizontal = 20.dp, vertical = 14.dp)
+                    .honorBottomInset(),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 Row(

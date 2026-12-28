@@ -51,6 +51,7 @@ import ru.piluli.app.R
 import ru.piluli.app.domain.DiagnosticEventType
 import ru.piluli.app.ui.diagnosticsFactory
 import ru.piluli.app.ui.components.BotanicalBackground
+import ru.piluli.app.ui.components.honorBottomInset
 import ru.piluli.app.ui.components.OutlinedPillButton
 import ru.piluli.app.ui.components.PillButton
 import ru.piluli.app.ui.components.SectionCard
@@ -82,7 +83,8 @@ fun DiagnosticsScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                    .padding(horizontal = 20.dp, vertical = 14.dp)
+                    .honorBottomInset(),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Row(
