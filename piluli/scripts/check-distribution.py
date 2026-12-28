@@ -43,11 +43,10 @@ def check(variant):
         certificate, = re.findall(r"certificate SHA-256 digest: ([0-9a-f]+)", report)
     print(apk.name, hashlib.sha256(apk.read_bytes()).hexdigest(), certificate or "unsigned")
     name = element["versionName"]
-    if variant == "rustore":
-        suffix = " RuStore Альфа"
-        if not name.endswith(suffix):
-            raise SystemExit(f"Unexpected RuStore version name: {name}")
-        name = name[:-len(suffix)]
+    suffix = {"rustore": " RuStore Альфа", "github": " Бета"}[variant]
+    if not name.endswith(suffix):
+        raise SystemExit(f"Unexpected version name for {variant}: {name} (expected suffix '{suffix}')")
+    name = name[:-len(suffix)]
     return element["versionCode"], name, certificate
 
 

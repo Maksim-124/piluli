@@ -18,7 +18,7 @@ val keystoreProperties = Properties().apply {
 val appVersionCode = providers.gradleProperty("appVersionCode").orNull?.toInt() ?: 16
 val appVersionName = providers.gradleProperty("appVersionName").orNull ?: "1.5.0"
 val updateManifestUrl = providers.gradleProperty("updateManifestUrl").orNull
-    ?: "https://raw.githubusercontent.com/Maksim-124/piluli-updates/main/update.json"
+    ?: "https://raw.githubusercontent.com/Maksim-124/piluli/futures/update.json"
 
 android {
     namespace = "ru.piluli.app"
@@ -42,6 +42,8 @@ android {
     productFlavors {
         create("github") {
             dimension = "distribution"
+            // Бета-ветка: вариант github всегда собирается с загрузчиком обновлений.
+            versionNameSuffix = " Бета"
             buildConfigField("String", "UPDATE_MANIFEST_URL", "\"$updateManifestUrl\"")
         }
         create("rustore") {
