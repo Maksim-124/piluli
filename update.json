@@ -1,0 +1,8 @@
+{
+  "versionCode": 16,
+  "versionName": "1.5.0 Бета",
+  "apkUrl": "https://github.com/Maksim-124/piluli/releases/download/v1.5.0-beta.1/piluli-1.5.0-beta.apk",
+  "sha256": "968e39e27bea509448c297c90a6c9e9cace42cdfd93386b4bc6b00b638012250",
+  "sizeBytes": 12906898,
+  "notes": "Первая бета: отдельное приложение «Мои Пилюли Бета», диагностика напоминаний, выбор иконки приёма и оригинальный фон с затемнением."
+}
