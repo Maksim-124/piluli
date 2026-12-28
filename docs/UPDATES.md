@@ -2,32 +2,33 @@
 
 Этот механизм исключён из сборки RuStore. Обе версии используют один пакет и ключ. Для перехода без удаления данных установите совместимую версию с большим versionCode.
 
-Обновления «Пилюлей» устроены как ручная проверка без фоновых запросов. Основной
-репозиторий с кодом остаётся приватным, а для обновлений используется отдельный
-публичный репозиторий только с манифестом и APK.
+Обновления «Пилюлей» устроены как ручная проверка без фоновых запросов. В
+публичном репозитории `Maksim-124/piluli` лежат исходники и стабильные APK в
+GitHub Releases, а бета-сборки со встроенным загрузчиком обновлений публикуются
+в ветке `futures`. Отдельного репозитория `piluli-updates` больше нет.
 
 ## Схема
 
 ```
-Maksim-124/piluli           приватный: исходники, CI, документация
-Maksim-124/piluli-updates   публичный: update.json + APK в Releases
+Maksim-124/piluli           публичный: исходники, CI, документация, GitHub Releases со стабильными APK
+Maksim-124/piluli/futures   ветка с бета-сборками и update.json для встроенных обновлений
 ```
 
-Публичный репозиторий не содержит исходников и личных данных. В нём лежат только:
+В ветке `futures` лежат только:
 
-- `update.json` в ветке `main`;
-- подписанный APK в GitHub Releases.
+- `update.json`;
+- бета-APK в GitHub Releases репозитория `Maksim-124/piluli`.
 
-Приложение обращается к
-`https://raw.githubusercontent.com/Maksim-124/piluli-updates/main/update.json`
+Приложение из ветки `futures` обращается к
+`https://raw.githubusercontent.com/Maksim-124/piluli/futures/update.json`
 только после нажатия **«Проверить обновления»** в
 **Настройки → Обновления**. Фоновых проверок, периодических запросов и аналитики
 нет.
 
 ## Первая установка
 
-Публичный релиз:
-`https://github.com/Maksim-124/piluli-updates/releases/latest`.
+Стабильный релиз:
+`https://github.com/Maksim-124/piluli/releases/latest`.
 
 1. Открыть ссылку на телефоне **в Chrome** (не в приложении GitHub).
 2. Скачать подписанный APK из Assets.
@@ -42,7 +43,7 @@ Maksim-124/piluli-updates   публичный: update.json + APK в Releases
 {
   "versionCode": 6,
   "versionName": "1.3.0",
-  "apkUrl": "https://github.com/Maksim-124/piluli-updates/releases/download/v1.3.0/piluli-1.3.0.apk",
+  "apkUrl": "https://github.com/Maksim-124/piluli/releases/download/v1.3.0/piluli-1.3.0.apk",
   "sha256": "90a8184cc7f5a41bea92e93920c2c71a01bc855648f25da722000c0ed415526f",
   "sizeBytes": 12778294,
   "notes": "Несколько курсов, задачи-напоминания, новый календарь и тема Лаванда."
@@ -132,7 +133,8 @@ adb reverse tcp:8000 tcp:8000
 2. Обновить `CHANGELOG.md` и release notes.
 3. Собрать `:app:assembleGithubRelease`, прогнать тесты и lint, установить на POCO.
 4. Посчитать SHA-256 и размер APK.
-5. Создать GitHub Release в `Maksim-124/piluli-updates` и загрузить APK.
-6. Обновить `update.json` (versionCode, versionName, URL, SHA-256, размер,
-   заметки).
+5. Создать GitHub Release в `Maksim-124/piluli` (для бета-сборки — с тем же
+   `versionCode`, что и `update.json`) и загрузить APK.
+6. В ветке `futures` обновить `update.json` (versionCode, versionName, URL,
+   SHA-256, размер, заметки).
 7. Проверить обновление с предыдущей версии на телефоне.

@@ -1,3 +1,9 @@
+<p align="center">
+  <a href="https://github.com/Maksim-124/piluli/releases/latest">
+    <img src="https://img.shields.io/badge/%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C%20APK-7b1e2b?style=for-the-badge&logo=android&logoColor=white" alt="Скачать APK">
+  </a>
+</p>
+
 <p align="center"><img src="docs/cover.png" alt="Мои Пилюли — напоминания о приёмах, расписание и календарь без рекламы и регистрации" width="100%"></p>
 
 # Мои Пилюли

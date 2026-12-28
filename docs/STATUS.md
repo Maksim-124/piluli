@@ -18,6 +18,10 @@
     `50a4268feed65556f01ce9d96247bc1418a94f8e806d3ce2de34344ddd77cd33`.
 - Сборка обоих вариантов в debug, debugAndroidTest и release прошла через
   build-queue; в CI включена проверка вариантов, она прошла локально.
+- Репозиторий опубликован: <https://github.com/Maksim-124/piluli> (публичный).
+- GitHub Release: <https://github.com/Maksim-124/piluli/releases/tag/v1.5.0>.
+- Старый репозиторий `piluli-updates` удалён; для бета-сборок заводится ветка
+  `futures` со встроенным загрузчиком обновлений.
 
 ## Предыдущий релиз 1.4.7a
 
@@ -526,6 +530,9 @@
 - `dist/piluli-1.0.0.apk` — предыдущий release.
 - `dist/piluli-1.1.0-debug.apk` — debug.
 - `dist/SHA256SUMS.txt` — контрольные суммы.
+- GitHub Release v1.5.0: <https://github.com/Maksim-124/piluli/releases/tag/v1.5.0>
+  (`piluli-1.5.0.apk`, 12 783 726 байт, SHA-256
+  `0d5a827bf80c162fa39ce8f9c356fe3b8250467edf15402a1b56c10299b051e9`).
 - GitHub Release v1.4.7a: `https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.7a`.
 - GitHub Release v1.4.6: `https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.6`.
 - GitHub Release v1.4.5: `https://github.com/Maksim-124/piluli-updates/releases/tag/v1.4.5`.
