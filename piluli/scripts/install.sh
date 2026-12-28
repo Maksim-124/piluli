@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 
 ADB="${ADB:-$HOME/Android/Sdk/platform-tools/adb}"
 APK="${1:-app/build/outputs/apk/github/debug/app-github-debug.apk}"
-PACKAGE="${PACKAGE:-ru.piluli.app.debug}"
+PACKAGE="${PACKAGE:-ru.piluli.app.beta.debug}"
 
 if [[ ! -x "$ADB" ]]; then
   echo "adb не найден: $ADB"

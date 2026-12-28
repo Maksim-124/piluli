@@ -71,7 +71,6 @@ class AppContainer(context: Context) {
     }
 
     fun start() {
-        if (!BuildConfig.DEBUG) appScope.launch { diagnosticsRepository.clear() }
         // Чистим будильники и уведомления старого однокурсового планировщика
         // (1.2.0), которые могли пережить обновление приложения.
         reminderScheduler.cancelDaily()

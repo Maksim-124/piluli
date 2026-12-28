@@ -20,8 +20,9 @@ def check(variant):
     manifest = subprocess.check_output(
         [tools / "aapt2", "dump", "xmltree", apk, "--file", "AndroidManifest.xml"], text=True
     )
-    if meta["applicationId"] != "ru.piluli.app" or 'package="ru.piluli.app"' not in manifest:
-        raise SystemExit(f"Unexpected package in {apk}")
+    expected_package = {"rustore": "ru.piluli.app", "github": "ru.piluli.app.beta"}[variant]
+    if meta["applicationId"] != expected_package or f'package="{expected_package}"' not in manifest:
+        raise SystemExit(f"Unexpected package in {apk} (expected {expected_package})")
     if "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" in manifest:
         raise SystemExit(f"Unexpected battery exemption request in {apk}")
     for item in ("android.permission.INTERNET", "android.permission.REQUEST_INSTALL_PACKAGES",
@@ -35,8 +36,9 @@ def check(variant):
             if (marker in dex) != (variant == "github"):
                 raise SystemExit(f"Unexpected updater configuration for {marker} in {apk}")
 
-    if any(marker in dex for marker in (b"/DiagnosticsScreenKt;", b"/DiagnosticsViewModel;")):
-        raise SystemExit(f"Developer tools found in {apk}")
+    for marker in (b"/DiagnosticsScreenKt;", b"/DiagnosticsViewModel;"):
+        if marker not in dex:
+            raise SystemExit(f"Reminder diagnostics missing from {apk}: {marker.decode()}")
     certificate = None
     if not apk.name.endswith("-unsigned.apk"):
         report = subprocess.check_output([tools / "apksigner", "verify", "--print-certs", apk], text=True)

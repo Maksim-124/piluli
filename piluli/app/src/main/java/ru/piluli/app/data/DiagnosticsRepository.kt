@@ -21,7 +21,6 @@ class DiagnosticsRepository(private val dao: DiagnosticEventDao) {
         message: String,
         timestampMillis: Long = System.currentTimeMillis(),
     ) {
-        if (!ru.piluli.app.BuildConfig.DEBUG) return
         dao.insert(
             DiagnosticEventEntity(
                 timestampMillis = timestampMillis,
@@ -42,7 +41,6 @@ class DiagnosticLogger(
     private val scope: CoroutineScope,
 ) {
     fun log(type: DiagnosticEventType, message: String) {
-        if (!ru.piluli.app.BuildConfig.DEBUG) return
         scope.launch {
             repository.log(type, message)
         }

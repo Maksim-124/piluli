@@ -42,7 +42,8 @@ android {
     productFlavors {
         create("github") {
             dimension = "distribution"
-            // Бета-ветка: вариант github всегда собирается с загрузчиком обновлений.
+            // Бета-ветка: вариант github ставится рядом с основной и всегда содержит загрузчик обновлений.
+            applicationIdSuffix = ".beta"
             versionNameSuffix = " Бета"
             buildConfigField("String", "UPDATE_MANIFEST_URL", "\"$updateManifestUrl\"")
         }

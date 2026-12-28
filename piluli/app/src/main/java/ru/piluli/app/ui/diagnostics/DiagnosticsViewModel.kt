@@ -44,7 +44,7 @@ data class DiagnosticsUiState(
     val events: List<DiagnosticEventUi> = emptyList(),
 )
 
-/** Local development tools. Never part of the store release. */
+/** Reminder diagnostics available in this build. */
 class DiagnosticsViewModel(
     application: Application,
     private val diagnosticsRepository: DiagnosticsRepository,
