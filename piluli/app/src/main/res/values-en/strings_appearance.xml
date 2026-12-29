@@ -30,8 +30,7 @@
     <string name="theme2_custom_image">Your own image</string>
     <string name="theme2_image_hint">JPG or PNG. The app will resize the image and save a copy inside the app.</string>
     <string name="theme2_blur">Background blur</string>
-    <string name="theme2_blur_desc">For your own image</string>
-    <string name="theme2_blur_note" formatted="false">0% — sharp, 100% — maximum. Changes are shown in the preview; saving keeps the result.</string>
+        <string name="theme2_blur_note" formatted="false">0% — sharp, 100% — maximum. Saving keeps the result.</string>
 
     <!-- Theme editor: actions -->
     <string name="theme2_saving_image">Saving image…</string>
@@ -97,9 +96,8 @@
 
     <!-- Theme editor: background dim -->
     <string name="theme2_dim">Background dim</string>
-    <string name="theme2_dim_desc">For your own image</string>
-    <string name="theme2_dim_note" formatted="false">0% — original without dimming, 100% — maximum. Saving keeps the result.</string>
+        <string name="theme2_dim_note" formatted="false">0% — original without dimming, 100% — maximum. Saving keeps the result.</string>
     <string name="theme2_white">Background lightening</string>
-    <string name="theme2_white_desc">For your own image</string>
-    <string name="theme2_white_note" formatted="false">0% — no lightening, 100% — maximum. Saving keeps the result.</string>
+        <string name="theme2_white_note" formatted="false">0% — no lightening, 100% — maximum. Saving keeps the result.</string>
+    <string name="theme2_random_colors">Random colors</string>
 </resources>

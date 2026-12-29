@@ -30,8 +30,7 @@
     <string name="theme2_custom_image">Своё изображение</string>
     <string name="theme2_image_hint">JPG или PNG. Приложение уменьшит изображение и сохранит копию внутри приложения.</string>
     <string name="theme2_blur">Размытие фона</string>
-    <string name="theme2_blur_desc">Для своего изображения</string>
-    <string name="theme2_blur_note" formatted="false">0% — без размытия, 100% — максимальное. Изменение видно в предпросмотре; сохранение закрепит результат.</string>
+        <string name="theme2_blur_note" formatted="false">0% — без размытия, 100% — максимальное. Сохранение закрепит результат.</string>
 
     <!-- Theme editor: actions -->
     <string name="theme2_saving_image">Сохраняем изображение…</string>
@@ -97,9 +96,8 @@
 
     <!-- Theme editor: background dim -->
     <string name="theme2_dim">Затемнение фона</string>
-    <string name="theme2_dim_desc">Для своего изображения</string>
-    <string name="theme2_dim_note" formatted="false">0% — оригинал без затемнения, 100% — максимальное. Сохранение закрепит результат.</string>
-    <string name="theme2_white">Забеление фона</string>
-    <string name="theme2_white_desc">Для своего изображения</string>
-    <string name="theme2_white_note" formatted="false">0% — без забеления, 100% — максимальное. Сохранение закрепит результат.</string>
+        <string name="theme2_dim_note" formatted="false">0% — оригинал без затемнения, 100% — максимальное. Сохранение закрепит результат.</string>
+    <string name="theme2_white">Осветление фона</string>
+        <string name="theme2_white_note" formatted="false">0% — без осветления, 100% — максимальное. Сохранение закрепит результат.</string>
+    <string name="theme2_random_colors">Случайные цвета</string>
 </resources>

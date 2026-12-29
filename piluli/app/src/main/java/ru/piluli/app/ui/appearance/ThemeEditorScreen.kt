@@ -89,8 +89,10 @@ import ru.piluli.app.R
 import ru.piluli.app.data.ThemeBackgroundStore
 import ru.piluli.app.domain.AppTheme
 import ru.piluli.app.domain.CustomTheme
+import ru.piluli.app.domain.RandomThemePalette
 import ru.piluli.app.domain.ThemeColors
 import ru.piluli.app.ui.components.BotanicalBackground
+import ru.piluli.app.ui.components.OutlinedPillButton
 import ru.piluli.app.ui.components.honorLazyColumnBottomPadding
 import ru.piluli.app.ui.components.PillButton
 import ru.piluli.app.ui.components.SectionCard
@@ -290,6 +292,20 @@ fun ThemeEditorScreen(
                 }
 
                 item {
+                    OutlinedPillButton(
+                        text = stringResource(R.string.theme2_random_colors),
+                        onClick = {
+                            val generated = RandomThemePalette.generate()
+                            draft = current.copy(
+                                light = generated.light,
+                                dark = generated.dark,
+                            )
+                        },
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
+
+                item {
                     SectionHeader(
                         text = stringResource(R.string.theme2_version),
                         modifier = Modifier.padding(horizontal = 4.dp),
@@ -431,11 +447,6 @@ fun ThemeEditorScreen(
                                         text = stringResource(R.string.theme2_blur),
                                         style = MaterialTheme.typography.titleSmall,
                                     )
-                                    Text(
-                                        text = stringResource(R.string.theme2_blur_desc),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
                                 }
                                 Text(
                                     text = "${(blurValue * 100).roundToInt()}%",
@@ -472,11 +483,6 @@ fun ThemeEditorScreen(
                                         text = stringResource(R.string.theme2_dim),
                                         style = MaterialTheme.typography.titleSmall,
                                     )
-                                    Text(
-                                        text = stringResource(R.string.theme2_dim_desc),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
                                 }
                                 Text(
                                     text = "${(dimValue * 100).roundToInt()}%",
@@ -512,11 +518,6 @@ fun ThemeEditorScreen(
                                     Text(
                                         text = stringResource(R.string.theme2_white),
                                         style = MaterialTheme.typography.titleSmall,
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.theme2_white_desc),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
                                 Text(
