@@ -1,8 +1,42 @@
 # Статус сборки и проверки
 
-Дата: 28 декабря 2026.
+Дата: 29 декабря 2026.
 
-## Мои Пилюли · 1.5.0 RuStore Альфа (16)
+## Текущая бета: Мои Пилюли 1.5.2 Бета (сборка 18)
+
+- Ветка: `futures`, тег `v1.5.2-beta`, Pre-release GitHub:
+  <https://github.com/Maksim-124/piluli/releases/tag/v1.5.2-beta>.
+- Package: `ru.piluli.app.beta`, versionCode **18**, versionName «1.5.2 Бета»,
+  название в лаунчере «Мои Пилюли Бета».
+- APK `piluli-1.5.2-beta.apk` — 12 928 718 байт, SHA-256
+  `6d255f57275c54dbb89933612821ddff85bdc3497f89808e8a359272fd3faffa`.
+- `update.json` в ветке `futures`: versionCode 18, versionName «1.5.2 Бета».
+- **94 unit-теста** в каждом варианте, 0 падений; `lintGithubDebug` и
+  `lintRustoreDebug` — 0 ошибок, 0 предупреждений; release-сборки обоих
+  вариантов и `check-distribution.py` прошли.
+- [Что нового](RELEASE_NOTES_v1.5.2_beta.md).
+
+## Предыдущая бета: Мои Пилюли 1.5.1 Бета (сборка 17)
+
+- Ветка: `futures`, тег `v1.5.1-beta`, Pre-release GitHub:
+  <https://github.com/Maksim-124/piluli/releases/tag/v1.5.1-beta>.
+- Package: `ru.piluli.app.beta`, versionCode **17**, versionName «1.5.1 Бета».
+- APK `piluli-1.5.1-beta.apk` — 12 929 634 байта, SHA-256
+  `b8b376ecc16153ab7ef7d5fd4266f6367fa2b41fcbda2774a983997f5332b00b`.
+- 89 unit-тестов в каждом варианте, lint 0/0.
+- [Что нового](RELEASE_NOTES_v1.5.1_beta.md).
+
+## Предыдущая бета: Мои Пилюли 1.5.0 Бета (сборка 16)
+
+- Ветка: `futures`, тег `v1.5.0-beta.1`, Pre-release GitHub:
+  <https://github.com/Maksim-124/piluli/releases/tag/v1.5.0-beta.1>.
+- Package: `ru.piluli.app.beta`, versionCode **16**, versionName «1.5.0 Бета».
+- APK `piluli-1.5.0-beta.apk` — 12 906 898 байт, SHA-256
+  `968e39e27bea509448c297c90a6c9e9cace42cdfd93386b4bc6b00b638012250`.
+- 89 unit-тестов в каждом варианте, lint 0/0.
+- [Что нового](RELEASE_NOTES_v1.5.0_beta.md).
+
+## Стабильный релиз: Мои Пилюли 1.5.0 RuStore Альфа (16)
 
 Версия опубликована в RuStore в режиме альфа-тестирования 28 декабря 2026.
 [Результаты проверки и оставшиеся шаги](rustore/QA.md) · [Материалы RuStore](rustore/LISTING.md) · [Что нового](RELEASE_NOTES_v1.5.0.md).

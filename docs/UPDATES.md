@@ -14,6 +14,9 @@ Maksim-124/piluli           публичный: исходники, CI, доку
 Maksim-124/piluli/futures   ветка с бета-сборками и update.json для встроенных обновлений
 ```
 
+В ветке `futures` вариант `github` собирается с суффиксом версии « Бета», всегда содержит загрузчик обновлений, ставится рядом с основной (`ru.piluli.app.beta`) и называется в лаунчере «Мои Пилюли Бета». Текущая бета — 1.5.2 (сборка 18):
+`https://github.com/Maksim-124/piluli/releases/tag/v1.5.2-beta`.
+
 В ветке `futures` лежат только:
 
 - `update.json`;
@@ -41,12 +44,12 @@ Maksim-124/piluli/futures   ветка с бета-сборками и update.js
 
 ```json
 {
-  "versionCode": 6,
-  "versionName": "1.3.0",
-  "apkUrl": "https://github.com/Maksim-124/piluli/releases/download/v1.3.0/piluli-1.3.0.apk",
-  "sha256": "90a8184cc7f5a41bea92e93920c2c71a01bc855648f25da722000c0ed415526f",
-  "sizeBytes": 12778294,
-  "notes": "Несколько курсов, задачи-напоминания, новый календарь и тема Лаванда."
+  "versionCode": 18,
+  "versionName": "1.5.2 Бета",
+  "apkUrl": "https://github.com/Maksim-124/piluli/releases/download/v1.5.2-beta/piluli-1.5.2-beta.apk",
+  "sha256": "6d255f57275c54dbb89933612821ddff85bdc3497f89808e8a359272fd3faffa",
+  "sizeBytes": 12928718,
+  "notes": "Осветление фона, случайные цвета темы и исправление выбора своей иконки."
 }
 ```
 
