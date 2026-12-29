@@ -1,8 +1,8 @@
 {
-  "versionCode": 17,
-  "versionName": "1.5.1 Бета",
-  "apkUrl": "https://github.com/Maksim-124/piluli/releases/download/v1.5.1-beta/piluli-1.5.1-beta.apk",
-  "sha256": "b8b376ecc16153ab7ef7d5fd4266f6367fa2b41fcbda2774a983997f5332b00b",
-  "sizeBytes": 12929634,
-  "notes": "Будильные уведомления и полноэкранное напоминание с отметкой на блокировке, разрешения при первом запуске, забеление фона и отступы Honor/MagicOS."
+  "versionCode": 18,
+  "versionName": "1.5.2 Бета",
+  "apkUrl": "https://github.com/Maksim-124/piluli/releases/download/v1.5.2-beta/piluli-1.5.2-beta.apk",
+  "sha256": "6d255f57275c54dbb89933612821ddff85bdc3497f89808e8a359272fd3faffa",
+  "sizeBytes": 12928718,
+  "notes": "Осветление фона, случайные цвета темы и исправление выбора своей иконки."
 }
